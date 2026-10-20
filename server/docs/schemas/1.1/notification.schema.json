@@ -1,0 +1,822 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://corral.dev/contracts/v1.1/notification.schema.json",
+  "title": "Corral common 1.1: notification",
+  "$defs": {
+    "Notification": {
+      "type": "object",
+      "properties": {
+        "notification_id": {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/UUID"
+        },
+        "host_id": {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/HostID"
+        },
+        "session_id": {
+          "anyOf": [
+            {
+              "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/UUID"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "instance_id": {
+          "anyOf": [
+            {
+              "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/UUID"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "stream_id": {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/UUID"
+        },
+        "seq": {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/Hex64"
+        },
+        "created_at": {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/Timestamp"
+        },
+        "kind": {
+          "enum": [
+            "completion",
+            "approval",
+            "attention",
+            "failure"
+          ]
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "body": {
+          "type": "string",
+          "maxLength": 512
+        },
+        "deeplink": {
+          "type": "string",
+          "maxLength": 512,
+          "format": "uri",
+          "pattern": "^corral://hosts/[A-Z2-7]{25}[AEIMQUY4]/(?:sessions/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\\?notification_id=[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}&instance_id=[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}|notifications/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$"
+        }
+      },
+      "required": [
+        "notification_id",
+        "host_id",
+        "session_id",
+        "instance_id",
+        "stream_id",
+        "seq",
+        "created_at",
+        "kind",
+        "title",
+        "body",
+        "deeplink"
+      ],
+      "additionalProperties": false
+    },
+    "NotificationHint": {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": "1"
+        },
+        "notification_id": {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/UUID"
+        },
+        "host_id": {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/HostID"
+        },
+        "session_id": {
+          "anyOf": [
+            {
+              "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/UUID"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "instance_id": {
+          "anyOf": [
+            {
+              "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/UUID"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "stream_id": {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/UUID"
+        },
+        "seq": {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/Hex64"
+        },
+        "deeplink": {
+          "type": "string",
+          "maxLength": 512,
+          "format": "uri",
+          "pattern": "^corral://hosts/[A-Z2-7]{25}[AEIMQUY4]/(?:sessions/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\\?notification_id=[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}&instance_id=[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}|notifications/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$"
+        }
+      },
+      "required": [
+        "v",
+        "notification_id",
+        "host_id",
+        "session_id",
+        "instance_id",
+        "stream_id",
+        "seq",
+        "deeplink"
+      ],
+      "additionalProperties": false
+    },
+    "DeviceRegistration": {
+      "type": "object",
+      "properties": {
+        "device_id": {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/UUID"
+        },
+        "platform": {
+          "enum": [
+            "android",
+            "ios",
+            "desktop"
+          ]
+        },
+        "push_provider": {
+          "enum": [
+            "apns",
+            "fcm",
+            "desktop_local"
+          ]
+        },
+        "push_token": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 4096
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "notifications_enabled": {
+          "type": "boolean"
+        },
+        "foreground": {
+          "type": "boolean"
+        },
+        "locale": {
+          "const": "zh-CN"
+        }
+      },
+      "required": [
+        "device_id",
+        "platform",
+        "push_provider",
+        "push_token",
+        "notifications_enabled",
+        "foreground",
+        "locale"
+      ],
+      "additionalProperties": false
+    },
+    "APNsAlert": {
+      "type": "object",
+      "properties": {
+        "aps": {
+          "type": "object",
+          "properties": {
+            "alert": {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "type": "string",
+                  "maxLength": 80
+                },
+                "body": {
+                  "type": "string",
+                  "maxLength": 512
+                }
+              },
+              "required": [
+                "title",
+                "body"
+              ],
+              "additionalProperties": false
+            },
+            "sound": {
+              "const": "default"
+            },
+            "thread-id": {
+              "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/HostID"
+            },
+            "category": {
+              "const": "CORRAL_SESSION"
+            }
+          },
+          "required": [
+            "alert",
+            "sound",
+            "thread-id",
+            "category"
+          ],
+          "additionalProperties": false
+        },
+        "corral": {
+          "$ref": "#/$defs/NotificationHint"
+        }
+      },
+      "required": [
+        "aps",
+        "corral"
+      ],
+      "additionalProperties": false
+    },
+    "APNsBackground": {
+      "type": "object",
+      "properties": {
+        "aps": {
+          "type": "object",
+          "properties": {
+            "content-available": {
+              "const": 1
+            }
+          },
+          "required": [
+            "content-available"
+          ],
+          "additionalProperties": false
+        },
+        "corral": {
+          "$ref": "#/$defs/NotificationHint"
+        }
+      },
+      "required": [
+        "aps",
+        "corral"
+      ],
+      "additionalProperties": false
+    },
+    "FCMMessage": {
+      "type": "object",
+      "properties": {
+        "message": {
+          "type": "object",
+          "properties": {
+            "token": {
+              "type": "string",
+              "maxLength": 4096
+            },
+            "android": {
+              "type": "object",
+              "properties": {
+                "priority": {
+                  "enum": [
+                    "HIGH",
+                    "NORMAL"
+                  ]
+                },
+                "ttl": {
+                  "type": "string",
+                  "maxLength": 8,
+                  "pattern": "^(0|[1-9][0-9]{0,5})s$"
+                }
+              },
+              "required": [
+                "priority",
+                "ttl"
+              ],
+              "additionalProperties": false
+            },
+            "data": {
+              "type": "object",
+              "properties": {
+                "v": {
+                  "const": "1"
+                },
+                "notification_id": {
+                  "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/UUID"
+                },
+                "host_id": {
+                  "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/HostID"
+                },
+                "session_id": {
+                  "type": "string",
+                  "maxLength": 36,
+                  "pattern": "^(?:[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})?$"
+                },
+                "instance_id": {
+                  "type": "string",
+                  "maxLength": 36,
+                  "pattern": "^(?:[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})?$"
+                },
+                "stream_id": {
+                  "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/UUID"
+                },
+                "seq": {
+                  "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/Hex64"
+                },
+                "deeplink": {
+                  "type": "string",
+                  "maxLength": 512,
+                  "format": "uri",
+                  "pattern": "^corral://hosts/[A-Z2-7]{25}[AEIMQUY4]/(?:sessions/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\\?notification_id=[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}&instance_id=[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}|notifications/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$"
+                },
+                "title": {
+                  "type": "string",
+                  "maxLength": 80
+                },
+                "body": {
+                  "type": "string",
+                  "maxLength": 512
+                }
+              },
+              "required": [
+                "v",
+                "notification_id",
+                "host_id",
+                "session_id",
+                "instance_id",
+                "stream_id",
+                "seq",
+                "deeplink",
+                "title",
+                "body"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "token",
+            "android",
+            "data"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "message"
+      ],
+      "additionalProperties": false
+    },
+    "DesktopToast": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "body": {
+          "type": "string",
+          "maxLength": 512
+        },
+        "tag": {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/UUID"
+        },
+        "activation_uri": {
+          "type": "string",
+          "maxLength": 512,
+          "format": "uri",
+          "pattern": "^corral://hosts/[A-Z2-7]{25}[AEIMQUY4]/(?:sessions/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\\?notification_id=[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}&instance_id=[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}|notifications/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$"
+        },
+        "silent": {
+          "type": "boolean"
+        },
+        "expires_at": {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/Timestamp"
+        }
+      },
+      "required": [
+        "title",
+        "body",
+        "tag",
+        "activation_uri",
+        "silent",
+        "expires_at"
+      ],
+      "additionalProperties": false
+    },
+    "ResumeRequest": {
+      "type": "object",
+      "properties": {
+        "client_id": {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/UUID"
+        },
+        "previous_epoch": {
+          "anyOf": [
+            {
+              "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/UUID"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "subscriptions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "session_id": {
+                "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/UUID"
+              },
+              "conversation_cursor": {
+                "anyOf": [
+                  {
+                    "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/Cursor"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "terminal_cursor": {
+                "anyOf": [
+                  {
+                    "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/Cursor"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "session_id",
+              "conversation_cursor",
+              "terminal_cursor"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 32,
+          "minItems": 0
+        },
+        "notification_cursor": {
+          "anyOf": [
+            {
+              "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/Cursor"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "client_id",
+        "previous_epoch",
+        "subscriptions",
+        "notification_cursor"
+      ],
+      "additionalProperties": false
+    },
+    "ResumeReady": {
+      "type": "object",
+      "properties": {
+        "epoch": {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/UUID"
+        },
+        "notification": {
+          "type": "object",
+          "properties": {
+            "mode": {
+              "enum": [
+                "replay",
+                "reset",
+                "unavailable"
+              ]
+            },
+            "cursor": {
+              "anyOf": [
+                {
+                  "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/Cursor"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "resource": {
+              "anyOf": [
+                {
+                  "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/Blob"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "reason": {
+              "enum": [
+                "none",
+                "epoch_changed",
+                "compacted",
+                "not_found",
+                "capability_unavailable"
+              ]
+            }
+          },
+          "required": [
+            "mode",
+            "cursor",
+            "resource",
+            "reason"
+          ],
+          "additionalProperties": false
+        },
+        "sessions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "session_id": {
+                "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/UUID"
+              },
+              "conversation": {
+                "type": "object",
+                "properties": {
+                  "mode": {
+                    "enum": [
+                      "replay",
+                      "reset",
+                      "unavailable"
+                    ]
+                  },
+                  "cursor": {
+                    "anyOf": [
+                      {
+                        "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/Cursor"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "resource": {
+                    "anyOf": [
+                      {
+                        "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/Blob"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "reason": {
+                    "enum": [
+                      "none",
+                      "epoch_changed",
+                      "compacted",
+                      "not_found",
+                      "capability_unavailable"
+                    ]
+                  }
+                },
+                "required": [
+                  "mode",
+                  "cursor",
+                  "resource",
+                  "reason"
+                ],
+                "additionalProperties": false
+              },
+              "terminal": {
+                "type": "object",
+                "properties": {
+                  "mode": {
+                    "enum": [
+                      "replay",
+                      "reset",
+                      "unavailable"
+                    ]
+                  },
+                  "cursor": {
+                    "anyOf": [
+                      {
+                        "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/Cursor"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "resource": {
+                    "anyOf": [
+                      {
+                        "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/Blob"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "reason": {
+                    "enum": [
+                      "none",
+                      "epoch_changed",
+                      "compacted",
+                      "not_found",
+                      "capability_unavailable"
+                    ]
+                  }
+                },
+                "required": [
+                  "mode",
+                  "cursor",
+                  "resource",
+                  "reason"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "session_id",
+              "conversation",
+              "terminal"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 32,
+          "minItems": 0
+        }
+      },
+      "required": [
+        "epoch",
+        "notification",
+        "sessions"
+      ],
+      "additionalProperties": false
+    },
+    "NotificationPage": {
+      "type": "object",
+      "properties": {
+        "stream_id": {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/UUID"
+        },
+        "snapshot_head": {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/Hex64"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Notification"
+          },
+          "maxItems": 100,
+          "minItems": 0
+        },
+        "next_cursor": {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/Cursor"
+        },
+        "has_more": {
+          "type": "boolean"
+        },
+        "retained_from_seq": {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/Hex64"
+        }
+      },
+      "required": [
+        "stream_id",
+        "snapshot_head",
+        "items",
+        "next_cursor",
+        "has_more",
+        "retained_from_seq"
+      ],
+      "additionalProperties": false
+    },
+    "NotificationQuery": {
+      "type": "object",
+      "properties": {
+        "stream_id": {
+          "anyOf": [
+            {
+              "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/UUID"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "after": {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/Hex64"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "snapshot_head": {
+          "anyOf": [
+            {
+              "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/Hex64"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "stream_id",
+        "after",
+        "limit",
+        "snapshot_head"
+      ],
+      "additionalProperties": false
+    },
+    "NotificationRead": {
+      "type": "object",
+      "properties": {
+        "operation_id": {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/UUID"
+        },
+        "read_at": {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/Timestamp"
+        }
+      },
+      "required": [
+        "operation_id",
+        "read_at"
+      ],
+      "additionalProperties": false
+    },
+    "DeliveryReceipt": {
+      "type": "object",
+      "properties": {
+        "notification_id": {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/UUID"
+        },
+        "device_id": {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/UUID"
+        },
+        "stage": {
+          "enum": [
+            "received",
+            "displayed",
+            "opened",
+            "read"
+          ]
+        },
+        "at": {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/Timestamp"
+        }
+      },
+      "required": [
+        "notification_id",
+        "device_id",
+        "stage",
+        "at"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "anyOf": [
+    {
+      "$ref": "#/$defs/Notification"
+    },
+    {
+      "$ref": "#/$defs/NotificationHint"
+    },
+    {
+      "$ref": "#/$defs/DeviceRegistration"
+    },
+    {
+      "$ref": "#/$defs/APNsAlert"
+    },
+    {
+      "$ref": "#/$defs/APNsBackground"
+    },
+    {
+      "$ref": "#/$defs/FCMMessage"
+    },
+    {
+      "$ref": "#/$defs/DesktopToast"
+    },
+    {
+      "$ref": "#/$defs/ResumeRequest"
+    },
+    {
+      "$ref": "#/$defs/ResumeReady"
+    },
+    {
+      "$ref": "#/$defs/NotificationPage"
+    },
+    {
+      "$ref": "#/$defs/NotificationQuery"
+    },
+    {
+      "$ref": "#/$defs/NotificationRead"
+    },
+    {
+      "$ref": "#/$defs/DeliveryReceipt"
+    }
+  ]
+}

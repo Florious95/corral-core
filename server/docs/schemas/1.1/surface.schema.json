@@ -1,0 +1,1333 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://corral.dev/contracts/v1.1/surface.schema.json",
+  "title": "Corral common 1.1: surface",
+  "$defs": {
+    "ToolExecutionCard": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "card_id": {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/UUID"
+        },
+        "session_id": {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/UUID"
+        },
+        "locator": {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/Hex64"
+        },
+        "revision": {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/Hex64"
+        },
+        "summary": {
+          "type": "string",
+          "maxLength": 256
+        },
+        "raw_resource": {
+          "anyOf": [
+            {
+              "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/Blob"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "type": {
+          "const": "ToolExecutionCard"
+        },
+        "body": {
+          "type": "object",
+          "properties": {
+            "tool_name": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "execution_id": {
+              "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/OpaqueID"
+            },
+            "status": {
+              "enum": [
+                "queued",
+                "running",
+                "succeeded",
+                "failed",
+                "cancelled",
+                "unknown"
+              ]
+            },
+            "input_preview": {
+              "type": "string",
+              "maxLength": 2048
+            },
+            "output_preview": {
+              "type": "string",
+              "maxLength": 2048
+            },
+            "resources": {
+              "type": "array",
+              "items": {
+                "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/Blob"
+              },
+              "maxItems": 8,
+              "minItems": 0
+            },
+            "exit_code": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": -2147483648,
+                  "maximum": 2147483647
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "started_at": {
+              "anyOf": [
+                {
+                  "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/Timestamp"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "finished_at": {
+              "anyOf": [
+                {
+                  "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/Timestamp"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "tool_name",
+            "execution_id",
+            "status",
+            "input_preview",
+            "output_preview",
+            "resources",
+            "exit_code",
+            "started_at",
+            "finished_at"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "schema_version",
+        "card_id",
+        "session_id",
+        "locator",
+        "revision",
+        "summary",
+        "raw_resource",
+        "type",
+        "body"
+      ],
+      "additionalProperties": false
+    },
+    "FileDiffCard": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "card_id": {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/UUID"
+        },
+        "session_id": {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/UUID"
+        },
+        "locator": {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/Hex64"
+        },
+        "revision": {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/Hex64"
+        },
+        "summary": {
+          "type": "string",
+          "maxLength": 256
+        },
+        "raw_resource": {
+          "anyOf": [
+            {
+              "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/Blob"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "type": {
+          "const": "FileDiffCard"
+        },
+        "body": {
+          "type": "object",
+          "properties": {
+            "files": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "maxLength": 1024,
+                    "pattern": "^(?!/)(?![A-Za-z]:)(?!.*(?:^|/)\\.\\.(?:/|$))[^\\x00-\\x1f\\\\]+$"
+                  },
+                  "old_path": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 1024
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "status": {
+                    "enum": [
+                      "added",
+                      "modified",
+                      "deleted",
+                      "renamed"
+                    ]
+                  },
+                  "language": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 64
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "hunks": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "old_start": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 2147483647
+                        },
+                        "old_lines": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 2147483647
+                        },
+                        "new_start": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 2147483647
+                        },
+                        "new_lines": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 2147483647
+                        },
+                        "lines": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "enum": [
+                                  "context",
+                                  "add",
+                                  "remove"
+                                ]
+                              },
+                              "text": {
+                                "type": "string",
+                                "maxLength": 2048
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "text"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "maxItems": 200,
+                          "minItems": 0
+                        }
+                      },
+                      "required": [
+                        "old_start",
+                        "old_lines",
+                        "new_start",
+                        "new_lines",
+                        "lines"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "maxItems": 20,
+                    "minItems": 0
+                  }
+                },
+                "required": [
+                  "path",
+                  "old_path",
+                  "status",
+                  "language",
+                  "hunks"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 64,
+              "minItems": 0
+            },
+            "truncated": {
+              "type": "boolean"
+            },
+            "diff_resource": {
+              "anyOf": [
+                {
+                  "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/Blob"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "files",
+            "truncated",
+            "diff_resource"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "schema_version",
+        "card_id",
+        "session_id",
+        "locator",
+        "revision",
+        "summary",
+        "raw_resource",
+        "type",
+        "body"
+      ],
+      "additionalProperties": false
+    },
+    "ArtifactCard": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "card_id": {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/UUID"
+        },
+        "session_id": {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/UUID"
+        },
+        "locator": {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/Hex64"
+        },
+        "revision": {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/Hex64"
+        },
+        "summary": {
+          "type": "string",
+          "maxLength": 256
+        },
+        "raw_resource": {
+          "anyOf": [
+            {
+              "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/Blob"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "type": {
+          "const": "ArtifactCard"
+        },
+        "body": {
+          "type": "object",
+          "properties": {
+            "filename": {
+              "type": "string",
+              "maxLength": 255,
+              "pattern": "^[^/\\\\\\x00-\\x1f]+$"
+            },
+            "resource": {
+              "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/Blob"
+            },
+            "preview_kind": {
+              "enum": [
+                "text",
+                "image",
+                "none"
+              ]
+            },
+            "description": {
+              "type": "string",
+              "maxLength": 1024
+            }
+          },
+          "required": [
+            "filename",
+            "resource",
+            "preview_kind",
+            "description"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "schema_version",
+        "card_id",
+        "session_id",
+        "locator",
+        "revision",
+        "summary",
+        "raw_resource",
+        "type",
+        "body"
+      ],
+      "additionalProperties": false
+    },
+    "ApprovalDialog": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "card_id": {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/UUID"
+        },
+        "session_id": {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/UUID"
+        },
+        "locator": {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/Hex64"
+        },
+        "revision": {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/Hex64"
+        },
+        "summary": {
+          "type": "string",
+          "maxLength": 256
+        },
+        "raw_resource": {
+          "anyOf": [
+            {
+              "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/Blob"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "type": {
+          "const": "ApprovalDialog"
+        },
+        "body": {
+          "type": "object",
+          "properties": {
+            "approval_id": {
+              "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/UUID"
+            },
+            "scope_text": {
+              "type": "string",
+              "maxLength": 2048
+            },
+            "choices": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "allow_once",
+                  "deny"
+                ]
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "uniqueItems": true
+            },
+            "expires_at": {
+              "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/Timestamp"
+            },
+            "state": {
+              "enum": [
+                "pending",
+                "allow_once",
+                "denied",
+                "expired",
+                "cancelled"
+              ]
+            }
+          },
+          "required": [
+            "approval_id",
+            "scope_text",
+            "choices",
+            "expires_at",
+            "state"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "schema_version",
+        "card_id",
+        "session_id",
+        "locator",
+        "revision",
+        "summary",
+        "raw_resource",
+        "type",
+        "body"
+      ],
+      "additionalProperties": false
+    },
+    "FallbackRawCard": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "card_id": {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/UUID"
+        },
+        "session_id": {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/UUID"
+        },
+        "locator": {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/Hex64"
+        },
+        "revision": {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/Hex64"
+        },
+        "summary": {
+          "type": "string",
+          "maxLength": 256
+        },
+        "raw_resource": {
+          "anyOf": [
+            {
+              "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/Blob"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "type": {
+          "const": "FallbackRawCard"
+        },
+        "body": {
+          "type": "object",
+          "properties": {
+            "provider_type": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "reason": {
+              "enum": [
+                "unsupported",
+                "invalid",
+                "oversized",
+                "capability_unavailable"
+              ]
+            },
+            "text_preview": {
+              "type": "string",
+              "maxLength": 4096
+            }
+          },
+          "required": [
+            "provider_type",
+            "reason",
+            "text_preview"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "schema_version",
+        "card_id",
+        "session_id",
+        "locator",
+        "revision",
+        "summary",
+        "raw_resource",
+        "type",
+        "body"
+      ],
+      "additionalProperties": false
+    },
+    "ApprovalDecision": {
+      "type": "object",
+      "properties": {
+        "operation_id": {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/UUID"
+        },
+        "expected_revision": {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/Hex64"
+        },
+        "decision": {
+          "enum": [
+            "allow_once",
+            "deny"
+          ]
+        }
+      },
+      "required": [
+        "operation_id",
+        "expected_revision",
+        "decision"
+      ],
+      "additionalProperties": false
+    },
+    "Card": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/ToolExecutionCard"
+        },
+        {
+          "$ref": "#/$defs/FileDiffCard"
+        },
+        {
+          "$ref": "#/$defs/ArtifactCard"
+        },
+        {
+          "$ref": "#/$defs/ApprovalDialog"
+        },
+        {
+          "$ref": "#/$defs/FallbackRawCard"
+        },
+        {
+          "$ref": "#/$defs/QuestionnaireCard"
+        },
+        {
+          "$ref": "#/$defs/ThinkingCard"
+        }
+      ]
+    },
+    "QuestionnaireCard": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "card_id": {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/UUID"
+        },
+        "session_id": {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/UUID"
+        },
+        "locator": {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/Hex64"
+        },
+        "revision": {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/Hex64"
+        },
+        "summary": {
+          "type": "string",
+          "maxLength": 256
+        },
+        "raw_resource": {
+          "anyOf": [
+            {
+              "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/Blob"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "type": {
+          "const": "QuestionnaireCard"
+        },
+        "body": {
+          "type": "object",
+          "properties": {
+            "questionnaire_id": {
+              "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/UUID"
+            },
+            "instance_id": {
+              "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/UUID"
+            },
+            "turn_id": {
+              "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/UUID"
+            },
+            "intro": {
+              "type": "string",
+              "maxLength": 4096
+            },
+            "questions": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "question_id": {
+                    "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/OpaqueID"
+                  },
+                  "prompt": {
+                    "type": "string",
+                    "maxLength": 2048,
+                    "minLength": 1
+                  },
+                  "options": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "option_id": {
+                          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/OpaqueID"
+                        },
+                        "label": {
+                          "type": "string",
+                          "maxLength": 512,
+                          "minLength": 1
+                        }
+                      },
+                      "required": [
+                        "option_id",
+                        "label"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "maxItems": 32,
+                    "minItems": 1
+                  },
+                  "allow_multiple": {
+                    "type": "boolean"
+                  },
+                  "required": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "question_id",
+                  "prompt",
+                  "options",
+                  "allow_multiple",
+                  "required"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 16,
+              "minItems": 1
+            },
+            "state": {
+              "enum": [
+                "pending",
+                "answered",
+                "skipped",
+                "cancelled",
+                "expired"
+              ]
+            },
+            "native_delivery": {
+              "enum": [
+                "not_sent",
+                "pending",
+                "confirmed",
+                "unknown"
+              ]
+            },
+            "expires_at": {
+              "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/Timestamp"
+            },
+            "resolved_at": {
+              "anyOf": [
+                {
+                  "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/Timestamp"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "answers": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "question_id": {
+                    "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/OpaqueID"
+                  },
+                  "option_ids": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/OpaqueID"
+                    },
+                    "maxItems": 32,
+                    "minItems": 0,
+                    "uniqueItems": true
+                  }
+                },
+                "required": [
+                  "question_id",
+                  "option_ids"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 16,
+              "minItems": 0
+            },
+            "resolution": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "user_answer",
+                    "user_skip",
+                    "user_cancel",
+                    "timeout",
+                    "native_cancel",
+                    "turn_cancel",
+                    "stream_lost",
+                    "unavailable_client"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "questionnaire_id",
+            "instance_id",
+            "turn_id",
+            "intro",
+            "questions",
+            "state",
+            "native_delivery",
+            "expires_at",
+            "resolved_at",
+            "answers",
+            "resolution"
+          ],
+          "additionalProperties": false,
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "state": {
+                    "const": "pending"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "resolved_at": {
+                    "type": "null"
+                  },
+                  "resolution": {
+                    "type": "null"
+                  },
+                  "native_delivery": {
+                    "const": "not_sent"
+                  },
+                  "answers": {
+                    "maxItems": 0
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "state": {
+                    "const": "answered"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "resolved_at": {
+                    "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/Timestamp"
+                  },
+                  "resolution": {
+                    "const": "user_answer"
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "state": {
+                    "const": "skipped"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "resolved_at": {
+                    "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/Timestamp"
+                  },
+                  "resolution": {
+                    "const": "user_skip"
+                  },
+                  "answers": {
+                    "maxItems": 0
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "state": {
+                    "const": "cancelled"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "resolved_at": {
+                    "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/Timestamp"
+                  },
+                  "resolution": {
+                    "enum": [
+                      "user_cancel",
+                      "native_cancel",
+                      "turn_cancel",
+                      "stream_lost",
+                      "unavailable_client"
+                    ]
+                  },
+                  "answers": {
+                    "maxItems": 0
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "state": {
+                    "const": "expired"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "resolved_at": {
+                    "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/Timestamp"
+                  },
+                  "resolution": {
+                    "const": "timeout"
+                  },
+                  "answers": {
+                    "maxItems": 0
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "required": [
+        "schema_version",
+        "card_id",
+        "session_id",
+        "locator",
+        "revision",
+        "summary",
+        "raw_resource",
+        "type",
+        "body"
+      ],
+      "additionalProperties": false
+    },
+    "QuestionnaireDecision": {
+      "type": "object",
+      "properties": {
+        "operation_id": {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/UUID"
+        },
+        "session_id": {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/UUID"
+        },
+        "questionnaire_id": {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/UUID"
+        },
+        "expected_instance_id": {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/UUID"
+        },
+        "expected_revision": {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/Hex64"
+        },
+        "decision": {
+          "enum": [
+            "answer",
+            "skip",
+            "cancel"
+          ]
+        },
+        "answers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "question_id": {
+                "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/OpaqueID"
+              },
+              "option_ids": {
+                "type": "array",
+                "items": {
+                  "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/OpaqueID"
+                },
+                "maxItems": 32,
+                "minItems": 0,
+                "uniqueItems": true
+              }
+            },
+            "required": [
+              "question_id",
+              "option_ids"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 16,
+          "minItems": 0
+        }
+      },
+      "required": [
+        "operation_id",
+        "session_id",
+        "questionnaire_id",
+        "expected_instance_id",
+        "expected_revision",
+        "decision"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "decision": {
+                "const": "answer"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "answers"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "answers"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "ThinkingCard": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "card_id": {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/UUID"
+        },
+        "session_id": {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/UUID"
+        },
+        "locator": {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/Hex64"
+        },
+        "revision": {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/Hex64"
+        },
+        "summary": {
+          "type": "string",
+          "maxLength": 256
+        },
+        "raw_resource": {
+          "anyOf": [
+            {
+              "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/Blob"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "type": {
+          "const": "ThinkingCard"
+        },
+        "body": {
+          "type": "object",
+          "properties": {
+            "segment_id": {
+              "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/UUID"
+            },
+            "instance_id": {
+              "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/UUID"
+            },
+            "turn_id": {
+              "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/UUID"
+            },
+            "source": {
+              "const": "provider_public"
+            },
+            "state": {
+              "enum": [
+                "streaming",
+                "completed",
+                "cancelled",
+                "interrupted",
+                "failed"
+              ]
+            },
+            "text_preview": {
+              "type": "string",
+              "maxLength": 4096,
+              "minLength": 1
+            },
+            "preview_complete": {
+              "type": "boolean"
+            },
+            "content_resource": {
+              "anyOf": [
+                {
+                  "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/Blob"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "started_at": {
+              "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/Timestamp"
+            },
+            "ended_at": {
+              "anyOf": [
+                {
+                  "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/Timestamp"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "end_reason": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "text_boundary",
+                    "tool_boundary",
+                    "turn_finished",
+                    "user_cancel",
+                    "transport_lost",
+                    "instance_replaced",
+                    "timeout",
+                    "native_error"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "segment_id",
+            "instance_id",
+            "turn_id",
+            "source",
+            "state",
+            "text_preview",
+            "preview_complete",
+            "content_resource",
+            "started_at",
+            "ended_at",
+            "end_reason"
+          ],
+          "additionalProperties": false,
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "state": {
+                    "const": "streaming"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "ended_at": {
+                    "type": "null"
+                  },
+                  "end_reason": {
+                    "type": "null"
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "state": {
+                    "const": "completed"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "ended_at": {
+                    "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/Timestamp"
+                  },
+                  "end_reason": {
+                    "enum": [
+                      "text_boundary",
+                      "tool_boundary",
+                      "turn_finished"
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "state": {
+                    "const": "cancelled"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "ended_at": {
+                    "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/Timestamp"
+                  },
+                  "end_reason": {
+                    "const": "user_cancel"
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "state": {
+                    "const": "interrupted"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "ended_at": {
+                    "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/Timestamp"
+                  },
+                  "end_reason": {
+                    "enum": [
+                      "transport_lost",
+                      "instance_replaced",
+                      "timeout"
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "state": {
+                    "const": "failed"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "ended_at": {
+                    "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/Timestamp"
+                  },
+                  "end_reason": {
+                    "const": "native_error"
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "preview_complete": {
+                    "const": false
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "content_resource": {
+                    "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/Blob"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "required": [
+        "schema_version",
+        "card_id",
+        "session_id",
+        "locator",
+        "revision",
+        "summary",
+        "raw_resource",
+        "type",
+        "body"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "anyOf": [
+    {
+      "$ref": "#/$defs/ToolExecutionCard"
+    },
+    {
+      "$ref": "#/$defs/FileDiffCard"
+    },
+    {
+      "$ref": "#/$defs/ArtifactCard"
+    },
+    {
+      "$ref": "#/$defs/ApprovalDialog"
+    },
+    {
+      "$ref": "#/$defs/FallbackRawCard"
+    },
+    {
+      "$ref": "#/$defs/ApprovalDecision"
+    },
+    {
+      "$ref": "#/$defs/Card"
+    },
+    {
+      "$ref": "#/$defs/QuestionnaireCard"
+    },
+    {
+      "$ref": "#/$defs/QuestionnaireDecision"
+    },
+    {
+      "$ref": "#/$defs/ThinkingCard"
+    }
+  ]
+}

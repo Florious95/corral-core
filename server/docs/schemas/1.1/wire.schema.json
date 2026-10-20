@@ -1,0 +1,657 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://corral.dev/contracts/v1.1/wire.schema.json",
+  "title": "Corral common 1.1: wire",
+  "type": "object",
+  "properties": {
+    "v": {
+      "const": 1
+    },
+    "type": {
+      "enum": [
+        "profile_hello",
+        "profile_ready",
+        "heartbeat_ping",
+        "heartbeat_pong",
+        "flow_credit",
+        "stream_gap",
+        "event_ref",
+        "error",
+        "operation_query",
+        "operation_result",
+        "path_prepare",
+        "path_prepared",
+        "path_commit",
+        "path_committed",
+        "window_subscribe",
+        "window_ready",
+        "window_event",
+        "window_unsubscribe",
+        "provider_command",
+        "provider_state",
+        "session_changed",
+        "terminal_subscribe",
+        "terminal_ready",
+        "terminal_delta",
+        "terminal_input",
+        "input_ack",
+        "terminal_resize",
+        "terminal_unsubscribe",
+        "presence_update",
+        "notification",
+        "notification_hint",
+        "resume_request",
+        "resume_ready",
+        "delivery_receipt",
+        "questionnaire_decision",
+        "provider_controls_changed"
+      ]
+    },
+    "id": {
+      "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/UUID"
+    },
+    "reply_to": {
+      "anyOf": [
+        {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/UUID"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "connection_epoch": {
+      "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/UUID"
+    },
+    "payload": {
+      "type": "object"
+    }
+  },
+  "required": [
+    "v",
+    "type",
+    "id",
+    "reply_to",
+    "connection_epoch",
+    "payload"
+  ],
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "profile_hello"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "https://corral.dev/contracts/v1.1/transport.schema.json#/$defs/ProfileHello"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "profile_ready"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "https://corral.dev/contracts/v1.1/transport.schema.json#/$defs/ProfileReady"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "heartbeat_ping"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "https://corral.dev/contracts/v1.1/transport.schema.json#/$defs/Heartbeat"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "heartbeat_pong"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "https://corral.dev/contracts/v1.1/transport.schema.json#/$defs/Heartbeat"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "flow_credit"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "https://corral.dev/contracts/v1.1/transport.schema.json#/$defs/FlowCredit"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "stream_gap"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "https://corral.dev/contracts/v1.1/transport.schema.json#/$defs/StreamGap"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "event_ref"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "https://corral.dev/contracts/v1.1/transport.schema.json#/$defs/EventRef"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "error"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/Error"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "operation_query"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "https://corral.dev/contracts/v1.1/transport.schema.json#/$defs/OperationQuery"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "operation_result"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/Operation"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "path_prepare"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "https://corral.dev/contracts/v1.1/router.schema.json#/$defs/PathPrepare"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "path_prepared"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "https://corral.dev/contracts/v1.1/router.schema.json#/$defs/PathPrepared"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "path_commit"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "https://corral.dev/contracts/v1.1/router.schema.json#/$defs/PathCommit"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "path_committed"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "https://corral.dev/contracts/v1.1/router.schema.json#/$defs/PathCommitted"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "window_subscribe"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "https://corral.dev/contracts/v1.1/paging.schema.json#/$defs/WindowSubscribe"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "window_ready"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "https://corral.dev/contracts/v1.1/paging.schema.json#/$defs/WindowReady"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "window_event"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "https://corral.dev/contracts/v1.1/paging.schema.json#/$defs/WindowEvent"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "window_unsubscribe"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "https://corral.dev/contracts/v1.1/paging.schema.json#/$defs/WindowUnsubscribe"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "provider_command"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "https://corral.dev/contracts/v1.1/provider.schema.json#/$defs/ProviderCommand"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "provider_state"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "https://corral.dev/contracts/v1.1/provider.schema.json#/$defs/ProviderState"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "session_changed"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "https://corral.dev/contracts/v1.1/provider.schema.json#/$defs/SessionChanged"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "terminal_subscribe"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "https://corral.dev/contracts/v1.1/terminal.schema.json#/$defs/TerminalSubscribe"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "terminal_ready"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "https://corral.dev/contracts/v1.1/terminal.schema.json#/$defs/TerminalReady"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "terminal_delta"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "https://corral.dev/contracts/v1.1/terminal.schema.json#/$defs/TerminalDelta"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "terminal_input"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "https://corral.dev/contracts/v1.1/terminal.schema.json#/$defs/TerminalInput"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "input_ack"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "https://corral.dev/contracts/v1.1/terminal.schema.json#/$defs/InputAck"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "terminal_resize"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "https://corral.dev/contracts/v1.1/terminal.schema.json#/$defs/TerminalResize"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "terminal_unsubscribe"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "https://corral.dev/contracts/v1.1/terminal.schema.json#/$defs/TerminalUnsubscribe"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "presence_update"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "https://corral.dev/contracts/v1.1/terminal.schema.json#/$defs/Presence"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "notification"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "https://corral.dev/contracts/v1.1/notification.schema.json#/$defs/Notification"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "notification_hint"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "https://corral.dev/contracts/v1.1/notification.schema.json#/$defs/NotificationHint"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "resume_request"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "https://corral.dev/contracts/v1.1/notification.schema.json#/$defs/ResumeRequest"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "resume_ready"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "https://corral.dev/contracts/v1.1/notification.schema.json#/$defs/ResumeReady"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "delivery_receipt"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "https://corral.dev/contracts/v1.1/notification.schema.json#/$defs/DeliveryReceipt"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "questionnaire_decision"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "https://corral.dev/contracts/v1.1/surface.schema.json#/$defs/QuestionnaireDecision"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "provider_controls_changed"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "https://corral.dev/contracts/v1.1/provider.schema.json#/$defs/ProviderControlsChanged"
+          }
+        }
+      }
+    }
+  ]
+}

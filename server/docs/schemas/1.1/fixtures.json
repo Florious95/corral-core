@@ -1,0 +1,1736 @@
+{
+  "notice": "Public normative examples only; not the Tester private blind-red suite. No product implementation acceptance is implied.",
+  "fixtures": [
+    {
+      "name": "profile-1.1",
+      "schema": "https://corral.dev/contracts/v1.1/transport.schema.json#/$defs/ProfileHello",
+      "expect": "accept",
+      "value": {
+        "profile": "corral_common_v1_1",
+        "client_id": "11111111-1111-4111-8111-111111111111",
+        "platform": "android",
+        "capabilities": [
+          "control_plane_v1",
+          "host_identity_v2",
+          "conversation_window_v1",
+          "provider_spi_v1",
+          "rich_surface_v1",
+          "provider_cursor_acp_v1",
+          "questionnaire_v1",
+          "thinking_v1",
+          "provider_controls_v1"
+        ]
+      }
+    },
+    {
+      "name": "v1-still-accepted",
+      "schema": "https://corral.dev/contracts/v1/transport.schema.json#/$defs/ProfileHello",
+      "expect": "accept",
+      "value": {
+        "profile": "corral_common_v1",
+        "client_id": "11111111-1111-4111-8111-111111111111",
+        "platform": "android",
+        "capabilities": [
+          "control_plane_v1"
+        ]
+      }
+    },
+    {
+      "name": "v1-rejects-new-profile",
+      "schema": "https://corral.dev/contracts/v1/transport.schema.json#/$defs/ProfileHello",
+      "expect": "schema_reject",
+      "value": {
+        "profile": "corral_common_v1_1",
+        "client_id": "11111111-1111-4111-8111-111111111111",
+        "platform": "android",
+        "capabilities": [
+          "control_plane_v1",
+          "host_identity_v2",
+          "conversation_window_v1",
+          "provider_spi_v1",
+          "rich_surface_v1",
+          "provider_cursor_acp_v1",
+          "questionnaire_v1",
+          "thinking_v1",
+          "provider_controls_v1"
+        ]
+      }
+    },
+    {
+      "name": "v11-rejects-unknown-cap",
+      "schema": "https://corral.dev/contracts/v1.1/transport.schema.json#/$defs/ProfileHello",
+      "expect": "schema_reject",
+      "value": {
+        "profile": "corral_common_v1_1",
+        "client_id": "11111111-1111-4111-8111-111111111111",
+        "platform": "android",
+        "capabilities": [
+          "control_plane_v1",
+          "host_identity_v2",
+          "conversation_window_v1",
+          "provider_spi_v1",
+          "rich_surface_v1",
+          "provider_cursor_acp_v1",
+          "questionnaire_v1",
+          "thinking_v1",
+          "provider_controls_v1",
+          "invented_capability"
+        ]
+      }
+    },
+    {
+      "name": "cursor-manifest",
+      "schema": "https://corral.dev/contracts/v1.1/provider.schema.json#/$defs/Manifest",
+      "expect": "accept",
+      "value": {
+        "session_id": "11111111-1111-4111-8111-111111111111",
+        "provider": "cursor",
+        "adapter_version": "sample",
+        "executable_version": "sample",
+        "native_protocol": "acp",
+        "capabilities": [
+          "prompt",
+          "abort",
+          "commands",
+          "questionnaire",
+          "thinking",
+          "set_execution_mode",
+          "set_config_option"
+        ],
+        "command_revision": null,
+        "state": "Spawn"
+      }
+    },
+    {
+      "name": "v1-rejects-cursor",
+      "schema": "https://corral.dev/contracts/v1/provider.schema.json#/$defs/Manifest",
+      "expect": "schema_reject",
+      "value": {
+        "session_id": "11111111-1111-4111-8111-111111111111",
+        "provider": "cursor",
+        "adapter_version": "sample",
+        "executable_version": "sample",
+        "native_protocol": "acp",
+        "capabilities": [
+          "prompt",
+          "abort",
+          "commands",
+          "questionnaire",
+          "thinking",
+          "set_execution_mode",
+          "set_config_option"
+        ],
+        "command_revision": null,
+        "state": "Spawn"
+      }
+    },
+    {
+      "name": "legacy-readonly-manifest",
+      "schema": "https://corral.dev/contracts/v1/provider.schema.json#/$defs/Manifest",
+      "expect": "accept",
+      "value": {
+        "session_id": "11111111-1111-4111-8111-111111111111",
+        "provider": "unknown",
+        "adapter_version": "sample",
+        "executable_version": "sample",
+        "native_protocol": "terminal_only",
+        "capabilities": [],
+        "command_revision": null,
+        "state": "Spawn"
+      }
+    },
+    {
+      "name": "cursor-Session",
+      "schema": "https://corral.dev/contracts/v1.1/provider.schema.json#/$defs/Session",
+      "expect": "accept",
+      "value": {
+        "session_id": "11111111-1111-4111-8111-111111111111",
+        "instance_id": null,
+        "workspace_id": "sample",
+        "provider": "cursor",
+        "provider_session_id": null,
+        "title": "sample",
+        "revision": "0000000000000001",
+        "parent_session_id": null,
+        "parent_locator": null,
+        "archived": false,
+        "created_at": "2026-01-01T00:00:00.000Z",
+        "updated_at": "2026-01-01T00:00:00.000Z",
+        "lifecycle": "Spawn"
+      }
+    },
+    {
+      "name": "cursor-CommandCatalog",
+      "schema": "https://corral.dev/contracts/v1.1/provider.schema.json#/$defs/CommandCatalog",
+      "expect": "accept",
+      "value": {
+        "session_id": "11111111-1111-4111-8111-111111111111",
+        "provider": "cursor",
+        "revision": "0000000000000001",
+        "complete": false,
+        "warnings": [
+          "ROOT_ESCAPE"
+        ],
+        "commands": [
+          {
+            "id": "sample",
+            "trigger": "/status",
+            "description": "sample",
+            "kind": "command",
+            "source": "runtime",
+            "requires_args": false,
+            "enabled": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "cursor-Usage",
+      "schema": "https://corral.dev/contracts/v1.1/provider.schema.json#/$defs/Usage",
+      "expect": "accept",
+      "value": {
+        "provider": "cursor",
+        "session_id": "11111111-1111-4111-8111-111111111111",
+        "revision": "0000000000000001",
+        "reported_at": "2026-01-01T00:00:00.000Z",
+        "input_tokens": null,
+        "output_tokens": null,
+        "cache_read_tokens": null,
+        "cache_write_tokens": null,
+        "total_tokens": null,
+        "input_includes_cache": null,
+        "cost": null,
+        "currency": null,
+        "context_used": null,
+        "context_limit": null,
+        "source": "provider_reported",
+        "quota": null
+      }
+    },
+    {
+      "name": "cursor-SessionCreate",
+      "schema": "https://corral.dev/contracts/v1.1/provider.schema.json#/$defs/SessionCreate",
+      "expect": "accept",
+      "value": {
+        "operation_id": "11111111-1111-4111-8111-111111111111",
+        "workspace_id": "sample",
+        "provider": "cursor",
+        "title": "sample"
+      }
+    },
+    {
+      "name": "question-pending",
+      "schema": "https://corral.dev/contracts/v1.1/surface.schema.json#/$defs/QuestionnaireCard",
+      "expect": "accept",
+      "value": {
+        "schema_version": 1,
+        "card_id": "11111111-1111-4111-8111-111111111111",
+        "session_id": "11111111-1111-4111-8111-111111111111",
+        "locator": "0000000000000001",
+        "revision": "0000000000000001",
+        "summary": "请选择部署区域",
+        "raw_resource": null,
+        "type": "QuestionnaireCard",
+        "body": {
+          "questionnaire_id": "22222222-2222-4222-8222-222222222222",
+          "instance_id": "11111111-1111-4111-8111-111111111111",
+          "turn_id": "11111111-1111-4111-8111-111111111111",
+          "intro": "仅记录回答，不授权执行。",
+          "questions": [
+            {
+              "question_id": "region",
+              "prompt": "部署到哪个区域？",
+              "options": [
+                {
+                  "option_id": "east",
+                  "label": "华东"
+                },
+                {
+                  "option_id": "south",
+                  "label": "华南"
+                }
+              ],
+              "allow_multiple": false,
+              "required": true
+            }
+          ],
+          "state": "pending",
+          "native_delivery": "not_sent",
+          "expires_at": "2026-01-01T00:01:00.000Z",
+          "resolved_at": null,
+          "answers": [],
+          "resolution": null
+        }
+      }
+    },
+    {
+      "name": "question-card-union",
+      "schema": "https://corral.dev/contracts/v1.1/surface.schema.json#/$defs/Card",
+      "expect": "accept",
+      "value": {
+        "schema_version": 1,
+        "card_id": "11111111-1111-4111-8111-111111111111",
+        "session_id": "11111111-1111-4111-8111-111111111111",
+        "locator": "0000000000000001",
+        "revision": "0000000000000001",
+        "summary": "请选择部署区域",
+        "raw_resource": null,
+        "type": "QuestionnaireCard",
+        "body": {
+          "questionnaire_id": "22222222-2222-4222-8222-222222222222",
+          "instance_id": "11111111-1111-4111-8111-111111111111",
+          "turn_id": "11111111-1111-4111-8111-111111111111",
+          "intro": "仅记录回答，不授权执行。",
+          "questions": [
+            {
+              "question_id": "region",
+              "prompt": "部署到哪个区域？",
+              "options": [
+                {
+                  "option_id": "east",
+                  "label": "华东"
+                },
+                {
+                  "option_id": "south",
+                  "label": "华南"
+                }
+              ],
+              "allow_multiple": false,
+              "required": true
+            }
+          ],
+          "state": "pending",
+          "native_delivery": "not_sent",
+          "expires_at": "2026-01-01T00:01:00.000Z",
+          "resolved_at": null,
+          "answers": [],
+          "resolution": null
+        }
+      }
+    },
+    {
+      "name": "v1-rejects-question",
+      "schema": "https://corral.dev/contracts/v1/surface.schema.json#/$defs/Card",
+      "expect": "schema_reject",
+      "value": {
+        "schema_version": 1,
+        "card_id": "11111111-1111-4111-8111-111111111111",
+        "session_id": "11111111-1111-4111-8111-111111111111",
+        "locator": "0000000000000001",
+        "revision": "0000000000000001",
+        "summary": "请选择部署区域",
+        "raw_resource": null,
+        "type": "QuestionnaireCard",
+        "body": {
+          "questionnaire_id": "22222222-2222-4222-8222-222222222222",
+          "instance_id": "11111111-1111-4111-8111-111111111111",
+          "turn_id": "11111111-1111-4111-8111-111111111111",
+          "intro": "仅记录回答，不授权执行。",
+          "questions": [
+            {
+              "question_id": "region",
+              "prompt": "部署到哪个区域？",
+              "options": [
+                {
+                  "option_id": "east",
+                  "label": "华东"
+                },
+                {
+                  "option_id": "south",
+                  "label": "华南"
+                }
+              ],
+              "allow_multiple": false,
+              "required": true
+            }
+          ],
+          "state": "pending",
+          "native_delivery": "not_sent",
+          "expires_at": "2026-01-01T00:01:00.000Z",
+          "resolved_at": null,
+          "answers": [],
+          "resolution": null
+        }
+      }
+    },
+    {
+      "name": "question-answered",
+      "schema": "https://corral.dev/contracts/v1.1/surface.schema.json#/$defs/Card",
+      "expect": "accept",
+      "value": {
+        "schema_version": 1,
+        "card_id": "11111111-1111-4111-8111-111111111111",
+        "session_id": "11111111-1111-4111-8111-111111111111",
+        "locator": "0000000000000001",
+        "revision": "0000000000000001",
+        "summary": "请选择部署区域",
+        "raw_resource": null,
+        "type": "QuestionnaireCard",
+        "body": {
+          "questionnaire_id": "22222222-2222-4222-8222-222222222222",
+          "instance_id": "11111111-1111-4111-8111-111111111111",
+          "turn_id": "11111111-1111-4111-8111-111111111111",
+          "intro": "仅记录回答，不授权执行。",
+          "questions": [
+            {
+              "question_id": "region",
+              "prompt": "部署到哪个区域？",
+              "options": [
+                {
+                  "option_id": "east",
+                  "label": "华东"
+                },
+                {
+                  "option_id": "south",
+                  "label": "华南"
+                }
+              ],
+              "allow_multiple": false,
+              "required": true
+            }
+          ],
+          "state": "answered",
+          "native_delivery": "confirmed",
+          "expires_at": "2026-01-01T00:01:00.000Z",
+          "resolved_at": "2026-01-01T00:00:00.000Z",
+          "answers": [
+            {
+              "question_id": "region",
+              "option_ids": [
+                "east"
+              ]
+            }
+          ],
+          "resolution": "user_answer"
+        }
+      }
+    },
+    {
+      "name": "question-skipped",
+      "schema": "https://corral.dev/contracts/v1.1/surface.schema.json#/$defs/Card",
+      "expect": "accept",
+      "value": {
+        "schema_version": 1,
+        "card_id": "11111111-1111-4111-8111-111111111111",
+        "session_id": "11111111-1111-4111-8111-111111111111",
+        "locator": "0000000000000001",
+        "revision": "0000000000000001",
+        "summary": "请选择部署区域",
+        "raw_resource": null,
+        "type": "QuestionnaireCard",
+        "body": {
+          "questionnaire_id": "22222222-2222-4222-8222-222222222222",
+          "instance_id": "11111111-1111-4111-8111-111111111111",
+          "turn_id": "11111111-1111-4111-8111-111111111111",
+          "intro": "仅记录回答，不授权执行。",
+          "questions": [
+            {
+              "question_id": "region",
+              "prompt": "部署到哪个区域？",
+              "options": [
+                {
+                  "option_id": "east",
+                  "label": "华东"
+                },
+                {
+                  "option_id": "south",
+                  "label": "华南"
+                }
+              ],
+              "allow_multiple": false,
+              "required": true
+            }
+          ],
+          "state": "skipped",
+          "native_delivery": "confirmed",
+          "expires_at": "2026-01-01T00:01:00.000Z",
+          "resolved_at": "2026-01-01T00:01:00.000Z",
+          "answers": [],
+          "resolution": "user_skip"
+        }
+      }
+    },
+    {
+      "name": "question-cancelled",
+      "schema": "https://corral.dev/contracts/v1.1/surface.schema.json#/$defs/Card",
+      "expect": "accept",
+      "value": {
+        "schema_version": 1,
+        "card_id": "11111111-1111-4111-8111-111111111111",
+        "session_id": "11111111-1111-4111-8111-111111111111",
+        "locator": "0000000000000001",
+        "revision": "0000000000000001",
+        "summary": "请选择部署区域",
+        "raw_resource": null,
+        "type": "QuestionnaireCard",
+        "body": {
+          "questionnaire_id": "22222222-2222-4222-8222-222222222222",
+          "instance_id": "11111111-1111-4111-8111-111111111111",
+          "turn_id": "11111111-1111-4111-8111-111111111111",
+          "intro": "仅记录回答，不授权执行。",
+          "questions": [
+            {
+              "question_id": "region",
+              "prompt": "部署到哪个区域？",
+              "options": [
+                {
+                  "option_id": "east",
+                  "label": "华东"
+                },
+                {
+                  "option_id": "south",
+                  "label": "华南"
+                }
+              ],
+              "allow_multiple": false,
+              "required": true
+            }
+          ],
+          "state": "cancelled",
+          "native_delivery": "confirmed",
+          "expires_at": "2026-01-01T00:01:00.000Z",
+          "resolved_at": "2026-01-01T00:01:00.000Z",
+          "answers": [],
+          "resolution": "unavailable_client"
+        }
+      }
+    },
+    {
+      "name": "question-expired",
+      "schema": "https://corral.dev/contracts/v1.1/surface.schema.json#/$defs/Card",
+      "expect": "accept",
+      "value": {
+        "schema_version": 1,
+        "card_id": "11111111-1111-4111-8111-111111111111",
+        "session_id": "11111111-1111-4111-8111-111111111111",
+        "locator": "0000000000000001",
+        "revision": "0000000000000001",
+        "summary": "请选择部署区域",
+        "raw_resource": null,
+        "type": "QuestionnaireCard",
+        "body": {
+          "questionnaire_id": "22222222-2222-4222-8222-222222222222",
+          "instance_id": "11111111-1111-4111-8111-111111111111",
+          "turn_id": "11111111-1111-4111-8111-111111111111",
+          "intro": "仅记录回答，不授权执行。",
+          "questions": [
+            {
+              "question_id": "region",
+              "prompt": "部署到哪个区域？",
+              "options": [
+                {
+                  "option_id": "east",
+                  "label": "华东"
+                },
+                {
+                  "option_id": "south",
+                  "label": "华南"
+                }
+              ],
+              "allow_multiple": false,
+              "required": true
+            }
+          ],
+          "state": "expired",
+          "native_delivery": "confirmed",
+          "expires_at": "2026-01-01T00:01:00.000Z",
+          "resolved_at": "2026-01-01T00:01:00.000Z",
+          "answers": [],
+          "resolution": "timeout"
+        }
+      }
+    },
+    {
+      "name": "pending-not-resolved",
+      "schema": "https://corral.dev/contracts/v1.1/surface.schema.json#/$defs/Card",
+      "expect": "schema_reject",
+      "value": {
+        "schema_version": 1,
+        "card_id": "11111111-1111-4111-8111-111111111111",
+        "session_id": "11111111-1111-4111-8111-111111111111",
+        "locator": "0000000000000001",
+        "revision": "0000000000000001",
+        "summary": "请选择部署区域",
+        "raw_resource": null,
+        "type": "QuestionnaireCard",
+        "body": {
+          "questionnaire_id": "22222222-2222-4222-8222-222222222222",
+          "instance_id": "11111111-1111-4111-8111-111111111111",
+          "turn_id": "11111111-1111-4111-8111-111111111111",
+          "intro": "仅记录回答，不授权执行。",
+          "questions": [
+            {
+              "question_id": "region",
+              "prompt": "部署到哪个区域？",
+              "options": [
+                {
+                  "option_id": "east",
+                  "label": "华东"
+                },
+                {
+                  "option_id": "south",
+                  "label": "华南"
+                }
+              ],
+              "allow_multiple": false,
+              "required": true
+            }
+          ],
+          "state": "pending",
+          "native_delivery": "not_sent",
+          "expires_at": "2026-01-01T00:01:00.000Z",
+          "resolved_at": "2026-01-01T00:00:00.000Z",
+          "answers": [],
+          "resolution": null
+        }
+      }
+    },
+    {
+      "name": "too-many-options",
+      "schema": "https://corral.dev/contracts/v1.1/surface.schema.json#/$defs/Card",
+      "expect": "schema_reject",
+      "value": {
+        "schema_version": 1,
+        "card_id": "11111111-1111-4111-8111-111111111111",
+        "session_id": "11111111-1111-4111-8111-111111111111",
+        "locator": "0000000000000001",
+        "revision": "0000000000000001",
+        "summary": "请选择部署区域",
+        "raw_resource": null,
+        "type": "QuestionnaireCard",
+        "body": {
+          "questionnaire_id": "22222222-2222-4222-8222-222222222222",
+          "instance_id": "11111111-1111-4111-8111-111111111111",
+          "turn_id": "11111111-1111-4111-8111-111111111111",
+          "intro": "仅记录回答，不授权执行。",
+          "questions": [
+            {
+              "question_id": "region",
+              "prompt": "部署到哪个区域？",
+              "options": [
+                {
+                  "option_id": "east",
+                  "label": "华东"
+                },
+                {
+                  "option_id": "south",
+                  "label": "华南"
+                },
+                {
+                  "option_id": "east",
+                  "label": "华东"
+                },
+                {
+                  "option_id": "south",
+                  "label": "华南"
+                },
+                {
+                  "option_id": "east",
+                  "label": "华东"
+                },
+                {
+                  "option_id": "south",
+                  "label": "华南"
+                },
+                {
+                  "option_id": "east",
+                  "label": "华东"
+                },
+                {
+                  "option_id": "south",
+                  "label": "华南"
+                },
+                {
+                  "option_id": "east",
+                  "label": "华东"
+                },
+                {
+                  "option_id": "south",
+                  "label": "华南"
+                },
+                {
+                  "option_id": "east",
+                  "label": "华东"
+                },
+                {
+                  "option_id": "south",
+                  "label": "华南"
+                },
+                {
+                  "option_id": "east",
+                  "label": "华东"
+                },
+                {
+                  "option_id": "south",
+                  "label": "华南"
+                },
+                {
+                  "option_id": "east",
+                  "label": "华东"
+                },
+                {
+                  "option_id": "south",
+                  "label": "华南"
+                },
+                {
+                  "option_id": "east",
+                  "label": "华东"
+                },
+                {
+                  "option_id": "south",
+                  "label": "华南"
+                },
+                {
+                  "option_id": "east",
+                  "label": "华东"
+                },
+                {
+                  "option_id": "south",
+                  "label": "华南"
+                },
+                {
+                  "option_id": "east",
+                  "label": "华东"
+                },
+                {
+                  "option_id": "south",
+                  "label": "华南"
+                },
+                {
+                  "option_id": "east",
+                  "label": "华东"
+                },
+                {
+                  "option_id": "south",
+                  "label": "华南"
+                },
+                {
+                  "option_id": "east",
+                  "label": "华东"
+                },
+                {
+                  "option_id": "south",
+                  "label": "华南"
+                },
+                {
+                  "option_id": "east",
+                  "label": "华东"
+                },
+                {
+                  "option_id": "south",
+                  "label": "华南"
+                },
+                {
+                  "option_id": "east",
+                  "label": "华东"
+                },
+                {
+                  "option_id": "south",
+                  "label": "华南"
+                },
+                {
+                  "option_id": "east",
+                  "label": "华东"
+                },
+                {
+                  "option_id": "south",
+                  "label": "华南"
+                },
+                {
+                  "option_id": "east",
+                  "label": "华东"
+                },
+                {
+                  "option_id": "south",
+                  "label": "华南"
+                },
+                {
+                  "option_id": "east",
+                  "label": "华东"
+                },
+                {
+                  "option_id": "south",
+                  "label": "华南"
+                },
+                {
+                  "option_id": "east",
+                  "label": "华东"
+                },
+                {
+                  "option_id": "south",
+                  "label": "华南"
+                },
+                {
+                  "option_id": "east",
+                  "label": "华东"
+                },
+                {
+                  "option_id": "south",
+                  "label": "华南"
+                },
+                {
+                  "option_id": "east",
+                  "label": "华东"
+                },
+                {
+                  "option_id": "south",
+                  "label": "华南"
+                },
+                {
+                  "option_id": "east",
+                  "label": "华东"
+                },
+                {
+                  "option_id": "south",
+                  "label": "华南"
+                },
+                {
+                  "option_id": "east",
+                  "label": "华东"
+                },
+                {
+                  "option_id": "south",
+                  "label": "华南"
+                },
+                {
+                  "option_id": "east",
+                  "label": "华东"
+                },
+                {
+                  "option_id": "south",
+                  "label": "华南"
+                },
+                {
+                  "option_id": "east",
+                  "label": "华东"
+                },
+                {
+                  "option_id": "south",
+                  "label": "华南"
+                },
+                {
+                  "option_id": "east",
+                  "label": "华东"
+                },
+                {
+                  "option_id": "south",
+                  "label": "华南"
+                },
+                {
+                  "option_id": "east",
+                  "label": "华东"
+                },
+                {
+                  "option_id": "south",
+                  "label": "华南"
+                },
+                {
+                  "option_id": "east",
+                  "label": "华东"
+                },
+                {
+                  "option_id": "south",
+                  "label": "华南"
+                },
+                {
+                  "option_id": "east",
+                  "label": "华东"
+                },
+                {
+                  "option_id": "south",
+                  "label": "华南"
+                },
+                {
+                  "option_id": "east",
+                  "label": "华东"
+                },
+                {
+                  "option_id": "south",
+                  "label": "华南"
+                },
+                {
+                  "option_id": "east",
+                  "label": "华东"
+                },
+                {
+                  "option_id": "south",
+                  "label": "华南"
+                },
+                {
+                  "option_id": "east",
+                  "label": "华东"
+                },
+                {
+                  "option_id": "south",
+                  "label": "华南"
+                },
+                {
+                  "option_id": "east",
+                  "label": "华东"
+                },
+                {
+                  "option_id": "south",
+                  "label": "华南"
+                }
+              ],
+              "allow_multiple": false,
+              "required": true
+            }
+          ],
+          "state": "pending",
+          "native_delivery": "not_sent",
+          "expires_at": "2026-01-01T00:01:00.000Z",
+          "resolved_at": null,
+          "answers": [],
+          "resolution": null
+        }
+      }
+    },
+    {
+      "name": "answer-option-membership",
+      "schema": "https://corral.dev/contracts/v1.1/surface.schema.json#/$defs/Card",
+      "expect": "semantic_reject",
+      "value": {
+        "schema_version": 1,
+        "card_id": "11111111-1111-4111-8111-111111111111",
+        "session_id": "11111111-1111-4111-8111-111111111111",
+        "locator": "0000000000000001",
+        "revision": "0000000000000001",
+        "summary": "请选择部署区域",
+        "raw_resource": null,
+        "type": "QuestionnaireCard",
+        "body": {
+          "questionnaire_id": "22222222-2222-4222-8222-222222222222",
+          "instance_id": "11111111-1111-4111-8111-111111111111",
+          "turn_id": "11111111-1111-4111-8111-111111111111",
+          "intro": "仅记录回答，不授权执行。",
+          "questions": [
+            {
+              "question_id": "region",
+              "prompt": "部署到哪个区域？",
+              "options": [
+                {
+                  "option_id": "east",
+                  "label": "华东"
+                },
+                {
+                  "option_id": "south",
+                  "label": "华南"
+                }
+              ],
+              "allow_multiple": false,
+              "required": true
+            }
+          ],
+          "state": "answered",
+          "native_delivery": "confirmed",
+          "expires_at": "2026-01-01T00:01:00.000Z",
+          "resolved_at": "2026-01-01T00:00:00.000Z",
+          "answers": [
+            {
+              "question_id": "region",
+              "option_ids": [
+                "not-advertised"
+              ]
+            }
+          ],
+          "resolution": "user_answer"
+        }
+      }
+    },
+    {
+      "name": "answer-single-choice",
+      "schema": "https://corral.dev/contracts/v1.1/surface.schema.json#/$defs/Card",
+      "expect": "semantic_reject",
+      "value": {
+        "schema_version": 1,
+        "card_id": "11111111-1111-4111-8111-111111111111",
+        "session_id": "11111111-1111-4111-8111-111111111111",
+        "locator": "0000000000000001",
+        "revision": "0000000000000001",
+        "summary": "请选择部署区域",
+        "raw_resource": null,
+        "type": "QuestionnaireCard",
+        "body": {
+          "questionnaire_id": "22222222-2222-4222-8222-222222222222",
+          "instance_id": "11111111-1111-4111-8111-111111111111",
+          "turn_id": "11111111-1111-4111-8111-111111111111",
+          "intro": "仅记录回答，不授权执行。",
+          "questions": [
+            {
+              "question_id": "region",
+              "prompt": "部署到哪个区域？",
+              "options": [
+                {
+                  "option_id": "east",
+                  "label": "华东"
+                },
+                {
+                  "option_id": "south",
+                  "label": "华南"
+                }
+              ],
+              "allow_multiple": false,
+              "required": true
+            }
+          ],
+          "state": "answered",
+          "native_delivery": "confirmed",
+          "expires_at": "2026-01-01T00:01:00.000Z",
+          "resolved_at": "2026-01-01T00:00:00.000Z",
+          "answers": [
+            {
+              "question_id": "region",
+              "option_ids": [
+                "east",
+                "south"
+              ]
+            }
+          ],
+          "resolution": "user_answer"
+        }
+      }
+    },
+    {
+      "name": "answer-required-question",
+      "schema": "https://corral.dev/contracts/v1.1/surface.schema.json#/$defs/Card",
+      "expect": "semantic_reject",
+      "value": {
+        "schema_version": 1,
+        "card_id": "11111111-1111-4111-8111-111111111111",
+        "session_id": "11111111-1111-4111-8111-111111111111",
+        "locator": "0000000000000001",
+        "revision": "0000000000000001",
+        "summary": "请选择部署区域",
+        "raw_resource": null,
+        "type": "QuestionnaireCard",
+        "body": {
+          "questionnaire_id": "22222222-2222-4222-8222-222222222222",
+          "instance_id": "11111111-1111-4111-8111-111111111111",
+          "turn_id": "11111111-1111-4111-8111-111111111111",
+          "intro": "仅记录回答，不授权执行。",
+          "questions": [
+            {
+              "question_id": "region",
+              "prompt": "部署到哪个区域？",
+              "options": [
+                {
+                  "option_id": "east",
+                  "label": "华东"
+                },
+                {
+                  "option_id": "south",
+                  "label": "华南"
+                }
+              ],
+              "allow_multiple": false,
+              "required": true
+            }
+          ],
+          "state": "answered",
+          "native_delivery": "confirmed",
+          "expires_at": "2026-01-01T00:01:00.000Z",
+          "resolved_at": "2026-01-01T00:00:00.000Z",
+          "answers": [],
+          "resolution": "user_answer"
+        }
+      }
+    },
+    {
+      "name": "duplicate-question-id",
+      "schema": "https://corral.dev/contracts/v1.1/surface.schema.json#/$defs/Card",
+      "expect": "semantic_reject",
+      "value": {
+        "schema_version": 1,
+        "card_id": "11111111-1111-4111-8111-111111111111",
+        "session_id": "11111111-1111-4111-8111-111111111111",
+        "locator": "0000000000000001",
+        "revision": "0000000000000001",
+        "summary": "请选择部署区域",
+        "raw_resource": null,
+        "type": "QuestionnaireCard",
+        "body": {
+          "questionnaire_id": "22222222-2222-4222-8222-222222222222",
+          "instance_id": "11111111-1111-4111-8111-111111111111",
+          "turn_id": "11111111-1111-4111-8111-111111111111",
+          "intro": "仅记录回答，不授权执行。",
+          "questions": [
+            {
+              "question_id": "region",
+              "prompt": "部署到哪个区域？",
+              "options": [
+                {
+                  "option_id": "east",
+                  "label": "华东"
+                },
+                {
+                  "option_id": "south",
+                  "label": "华南"
+                }
+              ],
+              "allow_multiple": false,
+              "required": true
+            },
+            {
+              "question_id": "region",
+              "prompt": "部署到哪个区域？",
+              "options": [
+                {
+                  "option_id": "east",
+                  "label": "华东"
+                },
+                {
+                  "option_id": "south",
+                  "label": "华南"
+                }
+              ],
+              "allow_multiple": false,
+              "required": true
+            }
+          ],
+          "state": "pending",
+          "native_delivery": "not_sent",
+          "expires_at": "2026-01-01T00:01:00.000Z",
+          "resolved_at": null,
+          "answers": [],
+          "resolution": null
+        }
+      }
+    },
+    {
+      "name": "question-decision",
+      "schema": "https://corral.dev/contracts/v1.1/surface.schema.json#/$defs/QuestionnaireDecision",
+      "expect": "accept",
+      "value": {
+        "operation_id": "11111111-1111-4111-8111-111111111111",
+        "session_id": "11111111-1111-4111-8111-111111111111",
+        "questionnaire_id": "22222222-2222-4222-8222-222222222222",
+        "expected_instance_id": "11111111-1111-4111-8111-111111111111",
+        "expected_revision": "0000000000000001",
+        "decision": "answer",
+        "answers": [
+          {
+            "question_id": "region",
+            "option_ids": [
+              "east"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "decision-needs-answers",
+      "schema": "https://corral.dev/contracts/v1.1/surface.schema.json#/$defs/QuestionnaireDecision",
+      "expect": "schema_reject",
+      "value": {
+        "operation_id": "11111111-1111-4111-8111-111111111111",
+        "session_id": "11111111-1111-4111-8111-111111111111",
+        "questionnaire_id": "22222222-2222-4222-8222-222222222222",
+        "expected_instance_id": "11111111-1111-4111-8111-111111111111",
+        "expected_revision": "0000000000000001",
+        "decision": "answer"
+      }
+    },
+    {
+      "name": "cancel-forbids-answers",
+      "schema": "https://corral.dev/contracts/v1.1/surface.schema.json#/$defs/QuestionnaireDecision",
+      "expect": "schema_reject",
+      "value": {
+        "operation_id": "11111111-1111-4111-8111-111111111111",
+        "session_id": "11111111-1111-4111-8111-111111111111",
+        "questionnaire_id": "22222222-2222-4222-8222-222222222222",
+        "expected_instance_id": "11111111-1111-4111-8111-111111111111",
+        "expected_revision": "0000000000000001",
+        "decision": "cancel",
+        "answers": [
+          {
+            "question_id": "region",
+            "option_ids": [
+              "east"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "thinking-streaming",
+      "schema": "https://corral.dev/contracts/v1.1/surface.schema.json#/$defs/Card",
+      "expect": "accept",
+      "value": {
+        "schema_version": 1,
+        "card_id": "11111111-1111-4111-8111-111111111111",
+        "session_id": "11111111-1111-4111-8111-111111111111",
+        "locator": "0000000000000001",
+        "revision": "0000000000000001",
+        "summary": "Provider公开思考",
+        "raw_resource": null,
+        "type": "ThinkingCard",
+        "body": {
+          "segment_id": "22222222-2222-4222-8222-222222222222",
+          "instance_id": "11111111-1111-4111-8111-111111111111",
+          "turn_id": "11111111-1111-4111-8111-111111111111",
+          "source": "provider_public",
+          "state": "streaming",
+          "text_preview": "先核对公开配置项。",
+          "preview_complete": true,
+          "content_resource": null,
+          "started_at": "2026-01-01T00:00:00.000Z",
+          "ended_at": null,
+          "end_reason": null
+        }
+      }
+    },
+    {
+      "name": "v1-rejects-thinking",
+      "schema": "https://corral.dev/contracts/v1/surface.schema.json#/$defs/Card",
+      "expect": "schema_reject",
+      "value": {
+        "schema_version": 1,
+        "card_id": "11111111-1111-4111-8111-111111111111",
+        "session_id": "11111111-1111-4111-8111-111111111111",
+        "locator": "0000000000000001",
+        "revision": "0000000000000001",
+        "summary": "Provider公开思考",
+        "raw_resource": null,
+        "type": "ThinkingCard",
+        "body": {
+          "segment_id": "22222222-2222-4222-8222-222222222222",
+          "instance_id": "11111111-1111-4111-8111-111111111111",
+          "turn_id": "11111111-1111-4111-8111-111111111111",
+          "source": "provider_public",
+          "state": "streaming",
+          "text_preview": "先核对公开配置项。",
+          "preview_complete": true,
+          "content_resource": null,
+          "started_at": "2026-01-01T00:00:00.000Z",
+          "ended_at": null,
+          "end_reason": null
+        }
+      }
+    },
+    {
+      "name": "thinking-completed",
+      "schema": "https://corral.dev/contracts/v1.1/surface.schema.json#/$defs/Card",
+      "expect": "accept",
+      "value": {
+        "schema_version": 1,
+        "card_id": "11111111-1111-4111-8111-111111111111",
+        "session_id": "11111111-1111-4111-8111-111111111111",
+        "locator": "0000000000000001",
+        "revision": "0000000000000001",
+        "summary": "Provider公开思考",
+        "raw_resource": null,
+        "type": "ThinkingCard",
+        "body": {
+          "segment_id": "22222222-2222-4222-8222-222222222222",
+          "instance_id": "11111111-1111-4111-8111-111111111111",
+          "turn_id": "11111111-1111-4111-8111-111111111111",
+          "source": "provider_public",
+          "state": "completed",
+          "text_preview": "先核对公开配置项。",
+          "preview_complete": true,
+          "content_resource": null,
+          "started_at": "2026-01-01T00:00:00.000Z",
+          "ended_at": "2026-01-01T00:01:00.000Z",
+          "end_reason": "text_boundary"
+        }
+      }
+    },
+    {
+      "name": "thinking-cancelled",
+      "schema": "https://corral.dev/contracts/v1.1/surface.schema.json#/$defs/Card",
+      "expect": "accept",
+      "value": {
+        "schema_version": 1,
+        "card_id": "11111111-1111-4111-8111-111111111111",
+        "session_id": "11111111-1111-4111-8111-111111111111",
+        "locator": "0000000000000001",
+        "revision": "0000000000000001",
+        "summary": "Provider公开思考",
+        "raw_resource": null,
+        "type": "ThinkingCard",
+        "body": {
+          "segment_id": "22222222-2222-4222-8222-222222222222",
+          "instance_id": "11111111-1111-4111-8111-111111111111",
+          "turn_id": "11111111-1111-4111-8111-111111111111",
+          "source": "provider_public",
+          "state": "cancelled",
+          "text_preview": "先核对公开配置项。",
+          "preview_complete": true,
+          "content_resource": null,
+          "started_at": "2026-01-01T00:00:00.000Z",
+          "ended_at": "2026-01-01T00:01:00.000Z",
+          "end_reason": "user_cancel"
+        }
+      }
+    },
+    {
+      "name": "thinking-interrupted",
+      "schema": "https://corral.dev/contracts/v1.1/surface.schema.json#/$defs/Card",
+      "expect": "accept",
+      "value": {
+        "schema_version": 1,
+        "card_id": "11111111-1111-4111-8111-111111111111",
+        "session_id": "11111111-1111-4111-8111-111111111111",
+        "locator": "0000000000000001",
+        "revision": "0000000000000001",
+        "summary": "Provider公开思考",
+        "raw_resource": null,
+        "type": "ThinkingCard",
+        "body": {
+          "segment_id": "22222222-2222-4222-8222-222222222222",
+          "instance_id": "11111111-1111-4111-8111-111111111111",
+          "turn_id": "11111111-1111-4111-8111-111111111111",
+          "source": "provider_public",
+          "state": "interrupted",
+          "text_preview": "先核对公开配置项。",
+          "preview_complete": true,
+          "content_resource": null,
+          "started_at": "2026-01-01T00:00:00.000Z",
+          "ended_at": "2026-01-01T00:01:00.000Z",
+          "end_reason": "transport_lost"
+        }
+      }
+    },
+    {
+      "name": "thinking-failed",
+      "schema": "https://corral.dev/contracts/v1.1/surface.schema.json#/$defs/Card",
+      "expect": "accept",
+      "value": {
+        "schema_version": 1,
+        "card_id": "11111111-1111-4111-8111-111111111111",
+        "session_id": "11111111-1111-4111-8111-111111111111",
+        "locator": "0000000000000001",
+        "revision": "0000000000000001",
+        "summary": "Provider公开思考",
+        "raw_resource": null,
+        "type": "ThinkingCard",
+        "body": {
+          "segment_id": "22222222-2222-4222-8222-222222222222",
+          "instance_id": "11111111-1111-4111-8111-111111111111",
+          "turn_id": "11111111-1111-4111-8111-111111111111",
+          "source": "provider_public",
+          "state": "failed",
+          "text_preview": "先核对公开配置项。",
+          "preview_complete": true,
+          "content_resource": null,
+          "started_at": "2026-01-01T00:00:00.000Z",
+          "ended_at": "2026-01-01T00:01:00.000Z",
+          "end_reason": "native_error"
+        }
+      }
+    },
+    {
+      "name": "hidden-thinking-denied",
+      "schema": "https://corral.dev/contracts/v1.1/surface.schema.json#/$defs/Card",
+      "expect": "schema_reject",
+      "value": {
+        "schema_version": 1,
+        "card_id": "11111111-1111-4111-8111-111111111111",
+        "session_id": "11111111-1111-4111-8111-111111111111",
+        "locator": "0000000000000001",
+        "revision": "0000000000000001",
+        "summary": "Provider公开思考",
+        "raw_resource": null,
+        "type": "ThinkingCard",
+        "body": {
+          "segment_id": "22222222-2222-4222-8222-222222222222",
+          "instance_id": "11111111-1111-4111-8111-111111111111",
+          "turn_id": "11111111-1111-4111-8111-111111111111",
+          "source": "hidden_internal",
+          "state": "streaming",
+          "text_preview": "先核对公开配置项。",
+          "preview_complete": true,
+          "content_resource": null,
+          "started_at": "2026-01-01T00:00:00.000Z",
+          "ended_at": null,
+          "end_reason": null
+        }
+      }
+    },
+    {
+      "name": "thinking-needs-resource",
+      "schema": "https://corral.dev/contracts/v1.1/surface.schema.json#/$defs/Card",
+      "expect": "schema_reject",
+      "value": {
+        "schema_version": 1,
+        "card_id": "11111111-1111-4111-8111-111111111111",
+        "session_id": "11111111-1111-4111-8111-111111111111",
+        "locator": "0000000000000001",
+        "revision": "0000000000000001",
+        "summary": "Provider公开思考",
+        "raw_resource": null,
+        "type": "ThinkingCard",
+        "body": {
+          "segment_id": "22222222-2222-4222-8222-222222222222",
+          "instance_id": "11111111-1111-4111-8111-111111111111",
+          "turn_id": "11111111-1111-4111-8111-111111111111",
+          "source": "provider_public",
+          "state": "streaming",
+          "text_preview": "先核对公开配置项。",
+          "preview_complete": false,
+          "content_resource": null,
+          "started_at": "2026-01-01T00:00:00.000Z",
+          "ended_at": null,
+          "end_reason": null
+        }
+      }
+    },
+    {
+      "name": "thinking-needs-end-evidence",
+      "schema": "https://corral.dev/contracts/v1.1/surface.schema.json#/$defs/Card",
+      "expect": "schema_reject",
+      "value": {
+        "schema_version": 1,
+        "card_id": "11111111-1111-4111-8111-111111111111",
+        "session_id": "11111111-1111-4111-8111-111111111111",
+        "locator": "0000000000000001",
+        "revision": "0000000000000001",
+        "summary": "Provider公开思考",
+        "raw_resource": null,
+        "type": "ThinkingCard",
+        "body": {
+          "segment_id": "22222222-2222-4222-8222-222222222222",
+          "instance_id": "11111111-1111-4111-8111-111111111111",
+          "turn_id": "11111111-1111-4111-8111-111111111111",
+          "source": "provider_public",
+          "state": "completed",
+          "text_preview": "先核对公开配置项。",
+          "preview_complete": true,
+          "content_resource": null,
+          "started_at": "2026-01-01T00:00:00.000Z",
+          "ended_at": null,
+          "end_reason": null
+        }
+      }
+    },
+    {
+      "name": "thinking-clock-order",
+      "schema": "https://corral.dev/contracts/v1.1/surface.schema.json#/$defs/Card",
+      "expect": "semantic_reject",
+      "value": {
+        "schema_version": 1,
+        "card_id": "11111111-1111-4111-8111-111111111111",
+        "session_id": "11111111-1111-4111-8111-111111111111",
+        "locator": "0000000000000001",
+        "revision": "0000000000000001",
+        "summary": "Provider公开思考",
+        "raw_resource": null,
+        "type": "ThinkingCard",
+        "body": {
+          "segment_id": "22222222-2222-4222-8222-222222222222",
+          "instance_id": "11111111-1111-4111-8111-111111111111",
+          "turn_id": "11111111-1111-4111-8111-111111111111",
+          "source": "provider_public",
+          "state": "completed",
+          "text_preview": "先核对公开配置项。",
+          "preview_complete": true,
+          "content_resource": null,
+          "started_at": "2026-01-01T00:00:00.000Z",
+          "ended_at": "2025-12-31T23:59:00.000Z",
+          "end_reason": "turn_finished"
+        }
+      }
+    },
+    {
+      "name": "legacy-fallback-QuestionnaireCard",
+      "schema": "https://corral.dev/contracts/v1/surface.schema.json#/$defs/Card",
+      "expect": "accept",
+      "value": {
+        "schema_version": 1,
+        "card_id": "11111111-1111-4111-8111-111111111111",
+        "session_id": "11111111-1111-4111-8111-111111111111",
+        "locator": "0000000000000001",
+        "revision": "0000000000000001",
+        "summary": "请选择部署区域",
+        "raw_resource": {
+          "path": "/v1/blobs/dd750f9407293035bf4fd37675bf7c92737093161b71ee516c6545341e978d4d",
+          "size": 817,
+          "sha256": "dd750f9407293035bf4fd37675bf7c92737093161b71ee516c6545341e978d4d",
+          "media_type": "application/json",
+          "expires_at": "2026-01-01T00:01:00.000Z"
+        },
+        "type": "FallbackRawCard",
+        "body": {
+          "provider_type": "QuestionnaireCard",
+          "reason": "capability_unavailable",
+          "text_preview": "此内容只读；需要支持1.1的客户端。"
+        }
+      }
+    },
+    {
+      "name": "legacy-fallback-ThinkingCard",
+      "schema": "https://corral.dev/contracts/v1/surface.schema.json#/$defs/Card",
+      "expect": "accept",
+      "value": {
+        "schema_version": 1,
+        "card_id": "11111111-1111-4111-8111-111111111111",
+        "session_id": "11111111-1111-4111-8111-111111111111",
+        "locator": "0000000000000001",
+        "revision": "0000000000000001",
+        "summary": "Provider公开思考",
+        "raw_resource": {
+          "path": "/v1/blobs/d0bcec2dab5e3752d689bf996494b3da2f30b81c168adc4dc7bfa713397e6313",
+          "size": 632,
+          "sha256": "d0bcec2dab5e3752d689bf996494b3da2f30b81c168adc4dc7bfa713397e6313",
+          "media_type": "application/json",
+          "expires_at": "2026-01-01T00:01:00.000Z"
+        },
+        "type": "FallbackRawCard",
+        "body": {
+          "provider_type": "ThinkingCard",
+          "reason": "capability_unavailable",
+          "text_preview": "先核对公开配置项。"
+        }
+      }
+    },
+    {
+      "name": "controls",
+      "schema": "https://corral.dev/contracts/v1.1/provider.schema.json#/$defs/ProviderControls",
+      "expect": "accept",
+      "value": {
+        "session_id": "11111111-1111-4111-8111-111111111111",
+        "instance_id": "11111111-1111-4111-8111-111111111111",
+        "revision": "0000000000000001",
+        "modes": [
+          {
+            "mode_id": "agent",
+            "name": "Agent",
+            "description": "原生执行模式"
+          },
+          {
+            "mode_id": "ask",
+            "name": "Ask",
+            "description": "只读问答"
+          }
+        ],
+        "current_mode_id": "ask",
+        "config_options": [
+          {
+            "config_id": "model",
+            "name": "模型",
+            "description": "需显式授权",
+            "kind": "select",
+            "value": "model-a",
+            "options": [
+              {
+                "value": "model-a",
+                "label": "Model A"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "mode-membership",
+      "schema": "https://corral.dev/contracts/v1.1/provider.schema.json#/$defs/ProviderControls",
+      "expect": "semantic_reject",
+      "value": {
+        "session_id": "11111111-1111-4111-8111-111111111111",
+        "instance_id": "11111111-1111-4111-8111-111111111111",
+        "revision": "0000000000000001",
+        "modes": [
+          {
+            "mode_id": "agent",
+            "name": "Agent",
+            "description": "原生执行模式"
+          },
+          {
+            "mode_id": "ask",
+            "name": "Ask",
+            "description": "只读问答"
+          }
+        ],
+        "current_mode_id": "not-advertised",
+        "config_options": [
+          {
+            "config_id": "model",
+            "name": "模型",
+            "description": "需显式授权",
+            "kind": "select",
+            "value": "model-a",
+            "options": [
+              {
+                "value": "model-a",
+                "label": "Model A"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "config-membership",
+      "schema": "https://corral.dev/contracts/v1.1/provider.schema.json#/$defs/ProviderControls",
+      "expect": "semantic_reject",
+      "value": {
+        "session_id": "11111111-1111-4111-8111-111111111111",
+        "instance_id": "11111111-1111-4111-8111-111111111111",
+        "revision": "0000000000000001",
+        "modes": [
+          {
+            "mode_id": "agent",
+            "name": "Agent",
+            "description": "原生执行模式"
+          },
+          {
+            "mode_id": "ask",
+            "name": "Ask",
+            "description": "只读问答"
+          }
+        ],
+        "current_mode_id": "ask",
+        "config_options": [
+          {
+            "config_id": "model",
+            "name": "模型",
+            "description": "需显式授权",
+            "kind": "select",
+            "value": "not-advertised",
+            "options": [
+              {
+                "value": "model-a",
+                "label": "Model A"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "set_execution_mode",
+      "schema": "https://corral.dev/contracts/v1.1/provider.schema.json#/$defs/ProviderCommand",
+      "expect": "accept",
+      "value": {
+        "operation_id": "11111111-1111-4111-8111-111111111111",
+        "session_id": "11111111-1111-4111-8111-111111111111",
+        "expected_instance_id": "11111111-1111-4111-8111-111111111111",
+        "action": "set_execution_mode",
+        "arguments": {
+          "kind": "set_execution_mode",
+          "mode_id": "agent",
+          "mode_revision": "0000000000000001"
+        }
+      }
+    },
+    {
+      "name": "v1-rejects-set_execution_mode",
+      "schema": "https://corral.dev/contracts/v1/provider.schema.json#/$defs/ProviderCommand",
+      "expect": "schema_reject",
+      "value": {
+        "operation_id": "11111111-1111-4111-8111-111111111111",
+        "session_id": "11111111-1111-4111-8111-111111111111",
+        "expected_instance_id": "11111111-1111-4111-8111-111111111111",
+        "action": "set_execution_mode",
+        "arguments": {
+          "kind": "set_execution_mode",
+          "mode_id": "agent",
+          "mode_revision": "0000000000000001"
+        }
+      }
+    },
+    {
+      "name": "set_config_option",
+      "schema": "https://corral.dev/contracts/v1.1/provider.schema.json#/$defs/ProviderCommand",
+      "expect": "accept",
+      "value": {
+        "operation_id": "11111111-1111-4111-8111-111111111111",
+        "session_id": "11111111-1111-4111-8111-111111111111",
+        "expected_instance_id": "11111111-1111-4111-8111-111111111111",
+        "action": "set_config_option",
+        "arguments": {
+          "kind": "set_config_option",
+          "config_id": "model",
+          "config_revision": "0000000000000001",
+          "value": "model-a"
+        }
+      }
+    },
+    {
+      "name": "v1-rejects-set_config_option",
+      "schema": "https://corral.dev/contracts/v1/provider.schema.json#/$defs/ProviderCommand",
+      "expect": "schema_reject",
+      "value": {
+        "operation_id": "11111111-1111-4111-8111-111111111111",
+        "session_id": "11111111-1111-4111-8111-111111111111",
+        "expected_instance_id": "11111111-1111-4111-8111-111111111111",
+        "action": "set_config_option",
+        "arguments": {
+          "kind": "set_config_option",
+          "config_id": "model",
+          "config_revision": "0000000000000001",
+          "value": "model-a"
+        }
+      }
+    },
+    {
+      "name": "provider-awaiting-input",
+      "schema": "https://corral.dev/contracts/v1.1/provider.schema.json#/$defs/ProviderState",
+      "expect": "accept",
+      "value": {
+        "session_id": "11111111-1111-4111-8111-111111111111",
+        "instance_id": "11111111-1111-4111-8111-111111111111",
+        "state": "Spawn",
+        "reason": "created",
+        "awaiting_approval": false,
+        "awaiting_input": true,
+        "active_turn_id": "11111111-1111-4111-8111-111111111111"
+      }
+    },
+    {
+      "name": "wire-questionnaire_decision",
+      "schema": "https://corral.dev/contracts/v1.1/wire.schema.json",
+      "expect": "accept",
+      "value": {
+        "v": 1,
+        "type": "questionnaire_decision",
+        "id": "11111111-1111-4111-8111-111111111111",
+        "reply_to": null,
+        "connection_epoch": "11111111-1111-4111-8111-111111111111",
+        "payload": {
+          "operation_id": "11111111-1111-4111-8111-111111111111",
+          "session_id": "11111111-1111-4111-8111-111111111111",
+          "questionnaire_id": "22222222-2222-4222-8222-222222222222",
+          "expected_instance_id": "11111111-1111-4111-8111-111111111111",
+          "expected_revision": "0000000000000001",
+          "decision": "answer",
+          "answers": [
+            {
+              "question_id": "region",
+              "option_ids": [
+                "east"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "wire-provider_controls_changed",
+      "schema": "https://corral.dev/contracts/v1.1/wire.schema.json",
+      "expect": "accept",
+      "value": {
+        "v": 1,
+        "type": "provider_controls_changed",
+        "id": "11111111-1111-4111-8111-111111111111",
+        "reply_to": null,
+        "connection_epoch": "11111111-1111-4111-8111-111111111111",
+        "payload": {
+          "session_id": "11111111-1111-4111-8111-111111111111",
+          "instance_id": "11111111-1111-4111-8111-111111111111",
+          "revision": "0000000000000001"
+        }
+      }
+    },
+    {
+      "name": "http-1.1-headers",
+      "schema": "https://corral.dev/contracts/v1.1/transport.schema.json#/$defs/HttpProfileHeaders",
+      "expect": "accept",
+      "value": {
+        "Corral-Profile": "corral_common_v1_1",
+        "Corral-Connection-Epoch": "11111111-1111-4111-8111-111111111111"
+      }
+    }
+  ]
+}

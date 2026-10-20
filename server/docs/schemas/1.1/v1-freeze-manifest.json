@@ -1,0 +1,23 @@
+{
+  "scope": "Immutable v1 machine schemas and CTR-01..08 normative documents. New v1.1 files do not replace these bytes.",
+  "files": {
+    "contracts/CTR-01-HOST-IDENTITY-AND-PAIRING.md": "e676eb57ae710283fa30c9c66e43e26b0ee2dc8805ce16c2f5df6862a1dd3a2c",
+    "contracts/CTR-02-MULTI-PATH-RACING-ROUTER.md": "b1db2ec460714353bccc391ffdfc731b5371ed88ebac890a24d28cf536011a6f",
+    "contracts/CTR-03-TRANSPORT-AND-FRAMING.md": "0754b79ea910d10e5d0a5ab7fb0d40b3fa1b4740c8ba6faadf5900123f8354b3",
+    "contracts/CTR-04-WINDOWED-PAGING-PROTOCOL.md": "ad1089cb87132cb500f5f8cb7693c5532561abff07a7c2a4be44bb49e50ee02d",
+    "contracts/CTR-05-PROVIDER-ADAPTER-SPI.md": "e0e84b116592a8bc5bf86408469d2a07c8138735030272706bbf8ea59b8070de",
+    "contracts/CTR-06-RICH-SURFACE-CARD-SCHEMA.md": "1261c8aaf7d376116004d140e9316c5c100fd58da1c8ddab7fd3a00419f17e4d",
+    "contracts/CTR-07-PERSISTENT-CONTROL-CHANNEL.md": "c77ff71945824ecbed397a9c714b2b05a04a67b0ddd69a3e29da49d58707e13c",
+    "contracts/CTR-08-NOTIFICATION-AND-RESUME.md": "4d9ecd72ac496ff9108b2417cbec516278e4b5fd7213b7ecffaf707bed64dc47",
+    "contracts/schemas/common.schema.json": "1a98cac1d24324feb68a7553ea0ae4a585ee3ff17976050058f7044a1571b752",
+    "contracts/schemas/identity.schema.json": "68da868d0f5bea2bef1d15c5d31425411e280c4004272c774b161c02e17067c9",
+    "contracts/schemas/notification.schema.json": "970131a249fb67a088ed7b342977678d65cf914fb52e2a9ad3947704380e04a2",
+    "contracts/schemas/paging.schema.json": "a8ed37bcb7bee6db49d4f9187efa9dd2e766048bb1ba63ccc8a0bd757d3c9629",
+    "contracts/schemas/provider.schema.json": "18c81a3c677c48f5892b8865b469b9f14ce85dda6c72adc2a981770f33b0c5aa",
+    "contracts/schemas/router.schema.json": "72f4865577a87b21aa7a5d032fb8a680bd12156ba24e26e783342bed01d83de5",
+    "contracts/schemas/surface.schema.json": "0ea25e2b3d1399f2f700cf8297e2ff7dcbda551cb140d282263341ea72fea24d",
+    "contracts/schemas/terminal.schema.json": "fb3e5478df7f8ccf27322ea171031ad6ca29ad4587b9be17e9592b443d3fa5b5",
+    "contracts/schemas/transport.schema.json": "7a4fac83778cb1ebf74483300afb9e459492b00e12863a0b24383beafe331eb5",
+    "contracts/schemas/wire.schema.json": "37d165c6b519dd6c4a8ef7d70ad257fc4334e10c4b0fa94eda601201e1ef5de9"
+  }
+}

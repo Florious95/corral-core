@@ -1,0 +1,262 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://corral.dev/contracts/v1.1/common.schema.json",
+  "title": "Corral common 1.1: common",
+  "$defs": {
+    "HostID": {
+      "type": "string",
+      "maxLength": 26,
+      "pattern": "^[A-Z2-7]{25}[AEIMQUY4]$"
+    },
+    "UUID": {
+      "type": "string",
+      "maxLength": 36,
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "Hex64": {
+      "type": "string",
+      "maxLength": 16,
+      "pattern": "^[0-9a-f]{16}$"
+    },
+    "Hash256": {
+      "type": "string",
+      "maxLength": 64,
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "B64URL32": {
+      "type": "string",
+      "maxLength": 43,
+      "pattern": "^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$"
+    },
+    "Timestamp": {
+      "type": "string",
+      "maxLength": 24,
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$"
+    },
+    "OpaqueID": {
+      "type": "string",
+      "maxLength": 255,
+      "pattern": "^[A-Za-z0-9._~-]{1,255}$"
+    },
+    "Cursor": {
+      "type": "object",
+      "properties": {
+        "stream_id": {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/UUID"
+        },
+        "seq": {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/Hex64"
+        }
+      },
+      "required": [
+        "stream_id",
+        "seq"
+      ],
+      "additionalProperties": false
+    },
+    "Blob": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "maxLength": 74,
+          "pattern": "^/v1/blobs/[0-9a-f]{64}$"
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 67108864
+        },
+        "sha256": {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/Hash256"
+        },
+        "media_type": {
+          "type": "string",
+          "maxLength": 127,
+          "pattern": "^[a-z0-9!#$&^_.+-]+/[a-z0-9!#$&^_.+-]+$"
+        },
+        "expires_at": {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/Timestamp"
+        }
+      },
+      "required": [
+        "path",
+        "size",
+        "sha256",
+        "media_type",
+        "expires_at"
+      ],
+      "additionalProperties": false
+    },
+    "Error": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "enum": [
+            "BAD_REQUEST",
+            "UNSUPPORTED_VERSION",
+            "UNSUPPORTED_CAPABILITY",
+            "UNAUTHORIZED",
+            "FORBIDDEN",
+            "HOST_MISMATCH",
+            "KEY_MISMATCH",
+            "INVALID_SIGNATURE",
+            "CHALLENGE_EXPIRED",
+            "CHALLENGE_REPLAY",
+            "PAIR_USED",
+            "PAIR_EXPIRED",
+            "RATE_LIMITED",
+            "PATH_UNAVAILABLE",
+            "MIGRATION_CONFLICT",
+            "STALE_EPOCH",
+            "FRAME_TOO_LARGE",
+            "BACKPRESSURE",
+            "CURSOR_INVALID",
+            "STREAM_RESET",
+            "HISTORY_GONE",
+            "NOT_FOUND",
+            "REVISION_CONFLICT",
+            "PROVIDER_UNAVAILABLE",
+            "PROVIDER_TIMEOUT",
+            "UNSUPPORTED_OPERATION",
+            "DISCOVERY_BUDGET",
+            "APPROVAL_EXPIRED",
+            "APPROVAL_RESOLVED",
+            "INPUT_UNKNOWN",
+            "STORAGE_FULL",
+            "RESOURCE_TOO_LARGE",
+            "HASH_MISMATCH",
+            "INTERNAL",
+            "INTERACTION_EXPIRED",
+            "INTERACTION_RESOLVED",
+            "INVALID_ANSWER",
+            "CONFIG_CONFLICT",
+            "MODEL_NOT_AUTHORIZED"
+          ]
+        },
+        "message": {
+          "type": "string",
+          "maxLength": 512
+        },
+        "request_id": {
+          "anyOf": [
+            {
+              "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/UUID"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "retryable": {
+          "type": "boolean"
+        },
+        "retry_after_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 60000
+        },
+        "outcome": {
+          "enum": [
+            "not_applied",
+            "applied",
+            "unknown",
+            "not_applicable"
+          ]
+        }
+      },
+      "required": [
+        "code",
+        "message",
+        "request_id",
+        "retryable",
+        "retry_after_ms",
+        "outcome"
+      ],
+      "additionalProperties": false
+    },
+    "Operation": {
+      "type": "object",
+      "properties": {
+        "operation_id": {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/UUID"
+        },
+        "state": {
+          "enum": [
+            "pending",
+            "applied",
+            "not_applied",
+            "unknown"
+          ]
+        },
+        "result_resource": {
+          "anyOf": [
+            {
+              "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/Blob"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "error": {
+          "anyOf": [
+            {
+              "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/Error"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "expires_at": {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/Timestamp"
+        }
+      },
+      "required": [
+        "operation_id",
+        "state",
+        "result_resource",
+        "error",
+        "expires_at"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "anyOf": [
+    {
+      "$ref": "#/$defs/HostID"
+    },
+    {
+      "$ref": "#/$defs/UUID"
+    },
+    {
+      "$ref": "#/$defs/Hex64"
+    },
+    {
+      "$ref": "#/$defs/Hash256"
+    },
+    {
+      "$ref": "#/$defs/B64URL32"
+    },
+    {
+      "$ref": "#/$defs/Timestamp"
+    },
+    {
+      "$ref": "#/$defs/OpaqueID"
+    },
+    {
+      "$ref": "#/$defs/Cursor"
+    },
+    {
+      "$ref": "#/$defs/Blob"
+    },
+    {
+      "$ref": "#/$defs/Error"
+    },
+    {
+      "$ref": "#/$defs/Operation"
+    }
+  ]
+}

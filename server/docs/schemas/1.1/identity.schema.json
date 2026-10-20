@@ -1,0 +1,449 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://corral.dev/contracts/v1.1/identity.schema.json",
+  "title": "Corral common 1.1: identity",
+  "$defs": {
+    "PublicKey": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kty": {
+              "const": "OKP"
+            },
+            "crv": {
+              "const": "Ed25519"
+            },
+            "x": {
+              "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/B64URL32"
+            }
+          },
+          "required": [
+            "kty",
+            "crv",
+            "x"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kty": {
+              "const": "EC"
+            },
+            "crv": {
+              "const": "P-256"
+            },
+            "x": {
+              "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/B64URL32"
+            },
+            "y": {
+              "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/B64URL32"
+            }
+          },
+          "required": [
+            "kty",
+            "crv",
+            "x",
+            "y"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "JWS": {
+      "type": "object",
+      "properties": {
+        "protected": {
+          "type": "string",
+          "maxLength": 1024,
+          "pattern": "^[A-Za-z0-9_-]+$"
+        },
+        "payload": {
+          "type": "string",
+          "maxLength": 8192,
+          "pattern": "^[A-Za-z0-9_-]+$"
+        },
+        "signature": {
+          "type": "string",
+          "maxLength": 86,
+          "pattern": "^[A-Za-z0-9_-]{85}[AQgw]$"
+        }
+      },
+      "required": [
+        "protected",
+        "payload",
+        "signature"
+      ],
+      "additionalProperties": false
+    },
+    "ProtectedHeader": {
+      "type": "object",
+      "properties": {
+        "alg": {
+          "enum": [
+            "EdDSA",
+            "ES256"
+          ]
+        },
+        "kid": {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/B64URL32"
+        },
+        "typ": {
+          "enum": [
+            "corral-host+jws",
+            "corral-client+jws"
+          ]
+        }
+      },
+      "required": [
+        "alg",
+        "kid",
+        "typ"
+      ],
+      "additionalProperties": false
+    },
+    "PairQR": {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 2
+        },
+        "host_id": {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/HostID"
+        },
+        "display_name": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "host_key": {
+          "$ref": "#/$defs/PublicKey"
+        },
+        "tls_spki_sha256": {
+          "type": "array",
+          "items": {
+            "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/Hash256"
+          },
+          "maxItems": 4,
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "pair_id": {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/UUID"
+        },
+        "pair_secret": {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/B64URL32"
+        },
+        "issued_at": {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/Timestamp"
+        },
+        "expires_at": {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/Timestamp"
+        },
+        "candidates": {
+          "type": "array",
+          "items": {
+            "$ref": "https://corral.dev/contracts/v1.1/router.schema.json#/$defs/Candidate"
+          },
+          "maxItems": 16,
+          "minItems": 0
+        }
+      },
+      "required": [
+        "v",
+        "host_id",
+        "display_name",
+        "host_key",
+        "tls_spki_sha256",
+        "pair_id",
+        "pair_secret",
+        "issued_at",
+        "expires_at",
+        "candidates"
+      ],
+      "additionalProperties": false
+    },
+    "ChallengeRequest": {
+      "type": "object",
+      "properties": {
+        "purpose": {
+          "enum": [
+            "pair",
+            "auth"
+          ]
+        },
+        "host_id": {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/HostID"
+        },
+        "client_id": {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/UUID"
+        },
+        "client_key": {
+          "$ref": "#/$defs/PublicKey"
+        },
+        "client_nonce": {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/B64URL32"
+        },
+        "pair_id": {
+          "anyOf": [
+            {
+              "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/UUID"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "candidate_id": {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/UUID"
+        }
+      },
+      "required": [
+        "purpose",
+        "host_id",
+        "client_id",
+        "client_key",
+        "client_nonce",
+        "pair_id",
+        "candidate_id"
+      ],
+      "additionalProperties": false
+    },
+    "ChallengeClaims": {
+      "type": "object",
+      "properties": {
+        "purpose": {
+          "enum": [
+            "pair",
+            "auth"
+          ]
+        },
+        "host_id": {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/HostID"
+        },
+        "client_id": {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/UUID"
+        },
+        "client_key_thumbprint": {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/B64URL32"
+        },
+        "client_nonce": {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/B64URL32"
+        },
+        "server_nonce": {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/B64URL32"
+        },
+        "challenge_id": {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/UUID"
+        },
+        "pair_id": {
+          "anyOf": [
+            {
+              "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/UUID"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "candidate_id": {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/UUID"
+        },
+        "tls_spki_sha256": {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/Hash256"
+        },
+        "issued_at": {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/Timestamp"
+        },
+        "expires_at": {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/Timestamp"
+        }
+      },
+      "required": [
+        "purpose",
+        "host_id",
+        "client_id",
+        "client_key_thumbprint",
+        "client_nonce",
+        "server_nonce",
+        "challenge_id",
+        "pair_id",
+        "candidate_id",
+        "tls_spki_sha256",
+        "issued_at",
+        "expires_at"
+      ],
+      "additionalProperties": false
+    },
+    "ChallengeResponse": {
+      "type": "object",
+      "properties": {
+        "challenge": {
+          "$ref": "#/$defs/JWS"
+        }
+      },
+      "required": [
+        "challenge"
+      ],
+      "additionalProperties": false
+    },
+    "CompleteRequest": {
+      "type": "object",
+      "properties": {
+        "challenge": {
+          "$ref": "#/$defs/JWS"
+        },
+        "client_proof": {
+          "$ref": "#/$defs/JWS"
+        },
+        "pair_hmac": {
+          "anyOf": [
+            {
+              "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/B64URL32"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "challenge",
+        "client_proof",
+        "pair_hmac"
+      ],
+      "additionalProperties": false
+    },
+    "AuthResult": {
+      "type": "object",
+      "properties": {
+        "host_id": {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/HostID"
+        },
+        "client_id": {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/UUID"
+        },
+        "session_token": {
+          "type": "string",
+          "maxLength": 256,
+          "pattern": "^[A-Za-z0-9_-]{43,256}$"
+        },
+        "expires_at": {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/Timestamp"
+        },
+        "granted_scopes": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "read",
+              "input",
+              "manage",
+              "approve",
+              "notify"
+            ]
+          },
+          "maxItems": 5,
+          "minItems": 1,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "host_id",
+        "client_id",
+        "session_token",
+        "expires_at",
+        "granted_scopes"
+      ],
+      "additionalProperties": false
+    },
+    "RotationClaims": {
+      "type": "object",
+      "properties": {
+        "host_id": {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/HostID"
+        },
+        "old_key_thumbprint": {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/B64URL32"
+        },
+        "new_key": {
+          "$ref": "#/$defs/PublicKey"
+        },
+        "tls_spki_sha256": {
+          "type": "array",
+          "items": {
+            "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/Hash256"
+          },
+          "maxItems": 4,
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "generation": {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/Hex64"
+        },
+        "not_before": {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/Timestamp"
+        }
+      },
+      "required": [
+        "host_id",
+        "old_key_thumbprint",
+        "new_key",
+        "tls_spki_sha256",
+        "generation",
+        "not_before"
+      ],
+      "additionalProperties": false
+    },
+    "RotationRecord": {
+      "type": "object",
+      "properties": {
+        "claims": {
+          "$ref": "#/$defs/RotationClaims"
+        },
+        "old_key_proof": {
+          "$ref": "#/$defs/JWS"
+        }
+      },
+      "required": [
+        "claims",
+        "old_key_proof"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "anyOf": [
+    {
+      "$ref": "#/$defs/PublicKey"
+    },
+    {
+      "$ref": "#/$defs/JWS"
+    },
+    {
+      "$ref": "#/$defs/ProtectedHeader"
+    },
+    {
+      "$ref": "#/$defs/PairQR"
+    },
+    {
+      "$ref": "#/$defs/ChallengeRequest"
+    },
+    {
+      "$ref": "#/$defs/ChallengeClaims"
+    },
+    {
+      "$ref": "#/$defs/ChallengeResponse"
+    },
+    {
+      "$ref": "#/$defs/CompleteRequest"
+    },
+    {
+      "$ref": "#/$defs/AuthResult"
+    },
+    {
+      "$ref": "#/$defs/RotationClaims"
+    },
+    {
+      "$ref": "#/$defs/RotationRecord"
+    }
+  ]
+}

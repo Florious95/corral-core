@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://corral.dev/contracts/v1.1/bootstrap.schema.json",
+  "title": "Bounded profile bootstrap, not an application message validator",
+  "type": "object",
+  "properties": {
+    "v": {
+      "const": 1
+    },
+    "type": {
+      "const": "profile_hello"
+    },
+    "id": {
+      "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/UUID"
+    },
+    "reply_to": {
+      "type": "null"
+    },
+    "connection_epoch": {
+      "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/UUID"
+    },
+    "payload": {
+      "type": "object",
+      "properties": {
+        "profile": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-z0-9_]{1,64}$"
+        },
+        "client_id": {
+          "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/UUID"
+        },
+        "platform": {
+          "enum": [
+            "android",
+            "ios",
+            "desktop"
+          ]
+        },
+        "capabilities": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[a-z0-9_]{1,64}$"
+          },
+          "maxItems": 32,
+          "minItems": 1,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "profile",
+        "client_id",
+        "platform",
+        "capabilities"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "v",
+    "type",
+    "id",
+    "reply_to",
+    "connection_epoch",
+    "payload"
+  ],
+  "additionalProperties": false
+}
