@@ -106,11 +106,38 @@
 1. 认证当前主机/客户端并定位授权工作区；读取固定版本 capability fixture，不用 help 列表猜支持。
 2. 打开已验证的原生 stdio 绑定；发送 initialize(protocolVersion=1)，检查实际回复版本/能力。ACP v2 当前上游是 draft，不能向本机仅证实v1的运行时塞v2结构。
 3. 用主机既有授权路径执行 authenticate(methodId=cursor_login)。无登录时给出 host-side login required；不自动打开浏览器，不打印/上传 token，不用 `--api-key` 把秘密暴露 argv；用户另有授权时仅受控环境注入。
-4. 用户显式新会话才 session/new；恢复已有则 session/load，只有返回原 native sessionId 后绑定 Corral session_id。session/list 仅在广告存在时调用，按 cwd隔离工作区。
+4. 用户显式新会话才session/new，其成功result必须给出合法非空native sessionId；恢复已有则session/load，其成功关联的result对象**允许不回显sessionId**，此时绑定请求中已授权的原native ID；若显式回显则必须是同一合法字符串，差异/null/空值均拒绝，见CL-01。session/list仅在广告存在时调用，按cwd隔离工作区。
 5. 吸收初始化期间 available_commands_update/current_mode_update/配置选择；实例 Ready 后才可发送 prompt。
 6. session/prompt 发一个包含规范 ContentBlock 的数组；一个 session 同时一个主动 prompt，持久 Corral operation_id 对应一个 native request id。期间双向处理更新和反向请求，不能锁住 stdout reader等 prompt返回。
 7. session/prompt 的 stopReason确认当前主动turn终结；背景工具/子任务仍用自身toolCallId跟踪，不能一概标完成。session/cancel是通知，不等待不存在的cancel response；由原prompt的cancelled结果/真实退出证明停止。
 8. 手机断开只退订投影；不可取消主机 Agent。用户显式停止与主机 pane退出分别处理；托管资源归还按实例所有权，不能 kill 用户其它进程。
+
+### 3.1.1 CL-01 · session/load身份关联裁定（正式勘误）
+
+**批准“缺省回显使用已授权请求ID；显式回显严格一致”的规则。** 旧句“只有返回原native sessionId后绑定”意在恢复原身份，不应解释为load result必须包含该字段；该字面要求过强，现予更正。session/new与session/load不能复用同一条“非空回显必需”的判据。
+
+证据分级：
+- **D**：ACP v1 LoadSessionRequest必须有sessionId；LoadSessionResponse的标准属性是可选的_meta/configOptions/modes，没有必填sessionId。标准session-setup的成功示例明确为`result: {}`。models是本机实现/旧SDK可能提供的配置扩展，不作为成功响应的必填项。
+- **S**：固定Cursor `2026.10.18-ea085cb` 的4791.index.js（SHA-256 `a7600e9c78608e2b1aef755bf1c0c87aff7ba4711b39c6413356b7a95e94d6b8`）在loadSession中取请求sessionId建绑定、重放，再返回modes/models/configOptions对象，未回显sessionId；与该版本前次源码取证hash一致。
+- **L/U边界**：原隔离initialize探针仅证实loadSession=true，未执行带认证的真实load。本次11组纯身份判据复现证明旧判据拒绝标准空对象/配置对象，对照判据接受；不是Adapter整链或真实账号恢复验收。
+
+完整来源/原生方法摘录与判据结果：[session-load-identity-ruling.json](evidence/cursor/session-load-identity-ruling.json)。
+
+| 场景 | 合法身份来源 | 必须拒绝的情况 |
+|---|---|---|
+| session/new成功 | result.sessionId必须是合法非空字符串 | 缺失、null、空、错类型；不能从任意通知猜新ID |
+| session/load成功且未回显 | 当前已关联RPC请求中的、事先授权且有效的sessionId | 没有授权请求上下文、超时/RPC error、result不是对象 |
+| session/load成功且回显 | 仍是请求ID；echo仅作额外一致性校验 | 回显为null/空/错类型，或与请求解码后的opaque字符串不完全相同 |
+
+精确处理顺序：
+1. 发load之前校验loadSession广告、现有主机登录、请求native ID的既有编码/长度限制及Corral session/workspace授权；cwd由主机解析。记录RPC id、method、requested sessionId、instance和load代次，不能让“无回显”绕过请求校验。
+2. 原生回放可以在response之前出现。先为**已知请求目标**建立有界provisional replay归属，按notification.params.sessionId路由：目标ID进入该候选；其它已授权且已绑定session的背景更新走自己的流；未知/外部ID隔离，绝不塞入当前目标或自动认领。
+3. 只有Client.Call的成功关联响应、合法JSON对象result才进入身份判定；`{}`是合法空对象，null/array/缺失result不是“无回显”。检查`sessionId`的**字段存在性**，不能把null/空/错类型当省略；存在时不trim、不改大小写、不采用响应给出的另一个ID。
+4. load无echo时沿用requested ID；有echo时必须相等。RPC envelope的id负责关联请求，native sessionId负责业务身份，两者不可混用。error/超时/取消/identity mismatch不进入Ready，也不自动改成session/new。
+5. 成功响应后按NF-01执行notification前缀屏障，处理所有已排队回放及本地投影错误，再原子发布/接续该授权会话并进入Ready。失败丢弃/隔离该次provisional变更，保留既有历史/草稿，不能污染其它会话。
+6. 空历史不要求至少收到一条update；后续目录可晚于load response到达，不把它当缺失身份。成功响应与Flush只证明本次操作/已接收回调前缀的相应事实，不能凭echo或update数量断言主机全部历史完整；完整性/gap仍依窗口记录与原生证据。
+
+测试必须分别覆盖：load `{}`、仅配置字段、同ID回显、异ID/null/空/错类型、非对象result、RPC error/错RPC id；new仍要求ID；回放先于response及跨session更新隔离。此次只澄清native ACP响应解释，不改变冻结v1或1.1 Corral Schema，也不削弱workspace/instance/epoch授权。
 
 ### 3.2 Provider 与桥接跃迁表
 

@@ -72,13 +72,20 @@ def main():
     for filename in ('official-source-manifest.json', 'acp-source-manifest.json'):
         rows = load(filename)
         check(all(r.get('status') == 200 and len(r.get('sha256', '')) == 64 for r in rows), 'source retrieval receipt')
+    load_ruling = load('session-load-identity-ruling.json')
+    check(load_ruling['installed_cursor']['sha256'] == inventory['sha256'] and not load_ruling['installed_cursor']['echoes_session_id'], 'native load source version/echo rule')
+    check(not load_ruling['native_authenticated_load_executed'] and load_ruling['model_prompts_executed'] == 0, 'load evidence must not claim authenticated runtime acceptance')
+    identity_cases = load_ruling['cases']
+    check(len(identity_cases) == 11 and all(r['ruled_guard_accept'] == r['case']['expected_accept'] for r in identity_cases), 'load identity reference predicate cases')
+    omitted = [r for r in identity_cases if r['case']['name'] in ('load_empty_object', 'load_config_without_echo')]
+    check(len(omitted) == 2 and all(not r['observed_old_guard_accept'] and r['ruled_guard_accept'] for r in omitted), 'standard load omission rejection not reproduced')
     files = sorted(p for p in ROOT.rglob('*') if p.is_file() and p != REPORT and '__pycache__' not in p.parts)
     report = {
         'status': 'PASS',
         'scope': 'Design/inventory/recorded no-model ACP initialization only. Authenticated turns, UI, native permissions, cards and performance are NOT accepted.',
         'statistics': {'traversal_rows': len(views), 'native_tool_branches': len(tools), 'native_update_kinds': 11,
                        'cursor_extension_methods': len(extensions), 'acceptance_scenarios': len(scenarios),
-                       'recorded_transport_probes': 2, 'model_prompts_executed': 0},
+                       'recorded_transport_probes': 2, 'load_identity_reference_cases': len(identity_cases), 'model_prompts_executed': 0},
         'files': {str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest() for p in files},
     }
     REPORT.write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')

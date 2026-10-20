@@ -8,10 +8,11 @@
     "cursor_extension_methods": 6,
     "acceptance_scenarios": 24,
     "recorded_transport_probes": 2,
+    "load_identity_reference_cases": 11,
     "model_prompts_executed": 0
   },
   "files": {
-    "CURSOR-GUI-ADAPTATION-SPEC.md": "245613d7870a712ea370991d6a1fb37d53e388e965dc099f41dad856ff085c74",
+    "CURSOR-GUI-ADAPTATION-SPEC.md": "ac9b18c360ecd81c6cf9952ae757a95bd5ee7ab297b58124823ae6342de88d10",
     "evidence/cursor/acp-live-probe.json": "8e00808a415ec3e63870f4ab1c8ae44477bca32eeaf84e7e71bf3bec69e8d9b7",
     "evidence/cursor/acp-source-manifest.json": "f572c4fdd69a30cb25085aa086e37cc5ba5142aa6bfa89214040481171fb6d93",
     "evidence/cursor/acp-tmux-raw-probe.json": "4789a17f00a2df762fa1a18a27d2336faa00c9234d78473db02cea47f1267232",
@@ -33,6 +34,7 @@
     "evidence/cursor/probe-mode-agent.txt": "54a51544f2768042fd55df2fffcba24d86008c52627ce75fe477da4cf8849a00",
     "evidence/cursor/probe-mode-rpc.txt": "cf1e88d09a6b663282b2726f0822e5f0d0a01139601d2b17aa4bd38e0288426b",
     "evidence/cursor/resource-cleanup.json": "a5e169c45175eb79fa3d0998e6efd50492a8570f4abb199eb33fe01852bf5e72",
-    "verify_cursor_design.py": "73494c6505f697ed759c702f2d9d57f09560a676961a1e0c1fd29bd3597e2263"
+    "evidence/cursor/session-load-identity-ruling.json": "d75259e3b88e2fcc9d19a6c921e4b02ada37ca2ae92b3aa6d41b68c620ea67b0",
+    "verify_cursor_design.py": "9442fa432a8c9baf6df11e30dd5fbb01421ec4e45e770bd2bd145862d5eedd36"
   }
 }

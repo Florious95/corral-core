@@ -193,6 +193,8 @@ Error.request_id/reply_to、retryable/outcome沿CTR-03；不得仅凭retryable�
 
 ## C11-09 · 实施交接与验收责任
 
+原生恢复身份的正式解释以 [蓝图CL-01](../blueprints/CURSOR-GUI-ADAPTATION-SPEC.md)为准：session/load成功对象允许省略sessionId并绑定已授权请求ID；存在该字段则必须有效且一致。session/new仍须返回ID。这是native ACP业务判定勘误，不变更本包Wire Schema，不放宽鉴权/回放隔离。
+
 1. Developer基础包按已冻结Go API可立即推进纯离线codec/client/transport，不必等卡片UI；不改Pi、WS/v1就能实现该层。版本Schema是接下来的协议施工依据，不能以此宣称已接入生产。
 2. Tester在独立worktree的`server/acceptance/cursor_gui/`写外部包盲测；不向Developer展示私有source、fixture、随机种子。双方只共享本文件、Go API、公开Schema/例及go test结果。
 3. 必须验证：v1字节冻结、profile选择、cursor枚举隔离、两种新卡生命周期、旧端降级不取消新端问卷、无合格响应端、双端CAS、过期/unknown、Thinking断流不完成、配置选项/instance/revision校验。

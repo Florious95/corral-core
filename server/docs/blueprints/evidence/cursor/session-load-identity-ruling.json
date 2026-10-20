@@ -1,0 +1,188 @@
+{
+  "cases": [
+    {
+      "case": {
+        "name": "load_empty_object",
+        "create": false,
+        "result": {},
+        "expected_accept": true
+      },
+      "observed_old_guard_accept": false,
+      "observed_old_guard_binding": "",
+      "ruled_binding": "authorized-session-a",
+      "ruled_guard_accept": true
+    },
+    {
+      "case": {
+        "name": "load_config_without_echo",
+        "create": false,
+        "result": {
+          "modes": null,
+          "configOptions": []
+        },
+        "expected_accept": true
+      },
+      "observed_old_guard_accept": false,
+      "observed_old_guard_binding": "",
+      "ruled_binding": "authorized-session-a",
+      "ruled_guard_accept": true
+    },
+    {
+      "case": {
+        "name": "load_equal_echo",
+        "create": false,
+        "result": {
+          "sessionId": "authorized-session-a"
+        },
+        "expected_accept": true
+      },
+      "observed_old_guard_accept": true,
+      "observed_old_guard_binding": "authorized-session-a",
+      "ruled_binding": "authorized-session-a",
+      "ruled_guard_accept": true
+    },
+    {
+      "case": {
+        "name": "load_other_echo",
+        "create": false,
+        "result": {
+          "sessionId": "foreign-session-b"
+        },
+        "expected_accept": false
+      },
+      "observed_old_guard_accept": false,
+      "observed_old_guard_binding": "",
+      "ruled_binding": "",
+      "ruled_guard_accept": false
+    },
+    {
+      "case": {
+        "name": "load_null_echo",
+        "create": false,
+        "result": {
+          "sessionId": null
+        },
+        "expected_accept": false
+      },
+      "observed_old_guard_accept": false,
+      "observed_old_guard_binding": "",
+      "ruled_binding": "",
+      "ruled_guard_accept": false
+    },
+    {
+      "case": {
+        "name": "load_empty_echo",
+        "create": false,
+        "result": {
+          "sessionId": ""
+        },
+        "expected_accept": false
+      },
+      "observed_old_guard_accept": false,
+      "observed_old_guard_binding": "",
+      "ruled_binding": "",
+      "ruled_guard_accept": false
+    },
+    {
+      "case": {
+        "name": "load_nonstring_echo",
+        "create": false,
+        "result": {
+          "sessionId": 42
+        },
+        "expected_accept": false
+      },
+      "observed_old_guard_accept": false,
+      "observed_old_guard_binding": "",
+      "ruled_binding": "",
+      "ruled_guard_accept": false
+    },
+    {
+      "case": {
+        "name": "load_null_result",
+        "create": false,
+        "result": null,
+        "expected_accept": false
+      },
+      "observed_old_guard_accept": false,
+      "observed_old_guard_binding": "",
+      "ruled_binding": "",
+      "ruled_guard_accept": false
+    },
+    {
+      "case": {
+        "name": "load_array_result",
+        "create": false,
+        "result": [],
+        "expected_accept": false
+      },
+      "observed_old_guard_accept": false,
+      "observed_old_guard_binding": "",
+      "ruled_binding": "",
+      "ruled_guard_accept": false
+    },
+    {
+      "case": {
+        "name": "new_missing_echo",
+        "create": true,
+        "result": {},
+        "expected_accept": false
+      },
+      "observed_old_guard_accept": false,
+      "observed_old_guard_binding": "",
+      "ruled_binding": "",
+      "ruled_guard_accept": false
+    },
+    {
+      "case": {
+        "name": "new_valid_echo",
+        "create": true,
+        "result": {
+          "sessionId": "new-session-c"
+        },
+        "expected_accept": true
+      },
+      "observed_old_guard_accept": true,
+      "observed_old_guard_binding": "new-session-c",
+      "ruled_binding": "new-session-c",
+      "ruled_guard_accept": true
+    }
+  ],
+  "native_id": "authorized-session-a",
+  "scope": "Pure identity predicate reproduction using the observed product guard and a reference predicate; not actual Adapter/Cursor authenticated load acceptance. Generic codec validation is assumed; this does not validate ACL/RPC correlation/replay or prove authenticated native restore.",
+  "normative_sources": [
+    {
+      "url": "https://agentclientprotocol.com/protocol/v1/schema.md",
+      "sha256": "ae7f9190b2d7b9eac3975bd619c638d740b1ae84b0bb9b9fbab6958c3d780bfe",
+      "response_properties": [
+        "_meta",
+        "configOptions",
+        "modes"
+      ],
+      "response_session_id_required": false
+    },
+    {
+      "url": "https://agentclientprotocol.com/protocol/v1/session-setup.md#loading-a-session",
+      "fact": "The standard example replies with result: {} after replay."
+    }
+  ],
+  "installed_cursor": {
+    "version": "2026.10.18-ea085cb",
+    "file": "4791.index.js",
+    "sha256": "a7600e9c78608e2b1aef755bf1c0c87aff7ba4711b39c6413356b7a95e94d6b8",
+    "load_method_offset": 29358,
+    "load_method_excerpt": "async loadSession(e){if(!this.isAuthenticated)throw(0,c.cY)(\"Session load rejected: not authenticated\"),o.GI.authRequired({message:`Authentication required. Please run '${(0,g.mf)()} login' first, then call authenticate() with methodId 'cursor_login'.`});if(!this.sharedServices)try{this.sharedServices=await this.authConfig.initSharedServices()}catch{throw o.GI.internalError({message:\"Failed to initialize session services\"})}await this.rejectIfPinnedTeamChanged();const{sessionId:t}=e;(0,c.cY)(\"ACP loadSession called for sessionId:\",t);const s={...this.options,resumeChatId:t},a=(0,n.resolve)(e.cwd);let r;try{r=await(0,w.it)(this.ctx,t,a,s,this.deps,this.sharedServices.modelManager,this.sharedServices.teamSettingsService)}catch(e){if(e instanceof w.Ag)throw o.GI.invalidParams({message:e.message});if(e instanceof w.rY)throw o.GI.internalError({message:e.message});throw e}const i={sessionId:t,cwd:e.cwd,mcpServers:e.mcpServers,clientCapabilities:this.clientCapabilities,clientMetadata:this.clientMetadata},{mcpLease:l,resources:d,backgroundWorkRegistry:u,subagentPublisher:h}=await(0,I.Y)(this.ctx,this.connection,this.sharedServices,r,this.options,i),p=await this.sharedServices.modelManager.awaitCurrentModel(),m=new C.m(this.connection,t,this.sharedServices,this.ctx,r,d,l,p,{subagentsEnabled:this.subagentsEnabled,backgroundWorkRegistry:u,subagentPublisher:h}),{configOptions:f,models:v}=await this.initializeSessionState({sessionId:t,agentSession:m,agentStore:r,cwd:a}),b={modes:this.buildModesState(r),models:v,configOptions:f};return await m.replayConversationHistory(this.ctx),setTimeout((()=>{m.sendAvailableCommands().catch((e=>{console.error(\"Failed to send available commands:\",e)}))}),0),(0,c.cY)(\"ACP loadSession completed for sessionId:\",t),b}",
+    "result_object_expression": "{modes:this.buildModesState(r),models:v,configOptions:f}",
+    "echoes_session_id": false
+  },
+  "observed_adapter": {
+    "path": ".team/nodes/cursor-gui-acp-m1/worktree/server/internal/cursorprovider/adapter.go",
+    "sha256": "7e2716b42e86613bcac3356389d7298193d806a1feb1cdeff6134850ea652f5e",
+    "old_gate_still_present_at_capture": true,
+    "observed_gate": "if json.Unmarshal(result, &session) != nil || session.SessionID == \"\" || len(session.SessionID) > 1024 || !options.NewSession && session.SessionID != options.NativeSessionID {"
+  },
+  "probe_source_sha256": "74c9b9256123d3a3770bf68134412e1b4032bf07d0cbc8150feccc62ec771b47",
+  "native_authenticated_load_executed": false,
+  "model_prompts_executed": 0,
+  "product_modified": false
+}

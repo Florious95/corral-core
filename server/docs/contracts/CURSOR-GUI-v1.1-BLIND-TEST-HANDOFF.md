@@ -96,6 +96,8 @@ Go版本须满足当前`server/go.mod`（已读为go1.26.5），记录实际`go 
 | T11-18 | Flush捕获后到的新notification不延长旧target；不同Flush各有前缀；零队列/已完成前缀立即可成功 | Go API§5.2 |
 | T11-19 | Flush等待时reader与反向RPC继续；ctx取消不关Client；Close/gap未完成前缀不能伪nil；无waiter/goroutine残留 | Go API§5.2 |
 | T11-20 | Adapter不跨Flush持有回调所需锁，不提前开放下一轮；回调同步落账/错误检查；Call超时不冒充原生终态 | Go API§5.3/5.4 |
+| T11-21 | load成功result={}或仅配置时沿已授权请求ID绑定；显式同ID接受、异ID/null/空/错类型拒绝；new仍必须返回ID，非对象load结果/RPC失败不能Ready | 蓝图CL-01 |
+| T11-22 | load回放先于response时有界暂存并按目标SID归属；已绑定其它session背景消息不混入；Flush后再Ready；空历史不强求update，失败不自动create | 蓝图CL-01/NF-01 |
 
 ### NF-01无sleep的确定性交接
 
