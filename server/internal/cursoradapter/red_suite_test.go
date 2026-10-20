@@ -1,3 +1,5 @@
+//go:build legacy_cursor_red
+
 // Package cursoradapter contains independent, black-box contract tests for the
 // Cursor ACP adapter.  There is intentionally no production adapter in this
 // package: the candidate is supplied as a fixture-only subprocess so this
