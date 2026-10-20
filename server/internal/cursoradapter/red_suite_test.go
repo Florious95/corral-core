@@ -72,10 +72,17 @@ func runCandidate(t *testing.T, in candidateRequest) candidateResponse {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, command[0], command[1:]...)
-	cmd.Env = append(os.Environ(),
+	// Do not pass the caller's provider credentials into a test subprocess.
+	// A fixture candidate needs only a basic runtime environment; this makes
+	// accidental network/model use fail closed instead of relying on a flag.
+	cmd.Env = []string{
+		"PATH=" + os.Getenv("PATH"),
+		"HOME=" + os.Getenv("HOME"),
+		"TMPDIR=" + os.Getenv("TMPDIR"),
+		"LANG=C",
 		"CORRAL_CURSOR_ADAPTER_FIXTURE_ONLY=1",
 		"CORRAL_CURSOR_ADAPTER_NO_MODEL=1",
-	)
+	}
 	cmd.Stdin = bytes.NewReader(append(input, '\n'))
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout = &stdout
