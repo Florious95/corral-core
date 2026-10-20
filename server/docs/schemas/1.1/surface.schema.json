@@ -1107,7 +1107,18 @@
             "content_resource": {
               "anyOf": [
                 {
-                  "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/Blob"
+                  "allOf": [
+                    {
+                      "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/Blob"
+                    },
+                    {
+                      "properties": {
+                        "media_type": {
+                          "const": "text/plain"
+                        }
+                      }
+                    }
+                  ]
                 },
                 {
                   "type": "null"
@@ -1276,7 +1287,18 @@
               "then": {
                 "properties": {
                   "content_resource": {
-                    "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/Blob"
+                    "allOf": [
+                      {
+                        "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/Blob"
+                      },
+                      {
+                        "properties": {
+                          "media_type": {
+                            "const": "text/plain"
+                          }
+                        }
+                      }
+                    ]
                   }
                 }
               }

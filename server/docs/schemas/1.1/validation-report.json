@@ -1,0 +1,33 @@
+{
+  "status": "PASS",
+  "scope": "Offline versioned schema, public cross-field examples, fallback integrity and immutable-v1 verification only. No private Go red suite or runtime/UI/performance acceptance was executed.",
+  "statistics": {
+    "immutable_v1_files": 18,
+    "resolved_refs": 901,
+    "schemas": 21,
+    "positive_examples": 36,
+    "schema_rejection_examples": 17,
+    "semantic_rejection_examples": 7,
+    "legacy_fallback_integrity_checks": 2,
+    "public_projection_policy_examples": 3
+  },
+  "files": {
+    "schemas/1.1/bootstrap.schema.json": "9aec4f831891ea43f2e6dd179f3a64e847615d638391aa8b243185416ca527b9",
+    "schemas/1.1/common.schema.json": "9e0923f726364ae64dcd792e1199954119f5ff68dc54df43e2a9bc7db7ba98f3",
+    "schemas/1.1/fixtures.json": "a9e45595249250b7badf572565ddeaede35dce647129df021aa6fceabfcb9a6d",
+    "schemas/1.1/identity.schema.json": "901a4f2d4968c85c1b689e3e87935ac869104710e267c7a7e9529680e3c81c69",
+    "schemas/1.1/notification.schema.json": "30b138639bc8bd78369b44ee3587fbc5f30689f29808c4964d5baf70fe5618a6",
+    "schemas/1.1/paging.schema.json": "ef342288b48daa8a46aecc28b394e8b092a42db5b579cec425b11e28b47984a7",
+    "schemas/1.1/provider.schema.json": "26cb64b8cfa8159ffd7556e6ab8f2bf5f26e9b4440a818fae1df6b16574ca82a",
+    "schemas/1.1/router.schema.json": "24bf10f617ea1d893c410bb93fb88de0c90b533cea8ecc6a989cadf9503e61f1",
+    "schemas/1.1/surface.schema.json": "57191bf6f20514a5b6d11af9bdd7e9108d45bb13ccaa514174e5ec94d21cc169",
+    "schemas/1.1/terminal.schema.json": "6f28ab9e29acdc18af44d7cb2c3780bcc90fb049f13fe7fc4e91483a1a385603",
+    "schemas/1.1/transport.schema.json": "7807c2e4d70878f5bd4ba7b009281b27b65c5969f898a1d4ca652de73ac8b703",
+    "schemas/1.1/v1-freeze-manifest.json": "deadd4798c6648352b99086dcb16ac9f2603d35a7fd08704efa5f8a99f6d15ac",
+    "schemas/1.1/wire.schema.json": "5960b3a58f75def7665b18f8ad226c9eb4aa83c05cf43a0a9b6952abd9a96ad1",
+    "contracts/CTR-1.1-CURSOR-INTERACTIONS.md": "bcbb972370d9bb09c6fd01515e8df3de2b5bf3fb564eac65fbdee7cf0f6fe04d",
+    "contracts/CURSOR-ACP-GO-API-v1.md": "c205e04a779739fb2a3ffaad2100fbd5ddd7bb79277aa215561214cf7328d3e2",
+    "contracts/CURSOR-GUI-v1.1-BLIND-TEST-HANDOFF.md": "eb762078f388b7a2664087e9b3c61a2c63ea275b0d66f573b49a0d8d90b88342",
+    "tools/validate_v11.py": "2b2c535cfcb92b639ff65fcde2519320b0f2f1079fef35f83740d2a73c5900b0"
+  }
+}

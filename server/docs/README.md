@@ -14,6 +14,10 @@
 - [`tools/validate.py`](tools/validate.py)：离线验证schema自身、所有引用、内联同步、报文fixture、文档链接与映射覆盖、Ed25519/ES256/JWS/HMAC、关键语义边界。
 - [`validation-report.json`](validation-report.json)：本次校验结果与被校验文件SHA-256；只证明离线文档工具通过，不证明产品实现。
 
+## 1.1正式版本化增量
+
+Cursor、QuestionnaireCard、ThinkingCard、执行模式/配置动作已由Sol裁定为独立`corral_common_v1_1`规范，入口见 [CTR-1.1](contracts/CTR-1.1-CURSOR-INTERACTIONS.md)、[11份完整Schema](schemas/1.1/README.md)、[基础Go API](contracts/CURSOR-ACP-GO-API-v1.md)、[独立盲测交接](contracts/CURSOR-GUI-v1.1-BLIND-TEST-HANDOFF.md)。原v1十Schema/八契约SHA冻结；规范发布不等于运行时/双端验收通过。旧端投影不取消另一个1.1端的问卷，基础施工包保持`server/internal/cursoracp`。
+
 ## 三端接入顺序
 
 1. 先读自己负责的REQ与矩阵；明确真实体验与SLO档位，再读关联CTR。

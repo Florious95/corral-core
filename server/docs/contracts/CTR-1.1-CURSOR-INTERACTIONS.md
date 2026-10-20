@@ -85,6 +85,8 @@ ProviderState在1.1必须另有`awaiting_input:boolean`、`active_turn_id:UUID|n
 | 生命周期 | state=pending/answered/skipped/cancelled/expired；expires_at、resolved_at、resolution、answers与Schema条件一致 |
 | 原生投递 | native_delivery=not_sent/pending/confirmed/unknown，区分人类答案已定与原生是否已接收，不能把排队/写入当Agent执行成功 |
 
+Cursor未显式提供optional标记时，每题required=true；allowMultiple缺省为false。不能为了让空答案过校验私自把所有题设为optional。单卡完整编码≤1MiB、WS完整消息≤16KiB；超预算必须先资源化/降级并明确边界，不能仅凭字段条数上限放行。
+
 原生问题/选项id可以是任意Provider字符串；公开question_id/option_id由主机映射为安全OpaqueID，不靠客户端解析或拼接原生id。映射在交互生命周期中稳定，修改问题/选项含义必须更高revision并使旧答案失效。intro/prompt/label均纯文本，不能携带动作回调或自动执行URI。
 
 **跨字段语义断言（Schema之后必须执行）：**
@@ -112,7 +114,8 @@ questionnaire_id必须等path；session_id、expected_instance_id、expected_rev
 | pending | skip | 同上且无答案 | CAS封存，发送原生skipped | skipped/pending |
 | pending | cancel | 同上且无答案 | CAS封存，发送原生cancelled | cancelled/pending |
 | pending | deadline到 | 未有决策，服务端now≥deadline | 封存timeout，尽力发cancelled，失败保留真实投递状态 | expired/pending或not_sent |
-| pending | 原生取消/turn取消 | 能关联同一原生请求 | 封存，不再接新选择；原生已终止则不伪造新回答 | cancelled/confirmed |
+| pending | 原生取消/turn取消 | 同请求仍待本方终结且transport可用 | 封存并回复类型正确的cancelled，不因父turn结束留下悬挂RPC | cancelled/pending |
+| pending | 请求已终结/原生实例退出 | 已证该请求不再等待或通道已销毁 | 封存取消，不捏造已投递回包；说明原生实例结束 | cancelled/not_sent |
 | 任意已结算 | 投递已证/丢失 | 同原生请求/实例，结果可证或不可证 | 只更新native_delivery与revision；不能改用户答案 | 原state/confirmed或unknown |
 | 任意已结算 | 同operation重送 | 摘要一致 | 返回持久结果，不再次发送 | 原状态 |
 | 任意已结算 | 另一答案 | 已有结算或执行预占 | INTERACTION_RESOLVED，保留原结果 | 原状态 |
@@ -162,7 +165,7 @@ v1或无thinking_v1时转FallbackRawCard(provider_type=ThinkingCard)，同card_i
 
 modes≤32、config_options≤64；select选项≤128。mode/config/option的公开id/value字符串是当前revision内的安全映射；不能让客户端提交任意原生模型DSL、shell或绝对路径。boolean没有options；select的当前value和请求value必须属于已广告候选；id唯一，current_mode_id非null时必须属于modes。
 
-控制动作复用operation_id和expected_instance_id；配置revision CAS，不符CONFIG_CONFLICT；未知候选INVALID_ANSWER/BAD_REQUEST，不猜最接近项。成功只在native确认后写新Controls revision并失效广播；失败保留旧值，原生结果未知不假回滚。模型选择还需主机政策和明确用户授权，禁止自动开启未经允许的高级模型。配置动作不是模型prompt，不用mode_switch(tui/rpc)冒充。
+mode_revision与config_revision都必须等于响应的ProviderControls.revision，不另设猜测计数；任意模式/配置变化使该revision严格增加。控制动作复用operation_id和expected_instance_id；配置revision CAS，不符CONFIG_CONFLICT；未知候选INVALID_ANSWER/BAD_REQUEST，不猜最接近项。成功只在native确认后写新Controls revision并失效广播；失败保留旧值，原生结果未知不假回滚。模型选择还需主机政策和明确用户授权，禁止自动开启未经允许的高级模型。配置动作不是模型prompt，不用mode_switch(tui/rpc)冒充。
 
 ## C11-08 · v1投影与错误映射
 
@@ -173,6 +176,8 @@ modes≤32、config_options≤64；select选项≤128。mode/config/option的公
 | ProviderState | 去掉1.1字段；awaiting_approval只描述真审批；问题用只读Fallback说明 | 把问卷标approval来骗旧UI出现批准按钮 |
 | 新controls/decision动作 | UNSUPPORTED_CAPABILITY/UNSUPPORTED_OPERATION | 降级执行另一个旧动作或写原生ACP的raw stdin |
 | 原五卡与通用文字 | 原schema结构/既有规则，不改内容语义 | 为升级把Pi/Grok/Codex/Claude已用卡片改版 |
+
+v1或未协商provider_cursor_acp_v1的Cursor兼容视图统一只读：prompt、原生stdin、审批/计划决定、问卷、模式/配置修改均不得执行；其中ApprovalDialog也按能力不足转只读Fallback，避免旧端出现实际上不可用的批准按钮。正常非Cursor的v1操作与原五卡不受影响；已协商Cursor能力的1.1端仍可使用其真实支持的通用审批。
 
 对原生ACP pane，旧端兼容视图不得开放普通raw终端输入去污染JSON stdin；只是此结构化会话的能力限制，不改变普通TUI共享输入或服务端几何零策略拦截。原生TUI Cursor仍沿原终端行为。
 

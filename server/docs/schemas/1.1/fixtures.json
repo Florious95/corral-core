@@ -1731,6 +1731,295 @@
         "Corral-Profile": "corral_common_v1_1",
         "Corral-Connection-Epoch": "11111111-1111-4111-8111-111111111111"
       }
+    },
+    {
+      "name": "bootstrap-v11",
+      "schema": "https://corral.dev/contracts/v1.1/bootstrap.schema.json",
+      "expect": "accept",
+      "value": {
+        "v": 1,
+        "type": "profile_hello",
+        "id": "11111111-1111-4111-8111-111111111111",
+        "reply_to": null,
+        "connection_epoch": "11111111-1111-4111-8111-111111111111",
+        "payload": {
+          "profile": "corral_common_v1_1",
+          "client_id": "11111111-1111-4111-8111-111111111111",
+          "platform": "android",
+          "capabilities": [
+            "control_plane_v1",
+            "host_identity_v2",
+            "conversation_window_v1",
+            "provider_spi_v1",
+            "rich_surface_v1",
+            "provider_cursor_acp_v1",
+            "questionnaire_v1",
+            "thinking_v1",
+            "provider_controls_v1"
+          ]
+        }
+      }
+    },
+    {
+      "name": "wire-profile-v11",
+      "schema": "https://corral.dev/contracts/v1.1/wire.schema.json",
+      "expect": "accept",
+      "value": {
+        "v": 1,
+        "type": "profile_hello",
+        "id": "11111111-1111-4111-8111-111111111111",
+        "reply_to": null,
+        "connection_epoch": "11111111-1111-4111-8111-111111111111",
+        "payload": {
+          "profile": "corral_common_v1_1",
+          "client_id": "11111111-1111-4111-8111-111111111111",
+          "platform": "android",
+          "capabilities": [
+            "control_plane_v1",
+            "host_identity_v2",
+            "conversation_window_v1",
+            "provider_spi_v1",
+            "rich_surface_v1",
+            "provider_cursor_acp_v1",
+            "questionnaire_v1",
+            "thinking_v1",
+            "provider_controls_v1"
+          ]
+        }
+      }
+    },
+    {
+      "name": "bootstrap-routes-unknown-profile",
+      "schema": "https://corral.dev/contracts/v1.1/bootstrap.schema.json",
+      "expect": "accept",
+      "value": {
+        "v": 1,
+        "type": "profile_hello",
+        "id": "11111111-1111-4111-8111-111111111111",
+        "reply_to": null,
+        "connection_epoch": "11111111-1111-4111-8111-111111111111",
+        "payload": {
+          "profile": "corral_future_v9",
+          "client_id": "11111111-1111-4111-8111-111111111111",
+          "platform": "android",
+          "capabilities": [
+            "control_plane_v1",
+            "host_identity_v2",
+            "conversation_window_v1",
+            "provider_spi_v1",
+            "rich_surface_v1",
+            "provider_cursor_acp_v1",
+            "questionnaire_v1",
+            "thinking_v1",
+            "provider_controls_v1"
+          ]
+        }
+      }
+    },
+    {
+      "name": "typed-v11-rejects-unknown-profile",
+      "schema": "https://corral.dev/contracts/v1.1/wire.schema.json",
+      "expect": "schema_reject",
+      "value": {
+        "v": 1,
+        "type": "profile_hello",
+        "id": "11111111-1111-4111-8111-111111111111",
+        "reply_to": null,
+        "connection_epoch": "11111111-1111-4111-8111-111111111111",
+        "payload": {
+          "profile": "corral_future_v9",
+          "client_id": "11111111-1111-4111-8111-111111111111",
+          "platform": "android",
+          "capabilities": [
+            "control_plane_v1",
+            "host_identity_v2",
+            "conversation_window_v1",
+            "provider_spi_v1",
+            "rich_surface_v1",
+            "provider_cursor_acp_v1",
+            "questionnaire_v1",
+            "thinking_v1",
+            "provider_controls_v1"
+          ]
+        }
+      }
+    },
+    {
+      "name": "http-header-missing-epoch",
+      "schema": "https://corral.dev/contracts/v1.1/transport.schema.json#/$defs/HttpProfileHeaders",
+      "expect": "schema_reject",
+      "value": {
+        "Corral-Profile": "corral_common_v1_1"
+      }
+    },
+    {
+      "name": "question-answer-native-unknown",
+      "schema": "https://corral.dev/contracts/v1.1/surface.schema.json#/$defs/Card",
+      "expect": "accept",
+      "value": {
+        "schema_version": 1,
+        "card_id": "11111111-1111-4111-8111-111111111111",
+        "session_id": "11111111-1111-4111-8111-111111111111",
+        "locator": "0000000000000001",
+        "revision": "0000000000000001",
+        "summary": "请选择部署区域",
+        "raw_resource": null,
+        "type": "QuestionnaireCard",
+        "body": {
+          "questionnaire_id": "22222222-2222-4222-8222-222222222222",
+          "instance_id": "11111111-1111-4111-8111-111111111111",
+          "turn_id": "11111111-1111-4111-8111-111111111111",
+          "intro": "仅记录回答，不授权执行。",
+          "questions": [
+            {
+              "question_id": "region",
+              "prompt": "部署到哪个区域？",
+              "options": [
+                {
+                  "option_id": "east",
+                  "label": "华东"
+                },
+                {
+                  "option_id": "south",
+                  "label": "华南"
+                }
+              ],
+              "allow_multiple": false,
+              "required": true
+            }
+          ],
+          "state": "answered",
+          "native_delivery": "unknown",
+          "expires_at": "2026-01-01T00:01:00.000Z",
+          "resolved_at": "2026-01-01T00:00:00.000Z",
+          "answers": [
+            {
+              "question_id": "region",
+              "option_ids": [
+                "east"
+              ]
+            }
+          ],
+          "resolution": "user_answer"
+        }
+      }
+    },
+    {
+      "name": "question-decision-skip",
+      "schema": "https://corral.dev/contracts/v1.1/surface.schema.json#/$defs/QuestionnaireDecision",
+      "expect": "accept",
+      "value": {
+        "operation_id": "11111111-1111-4111-8111-111111111111",
+        "session_id": "11111111-1111-4111-8111-111111111111",
+        "questionnaire_id": "22222222-2222-4222-8222-222222222222",
+        "expected_instance_id": "11111111-1111-4111-8111-111111111111",
+        "expected_revision": "0000000000000001",
+        "decision": "skip"
+      }
+    },
+    {
+      "name": "question-decision-cancel",
+      "schema": "https://corral.dev/contracts/v1.1/surface.schema.json#/$defs/QuestionnaireDecision",
+      "expect": "accept",
+      "value": {
+        "operation_id": "11111111-1111-4111-8111-111111111111",
+        "session_id": "11111111-1111-4111-8111-111111111111",
+        "questionnaire_id": "22222222-2222-4222-8222-222222222222",
+        "expected_instance_id": "11111111-1111-4111-8111-111111111111",
+        "expected_revision": "0000000000000001",
+        "decision": "cancel"
+      }
+    },
+    {
+      "name": "thinking-full-content-resource",
+      "schema": "https://corral.dev/contracts/v1.1/surface.schema.json#/$defs/Card",
+      "expect": "accept",
+      "value": {
+        "schema_version": 1,
+        "card_id": "11111111-1111-4111-8111-111111111111",
+        "session_id": "11111111-1111-4111-8111-111111111111",
+        "locator": "0000000000000001",
+        "revision": "0000000000000001",
+        "summary": "Provider公开思考",
+        "raw_resource": null,
+        "type": "ThinkingCard",
+        "body": {
+          "segment_id": "22222222-2222-4222-8222-222222222222",
+          "instance_id": "11111111-1111-4111-8111-111111111111",
+          "turn_id": "11111111-1111-4111-8111-111111111111",
+          "source": "provider_public",
+          "state": "streaming",
+          "text_preview": "先核对公开配置项。",
+          "preview_complete": false,
+          "content_resource": {
+            "path": "/v1/blobs/4ea50990ea56d42453d7e66c176488cfc2b699ccb9b1ec63b07bfbfbf7df1f62",
+            "size": 27,
+            "sha256": "4ea50990ea56d42453d7e66c176488cfc2b699ccb9b1ec63b07bfbfbf7df1f62",
+            "media_type": "text/plain",
+            "expires_at": "2026-01-01T00:01:00.000Z"
+          },
+          "started_at": "2026-01-01T00:00:00.000Z",
+          "ended_at": null,
+          "end_reason": null
+        }
+      }
+    },
+    {
+      "name": "thinking-text-resource-only",
+      "schema": "https://corral.dev/contracts/v1.1/surface.schema.json#/$defs/Card",
+      "expect": "schema_reject",
+      "value": {
+        "schema_version": 1,
+        "card_id": "11111111-1111-4111-8111-111111111111",
+        "session_id": "11111111-1111-4111-8111-111111111111",
+        "locator": "0000000000000001",
+        "revision": "0000000000000001",
+        "summary": "Provider公开思考",
+        "raw_resource": null,
+        "type": "ThinkingCard",
+        "body": {
+          "segment_id": "22222222-2222-4222-8222-222222222222",
+          "instance_id": "11111111-1111-4111-8111-111111111111",
+          "turn_id": "11111111-1111-4111-8111-111111111111",
+          "source": "provider_public",
+          "state": "streaming",
+          "text_preview": "先核对公开配置项。",
+          "preview_complete": false,
+          "content_resource": {
+            "path": "/v1/blobs/4ea50990ea56d42453d7e66c176488cfc2b699ccb9b1ec63b07bfbfbf7df1f62",
+            "size": 27,
+            "sha256": "4ea50990ea56d42453d7e66c176488cfc2b699ccb9b1ec63b07bfbfbf7df1f62",
+            "media_type": "application/json",
+            "expires_at": "2026-01-01T00:01:00.000Z"
+          },
+          "started_at": "2026-01-01T00:00:00.000Z",
+          "ended_at": null,
+          "end_reason": null
+        }
+      }
+    }
+  ],
+  "projection_cases": [
+    {
+      "viewer": "corral_common_v1",
+      "source_card": "QuestionnaireCard",
+      "capable_responders": 1,
+      "expected_card": "FallbackRawCard",
+      "expected_native_action": "none"
+    },
+    {
+      "viewer": "corral_common_v1_1_without_questionnaire",
+      "source_card": "QuestionnaireCard",
+      "capable_responders": 1,
+      "expected_card": "FallbackRawCard",
+      "expected_native_action": "none"
+    },
+    {
+      "viewer": "corral_common_v1_1_without_questionnaire",
+      "source_card": "QuestionnaireCard",
+      "capable_responders": 0,
+      "expected_card": "FallbackRawCard",
+      "expected_native_action": "cancel_unavailable"
     }
   ]
 }

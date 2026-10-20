@@ -64,15 +64,15 @@ type ClientOptions struct {
 `ErrInvalidMessage`、`ErrFrameTooLarge`、`ErrTruncatedFrame`、`ErrClosed`、`ErrBackpressure`、`ErrOutcomeUnknown`，均支持`errors.Is`。可以wrap具体原因，不能只字符串比较。
 
 - Decode/Encode非法结构、无效UTF-8、重复JSON键（所有嵌套层级）、NaN、JSON数组、错误version：ErrInvalidMessage。
-- 请求/通知有method；不能同时有result/error；response无method，必须恰有result或error。params若存在只能object/array，ACP业务层再限制为object。无params合法。
-- id为非空字符串（UTF-8≤128字节）或规范十进制int64，0有效；拒绝分数/指数型id。null id只允许error response的无法关联错误，不允许request/成功response。Code必须int64，message必须字符串。
+- 请求/通知有非空method；不能同时有result/error；response必须有id、无method/params，且恰有result或error。params若存在只能object/array，ACP业务层再限制为object。无params合法。envelope只允许Message列出的精确小写字段名，RPCError只允许code/message/data，大小写敏感、未知字段拒绝；params/result/data内部内容按JSON保真，不误拒ACP业务扩展。
+- id为非空字符串（UTF-8≤128字节）或规范十进制int64，0有效；拒绝分数/指数型id和-0。关联/重复判断基于解码后的id类型与值，不以JSON转义的字面字节作不同id；等价字符串转义视为相同id。null id只允许error response的无法关联错误，不允许request/成功response。Code必须int64，message必须字符串。
 - 干净EOF在没有剩余字节时返回io.EOF；EOF还有未以LF终结的字节返回ErrTruncatedFrame，即使该片段碰巧是合法JSON也不冒充完整帧。超长在积累阶段失败，不等LF或无限分配。
 - Codec.Write使用标准JSON编码器转义字符串，不手工拼接用户JSON；Encode/Decode总长上限同MaxFrameBytes，Codec可再收紧。
 
 ## 4. Client并发、回调与取消
 
 1. reader不可同步等待OnRequest/OnNotification完成。对反向request独立有界分发；notifications按接收顺序串行交付，不能丢帧、重排或把带id的request当notification。
-2. OnRequest返回原生result或RPCError，库用**原始id**回一次；两者均nil表示result=null。OnRequest=nil回-32601，不自动批准。Cursor已知计划/问卷必须由上层注册明确拒绝/取消处理，不能靠缺省-32601拒绝计划。
+2. OnRequest返回原生result或RPCError，库保留**原始id的类型和值**回一次（允许等价JSON转义，不要求编码字节相同）；两者均nil表示result=null，两者同时非nil回-32603而不执行额外动作。OnRequest=nil回-32601，不自动批准。Cursor已知计划/问卷必须由上层注册明确拒绝/取消处理，不能靠缺省-32601拒绝计划。
 3. OnNotification=nil可忽略，但Cursor Adapter必须注册以落账。pending outgoing≤64、并发inbound handler≤16、通知队列≤64，库自身保留的未处理frame总字节≤64MiB；先达界者触发ErrBackpressure并终结连接，不能静默丢语义帧。frame进入/退出队列须计原始字节；返回给调用者的数据由调用者负责预算。
 4. Call产生的id在实例内不复用；反向请求和本方call分开命名空间。重复仍在处理的反向id是协议错误，不能执行第二次。未知/已取消call的迟到response不得匹配其它call，也不得调用OnRequest；可忽略并计脱敏诊断。
 5. context取消只取消该call的等待/尚未开始发送的队列项，**不自动发送session/cancel，不重发**。若已开始写入，返回的错误必须同时可`errors.Is(err, context.Canceled/DeadlineExceeded)`和`errors.Is(err, ErrOutcomeUnknown)`，表示原生效果未决；未开始写入则只有context错误。不能承诺撤回已写字节。
