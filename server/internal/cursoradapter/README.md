@@ -1,43 +1,42 @@
-# Cursor GUI adaptation independent red suite
+# Cursor GUI acceptance README (superseded location)
 
-This directory is test-only. It does not import or launch Cursor, an LLM, or a
-network service. The suite invokes a fixture-only candidate through
-`CURSOR_GUI_ADAPTER_TEST_CMD`; the candidate receives one JSON object on stdin
-and must emit one JSON object on stdout.
+The independent suite moved to `server/acceptance/cursor_gui` under
+`CURSOR-GUI-v1.1-BLIND-TEST-HANDOFF.md`. This old internal test package and
+its fixture runner are retained only as historical red-test material; its
+fake transport/lifecycle output is **not** evidence of native ACP transport,
+provider behavior, or UI acceptance.
 
-Run the baseline red test (cache disabled):
+## Public fixture/input boundary
 
-```sh
-cd server
-go test -count=1 ./internal/cursoradapter
-```
+The only frozen native boundary is `CURSOR-ACP-GO-API-v1`:
 
-The baseline is expected to fail until the Cursor adapter is wired. Missing
-`CURSOR_GUI_ADAPTER_TEST_CMD` is itself a deliberate red result.
+- JSON-RPC request: `jsonrpc`, non-null `id`, `method`, optional object/array
+  `params`;
+- response: original `id`, exactly one `result`/`error`;
+- notification: `method` and optional `params`, without `id`;
+- `id=0`, explicit `result:null`, duplicate keys, invalid UTF-8, missing LF,
+  oversized frames, and trailing objects retain their specified distinctions.
 
-The subprocess must honor `CORRAL_CURSOR_ADAPTER_FIXTURE_ONLY=1` and
-`CORRAL_CURSOR_ADAPTER_NO_MODEL=1`; tests reject no-model/fixture isolation by
-never starting a real provider. The operation envelopes are:
+Native Cursor `tool_call`, permission, question, diff, and thinking request
+objects have no frozen protobuf/proprietary field layout in the public API.
+A fixture runner must carry them as opaque JSON; it must not invent fields or
+claim an ACP standard shape.
 
-- `acp_initialize`, `request`: JSON-RPC `initialize` fixture; response is
-  `{"response":{...}}`.
-- `acp_raw_pipe`, `payload`: 9001-byte payload; response includes
-  `transport`, `echo`, `truncated`, `bytes`, and exact `payload`.
-- `acp_lifecycle`, `scenario`: `unexpected_exit`, `heartbeat_timeout`, or
-  `disconnect`; response includes terminal state/reason and zero-resource
-  cleanup fields.
-- `map_tool_output`, `request`: one of the 34 native tool fixtures; response
-  is `{"cards":[ToolExecutionCard]}`.
-- `map_patch`, `request`: unified diff fixture; response is one
-  `FileDiffCard`.
-- `map_approval`, `request`: two-choice permission fixture; response is one
-  `ApprovalDialog`.
-- `map_questionnaire`, `request`: two-question/multi-select fixture; response
-  is one `QuestionnaireCard` (this intentionally exposes the schema addition
-  required by the Cursor blueprint; CTR-06 v1 currently has no such type).
-- `map_unknown`, `request`: unknown, invalid, or oversized provider object;
-  response is exactly one `FallbackRawCard` and must retain a non-empty safe
-  preview.
+Only normalized 1.1 outputs have a public field contract:
 
-Fixtures are sourced from the checked-in Cursor inventory and ACP probe under
-`server/docs/blueprints/evidence/cursor/`. No test case calls a real model.
+- `ToolExecutionCard.body`: `tool_name`, `execution_id`, status, bounded
+  previews/resources, exit/timestamps; queued/running has null exit code.
+- `FileDiffCard.body`: relative files/hunks, `truncated`, nullable
+  `diff_resource`; a truncated diff requires a complete Blob with path, size,
+  SHA-256, media type, and expiry as completeness/integrity proof.
+- `ApprovalDialog.body`: `approval_id`, `scope_text`, exactly
+  `allow_once|deny`, expiry, state. Native permission input remains opaque.
+- `QuestionnaireCard.body`: questionnaire/instance/turn identity, intro,
+  questions/options, required and single/multi-select flags, state,
+  native-delivery state, expiry, resolution, and answers. `skip`/`cancel`
+  decisions carry no answers.
+- `ThinkingCard.body`: public-provider event identity, bounded preview,
+  legal state/end-reason pair, and optional complete content Blob. No public
+  event means no thinking card; EOF is `interrupted`.
+
+The authoritative 1.1 schemas are under `server/docs/schemas/1.1/`.
