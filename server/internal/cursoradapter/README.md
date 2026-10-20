@@ -40,3 +40,9 @@ Only normalized 1.1 outputs have a public field contract:
   event means no thinking card; EOF is `interrupted`.
 
 The authoritative 1.1 schemas are under `server/docs/schemas/1.1/`.
+
+The v1.1 `Client.FlushNotifications(ctx)` barrier captures a notification
+prefix, waits for callbacks already running in that prefix, and does not wait
+for later notifications. Context cancellation cancels only that waiter;
+transport close/gap returns an explicit error. The reader and reverse RPC
+handling remain live while it waits. Callbacks must not re-enter Flush.
