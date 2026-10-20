@@ -47,8 +47,9 @@ export function cards() {
   const diff = {
     ...cardBase('FileDiffCard'),
     body: {
-      files: [{ path: 'src/main.kt', old_path: null, status: 'modified',
-        hunks: [{ old_start: 1, old_lines: 1, new_start: 1, new_lines: 2, lines: ['-old', '+new', '+line'] }] }],
+      files: [{ path: 'src/main.kt', old_path: null, status: 'modified', language: 'kotlin',
+        hunks: [{ old_start: 1, old_lines: 1, new_start: 1, new_lines: 2,
+          lines: [{ kind: 'remove', text: 'old' }, { kind: 'add', text: 'new' }, { kind: 'add', text: 'line' }] }] }],
       truncated: false, diff_resource: null,
     },
   };
