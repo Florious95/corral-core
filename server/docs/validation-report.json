@@ -5,7 +5,7 @@
     "contract_clauses": 40,
     "crypto_positive_checks": 6,
     "inline_schemas": 10,
-    "local_links": 469,
+    "local_links": 480,
     "negative_schema_fixtures": 36,
     "positive_schema_fixtures": 124,
     "requirements": 35,
@@ -18,10 +18,11 @@
     "wire_message_types": 34
   },
   "files": {
-    "README.md": "ec47d8f7615ac514df2d71245ac9589006112e3b785fd12bf2bc0c4be7877b60",
+    "README.md": "41d776c5e119b5bb096752cdd4ece5baa343b8bc10b9989580ff578e5c19b727",
     "TRACEABILITY-MATRIX.md": "0fdb4e1f59e4563fdc048949be2881358f11eeea144f38072e235e9ec629d01f",
     "blueprints/CURSOR-GUI-ADAPTATION-SPEC.md": "ac9b18c360ecd81c6cf9952ae757a95bd5ee7ab297b58124823ae6342de88d10",
-    "blueprints/CURSOR-GUI-ADAPTATION-VALIDATION.json": "50c7a0cfbb387b095ba391baf49cfb35351af27d912b9bd5f39525c77ce68ca0",
+    "blueprints/CURSOR-GUI-ADAPTATION-VALIDATION.json": "faf8f2f418d0096ef1d098c1d506eef230d7bb6ac9e52bd29639e228ee77489e",
+    "blueprints/CURSOR-GUI-CLIENT-SPEC.md": "0d6bc1bcd4db7aba53a8526882693431c25cbbd5b70c5e2dec45179a4e5ccf3a",
     "blueprints/evidence/cursor/acp-live-probe.json": "8e00808a415ec3e63870f4ab1c8ae44477bca32eeaf84e7e71bf3bec69e8d9b7",
     "blueprints/evidence/cursor/acp-source-manifest.json": "f572c4fdd69a30cb25085aa086e37cc5ba5142aa6bfa89214040481171fb6d93",
     "blueprints/evidence/cursor/acp-tmux-raw-probe.json": "4789a17f00a2df762fa1a18a27d2336faa00c9234d78473db02cea47f1267232",

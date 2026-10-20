@@ -18,6 +18,10 @@
 
 Cursor、QuestionnaireCard、ThinkingCard、执行模式/配置动作已由Sol裁定为独立`corral_common_v1_1`规范，入口见 [CTR-1.1](contracts/CTR-1.1-CURSOR-INTERACTIONS.md)、[11份完整Schema](schemas/1.1/README.md)、[基础Go API](contracts/CURSOR-ACP-GO-API-v1.md)、[独立盲测交接](contracts/CURSOR-GUI-v1.1-BLIND-TEST-HANDOFF.md)。原v1十Schema/八契约SHA冻结；规范发布不等于运行时/双端验收通过。旧端投影不取消另一个1.1端的问卷，基础施工包保持`server/internal/cursoracp`。
 
+## Cursor Android / Desktop 客户端施工入口
+
+[M2/M3 客户端架构与双轨任务书](blueprints/CURSOR-GUI-CLIENT-SPEC.md) 固定 HostFacade/1.1 窗口水合、Android Compose / 共享 Web–Tauri 卡片、CAS Action Dispatcher 与独立测试路径。Thinking 不造 Token；问卷仅广告选项，自由文本明确取消后走普通消息。M1 host-only 验收不代表网络/UI完成；Desktop 的 common 认证需要真实平台传输窄桥，普通浏览器能力不冒充原生能力。该任务书不改变冻结 v1/1.1 wire，也不是客户端已验收声明。
+
 ## 三端接入顺序
 
 1. 先读自己负责的REQ与矩阵；明确真实体验与SLO档位，再读关联CTR。
