@@ -26,22 +26,25 @@ type ClientOptions struct {
 
 // Client owns one duplex JSON-RPC instance and its bounded I/O queues.
 type Client struct {
-	transport        io.ReadWriteCloser
-	codec            *Codec
-	options          ClientOptions
-	ctx              context.Context
-	cancel           context.CancelFunc
-	done             chan struct{}
-	writes           chan *outbound
-	notifications    chan *Record
-	requestSlots     chan struct{}
-	mu               sync.Mutex
-	err              error
-	next             uint64
-	pending          map[string]*pendingCall
-	inbound          map[string]struct{}
-	heldBytes        int
-	unknownResponses uint64
+	transport             io.ReadWriteCloser
+	codec                 *Codec
+	options               ClientOptions
+	ctx                   context.Context
+	cancel                context.CancelFunc
+	done                  chan struct{}
+	writes                chan *outbound
+	notifications         chan *Record
+	requestSlots          chan struct{}
+	mu                    sync.Mutex
+	err                   error
+	next                  uint64
+	pending               map[string]*pendingCall
+	inbound               map[string]struct{}
+	heldBytes             int
+	unknownResponses      uint64
+	notificationEnqueued  uint64
+	notificationCompleted uint64
+	notificationChanged   chan struct{}
 }
 
 type pendingCall struct {
@@ -83,7 +86,7 @@ func NewClient(transport io.ReadWriteCloser, options ClientOptions) (*Client, er
 		return nil, err
 	}
 	ctx, cancel := context.WithCancel(context.Background())
-	c := &Client{transport: transport, codec: codec, options: options, ctx: ctx, cancel: cancel, done: make(chan struct{}), writes: make(chan *outbound, 64), notifications: make(chan *Record, 64), requestSlots: make(chan struct{}, 16), pending: make(map[string]*pendingCall), inbound: make(map[string]struct{})}
+	c := &Client{transport: transport, codec: codec, options: options, ctx: ctx, cancel: cancel, done: make(chan struct{}), writes: make(chan *outbound, 64), notifications: make(chan *Record, 64), requestSlots: make(chan struct{}, 16), pending: make(map[string]*pendingCall), inbound: make(map[string]struct{}), notificationChanged: make(chan struct{})}
 	go c.readLoop()
 	go c.writeLoop()
 	go c.notificationLoop()
@@ -399,9 +402,20 @@ func (c *Client) readLoop() {
 			c.releaseRecord(r)
 			continue
 		}
+		c.mu.Lock()
+		if c.notificationEnqueued == ^uint64(0) {
+			c.mu.Unlock()
+			c.releaseRecord(r)
+			c.fail(ErrBackpressure)
+			return
+		}
+		r.notificationSeq = c.notificationEnqueued + 1
 		select {
 		case c.notifications <- r:
+			c.notificationEnqueued = r.notificationSeq
+			c.mu.Unlock()
 		default:
+			c.mu.Unlock()
 			c.releaseRecord(r)
 			c.fail(ErrBackpressure)
 			return
@@ -420,6 +434,9 @@ func (c *Client) handleRequest(r *Record) {
 		rpcErr = &RPCError{Code: -32601, Message: "Method not found"}
 	} else {
 		result, rpcErr = c.options.OnRequest(c.ctx, messageFrom(r.Envelope))
+	}
+	if result != nil && rpcErr != nil {
+		rpcErr = &RPCError{Code: -32603, Message: "Invalid reverse handler result"}
 	}
 	if result == nil && rpcErr == nil {
 		result = json.RawMessage("null")
@@ -443,10 +460,18 @@ func (c *Client) notificationLoop() {
 		case <-c.ctx.Done():
 			return
 		case r := <-c.notifications:
-			if c.ctx.Err() == nil {
+			called := c.ctx.Err() == nil
+			if called {
 				c.options.OnNotification(c.ctx, messageFrom(r.Envelope))
 			}
 			c.releaseRecord(r)
+			if called {
+				c.mu.Lock()
+				c.notificationCompleted = r.notificationSeq
+				close(c.notificationChanged)
+				c.notificationChanged = make(chan struct{})
+				c.mu.Unlock()
+			}
 		}
 	}
 }

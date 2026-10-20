@@ -38,8 +38,8 @@ func (e Envelope) IsResponse() bool { return e.Method == "" && e.ID != nil }
 // IsRequest distinguishes reverse requests from notifications.
 func (e Envelope) IsRequest() bool { return e.Method != "" && e.ID != nil }
 
-// decodeEnvelope validates a single ACP JSON-RPC 2.0 object. Unknown fields are
-// retained in Raw for a later disclosure-authorized fallback, not discarded.
+// decodeEnvelope validates an exact-case JSON-RPC envelope. Opaque business
+// extensions inside params/result/data remain untouched and available in Raw.
 func decodeEnvelope(raw []byte) (Envelope, error) {
 	if len(raw) > MaxFrameBytes {
 		return Envelope{}, ErrFrameTooLarge
@@ -55,6 +55,13 @@ func decodeEnvelope(raw []byte) (Envelope, error) {
 	fields, err := p.object(0, true)
 	if err != nil {
 		return Envelope{}, err
+	}
+	for key := range fields {
+		switch key {
+		case "jsonrpc", "id", "method", "params", "result", "error":
+		default:
+			return Envelope{}, ErrInvalidMessage
+		}
 	}
 	var version string
 	if json.Unmarshal(fields["jsonrpc"], &version) != nil || version != "2.0" {
@@ -87,6 +94,13 @@ func decodeEnvelope(raw []byte) (Envelope, error) {
 		fields, err := walk.object(0, true)
 		if err != nil || fields["code"] == nil || fields["message"] == nil || bytes.Equal(fields["message"], []byte("null")) || bytes.Equal(fields["code"], []byte("null")) {
 			return Envelope{}, ErrProtocol
+		}
+		for key := range fields {
+			switch key {
+			case "code", "message", "data":
+			default:
+				return Envelope{}, ErrInvalidMessage
+			}
 		}
 		e.Error = &RPCError{Data: fields["data"]}
 		if json.Unmarshal(fields["code"], &e.Error.Code) != nil || json.Unmarshal(fields["message"], &e.Error.Message) != nil {

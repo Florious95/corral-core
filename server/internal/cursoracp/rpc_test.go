@@ -43,6 +43,9 @@ func TestMessageRoundTrip(t *testing.T) {
 func TestRejectMalformedMessages(t *testing.T) {
 	inputs := []string{
 		`[]`, `null`, `42`, `{}`, `{"jsonrpc":"1.0","id":0,"result":null}`,
+		`{"jsonrpc":"2.0","method":"x","Method":"shadow"}`,
+		`{"jsonrpc":"2.0","method":"x","extra":null}`,
+		`{"jsonrpc":"2.0","id":1,"error":{"code":1,"message":"x","extra":null}}`,
 		`{"jsonrpc":"2.0","id":null,"result":null}`,
 		`{"jsonrpc":"2.0","id":null,"method":"x"}`,
 		`{"jsonrpc":"2.0","id":true,"result":null}`,
@@ -77,13 +80,13 @@ func TestRejectMalformedMessages(t *testing.T) {
 }
 
 func TestEnvelopeRetainsUnknownFields(t *testing.T) {
-	input := []byte(`{"jsonrpc":"2.0","method":"future/event","params":{"new":true},"_meta":{"v":2}}`)
+	input := []byte(`{"jsonrpc":"2.0","method":"future/event","params":{"new":true,"_meta":{"v":2}}}`)
 	e, err := decodeEnvelope(input)
 	if err != nil {
 		t.Fatal(err)
 	}
 	var fields map[string]json.RawMessage
-	if err := json.Unmarshal(e.Raw, &fields); err != nil || fields["_meta"] == nil {
+	if err := json.Unmarshal(e.Params, &fields); err != nil || fields["_meta"] == nil {
 		t.Fatal("future source field lost")
 	}
 }

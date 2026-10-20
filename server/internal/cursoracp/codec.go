@@ -65,8 +65,9 @@ func (b *decodeBudget) release(n int64, large bool) {
 // unbounded events cannot silently defeat the package-wide memory budget.
 type Record struct {
 	Envelope
-	once    sync.Once
-	release func()
+	once            sync.Once
+	release         func()
+	notificationSeq uint64
 }
 
 // Close idempotently releases this record's native-data reservation.
