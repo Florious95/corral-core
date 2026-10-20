@@ -1,0 +1,18 @@
+{
+  "native_tool": "editToolCall",
+  "event": {
+    "toolCallId": "edit-17",
+    "path": "src/main.go",
+    "oldPath": null,
+    "status": "completed",
+    "unifiedDiff": "diff --git a/src/main.go b/src/main.go\n--- a/src/main.go\n+++ b/src/main.go\n@@ -1,2 +1,2 @@\n package main\n-fmt.Println(\"old\")\n+fmt.Println(\"new\")\n"
+  },
+  "expected": {
+    "type": "FileDiffCard",
+    "path": "src/main.go",
+    "status": "modified",
+    "old_lines": 2,
+    "new_lines": 2,
+    "truncated": false
+  }
+}
