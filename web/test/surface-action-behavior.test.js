@@ -12,7 +12,7 @@ function target(card) {
 }
 
 function authority(writer = true) {
-  return { host_id: HOST, session_id: UUID, stream_id: UUID2, instance_id: UUID2, profile: PROFILE, epoch: 'epoch-1', writer, scopes: ['approve', 'input'], capabilities: ['rich_surface_v1', 'questionnaire_v1'], serverNow: 0 };
+  return { host_id: HOST, session_id: UUID, stream_id: UUID2, instance_id: UUID2, profile: PROFILE, epoch: 'epoch-1', writer, scopes: ['approve', 'input'], capabilities: ['rich_surface_v1', 'questionnaire_v1', 'questionnaire', 'approve'], serverNow: 0 };
 }
 
 function harness(card, replyFactory = () => ({ host_id: HOST, epoch: 'epoch-1', status: 200, card })) {
@@ -92,6 +92,27 @@ test('CUI-15/CUI-16 revision conflict and unknown reply reconcile without replay
   const second = await h.dispatcher.decide(target(card), 'deny');
   assert.strictEqual(second, first);
   assert.equal(h.calls, 1);
+});
+
+test('CUI-13/CUI-19 provider capability union gates questionnaire/approval writes', async () => {
+  for (const [type, missing] of [['QuestionnaireCard', 'questionnaire'], ['ApprovalDialog', 'approve']]) {
+    const card = cards()[type]; const h = harness(card);
+    h.host.authority = () => ({ ...authority(), capabilities: authority().capabilities.filter(capability => capability !== missing) });
+    await assert.rejects(() => h.dispatcher.decide(target(card), type === 'QuestionnaireCard' ? 'skip' : 'deny'));
+    assert.equal(h.calls, 0);
+  }
+});
+
+test('CUI-16 response HTTP status and exactly-one payload are enforced', async () => {
+  const card = cards().ApprovalDialog;
+  for (const reply of [
+    { host_id: HOST, epoch: 'epoch-1', status: 202, card },
+    { host_id: HOST, epoch: 'epoch-1', status: 200, card, operation: { operation_id: '33333333-3333-4333-8333-333333333333', state: 'unknown', result_resource: null, error: null, expires_at: '2026-10-20T12:00:00.000Z' } },
+  ]) {
+    const h = harness(card, () => reply);
+    const record = await h.dispatcher.decide(target(card), 'deny');
+    assert.ok([ActionState.Unknown, ActionState.Reconciling].includes(record.state));
+  }
 });
 
 test('CUI-17 read-only/epoch-changed authority rejects before host mutation', async () => {
