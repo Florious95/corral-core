@@ -50,6 +50,11 @@ export const validateBlob = v => {
   shape(v, { path: text(74, 74, /^\/v1\/blobs\/[0-9a-f]{64}$/), size: int(0, 67108864), sha256: text(64, 64, /^[0-9a-f]{64}$/), media_type: text(127, 1, /^[a-z0-9!#$&^_.+-]+\/[a-z0-9!#$&^_.+-]+$/), expires_at: time });
   requireSurface(v.path === `/v1/blobs/${v.sha256}`, 'BLOB_HASH_PATH');
 };
+export const validateError = v => shape(v, {
+  code: one('BAD_REQUEST', 'UNSUPPORTED_VERSION', 'UNSUPPORTED_CAPABILITY', 'UNAUTHORIZED', 'FORBIDDEN', 'HOST_MISMATCH', 'KEY_MISMATCH', 'INVALID_SIGNATURE', 'CHALLENGE_EXPIRED', 'CHALLENGE_REPLAY', 'PAIR_USED', 'PAIR_EXPIRED', 'RATE_LIMITED', 'PATH_UNAVAILABLE', 'MIGRATION_CONFLICT', 'STALE_EPOCH', 'FRAME_TOO_LARGE', 'BACKPRESSURE', 'CURSOR_INVALID', 'STREAM_RESET', 'HISTORY_GONE', 'NOT_FOUND', 'REVISION_CONFLICT', 'PROVIDER_UNAVAILABLE', 'PROVIDER_TIMEOUT', 'UNSUPPORTED_OPERATION', 'DISCOVERY_BUDGET', 'APPROVAL_EXPIRED', 'APPROVAL_RESOLVED', 'INPUT_UNKNOWN', 'STORAGE_FULL', 'RESOURCE_TOO_LARGE', 'HASH_MISMATCH', 'INTERNAL', 'INTERACTION_EXPIRED', 'INTERACTION_RESOLVED', 'INVALID_ANSWER', 'CONFIG_CONFLICT', 'MODEL_NOT_AUTHORIZED'),
+  message: text(512), request_id: nullable(uuid), retryable: bool, retry_after_ms: int(0, 60000), outcome: one('not_applied', 'applied', 'unknown', 'not_applicable'),
+});
+export const validateOperation = v => shape(v, { operation_id: uuid, state: one('pending', 'applied', 'not_applied', 'unknown'), result_resource: nullable(validateBlob), error: nullable(validateError), expires_at: time });
 const line = v => shape(v, { kind: one('context', 'add', 'remove'), text: text(2048) });
 const hunk = v => {
   shape(v, { old_start: int(0, 2147483647), old_lines: int(0, 2147483647), new_start: int(0, 2147483647), new_lines: int(0, 2147483647), lines: list(line, 0, 200) });
@@ -180,6 +185,7 @@ export const SurfaceCodec = Object.freeze({
   decodeWindow: source => decode(source, validateWindow, 1048576),
   decodeEvent: source => decode(source, validateEvent, 1048576),
   validateAnswers,
+  decodeOperation: source => decode(source, validateOperation, 16384),
   assertProfile: profile => requireSurface(profile === PROFILE, 'UNSUPPORTED_PROFILE'),
   provider: provider => { one('pi', 'claude_code', 'codex', 'grok', 'cursor', 'unknown')(provider); return provider; },
 });

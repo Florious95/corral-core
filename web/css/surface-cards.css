@@ -1,0 +1,35 @@
+/* Scoped offline component styles; no legacy xterm or page selectors are changed. */
+.surface-card { container-type: inline-size; background: var(--panel, #181c22); color: var(--text, #c8ccd4); border: 1px solid var(--border, #444); border-radius: 12px; padding: 12px; margin-block: 8px; overflow-anchor: none; }
+.surface-card header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.surface-card header strong { flex: 1; min-width: 10ch; overflow-wrap: anywhere; }
+.surface-card button { min-height: 48px; min-width: 48px; padding: 8px 12px; border: 1px solid currentColor; border-radius: 8px; color: inherit; background: transparent; cursor: pointer; font: inherit; }
+.surface-card button:disabled { opacity: .55; cursor: default; }
+.surface-card :focus-visible { outline: 3px solid var(--accent, #8cbcff); outline-offset: 3px; }
+.surface-card .surface-body { display: grid; gap: 8px; margin-block-start: 8px; }
+.surface-card [hidden] { display: none !important; }
+.surface-card .surface-text, .surface-card p, .surface-card label { white-space: pre-wrap; overflow-wrap: anywhere; }
+.surface-card pre { white-space: pre; overflow: auto; max-width: 100%; margin: 0; user-select: text; }
+.surface-status, .surface-summary, .surface-preview { color: var(--text-dim, #8b93a0); }
+.surface-warning { color: var(--warning, #f3cc80); }
+.surface-controls { display: flex; flex-wrap: wrap; gap: 8px; }
+.surface-card fieldset { min-width: 0; border: 1px solid var(--border, #666); margin: 8px 0; }
+.surface-card legend { white-space: pre-wrap; overflow-wrap: anywhere; }
+.surface-option { display: flex; align-items: center; min-height: 48px; gap: 10px; }
+.surface-option input { flex: 0 0 auto; width: 24px; height: 24px; }
+.surface-loader { height: 4px; border-radius: 2px; background: var(--accent, #8cbcff); animation: surface-wait 1.5s ease-in-out infinite alternate; }
+@keyframes surface-wait { from { opacity: .35; } to { opacity: .8; } }
+@media (prefers-reduced-motion: reduce) { .surface-loader { animation: none; } }
+.surface-diff { font: 0.8rem/1.5 ui-monospace, monospace; max-width: 100%; }
+.surface-diff-line { display: flex; min-width: 0; white-space: pre; user-select: text; }
+.surface-line-number { flex: 0 0 5ch; color: var(--text-dim, #8b93a0); text-align: right; padding-inline-end: 1ch; }
+.surface-diff-line code { display: block; overflow-x: auto; min-width: 0; flex: 1; }
+.surface-add { background: rgba(40, 160, 90, .18); }
+.surface-remove { background: rgba(220, 70, 80, .18); }
+.surface-split { display: none; }
+.surface-diff-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+@container (min-width: 60em) {
+  .surface-split { display: block; }
+  .surface-unified { display: none; }
+  .surface-unified-only .surface-split { display: none; }
+  .surface-unified-only .surface-unified { display: block; }
+}

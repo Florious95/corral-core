@@ -210,6 +210,7 @@ class SurfaceProtocolException(message: String) : IllegalArgumentException(messa
 /** No authority is inferred from a rendered card. The Dispatcher supplies this presentation gate. */
 data class CardPresentation(
     val expanded: Boolean = false,
+    val activeVisible: Boolean = false,
     val editable: Boolean = false,
     val unavailableReason: String = "只读；尚未取得当前写入权限",
     val pendingOperation: Boolean = false,
