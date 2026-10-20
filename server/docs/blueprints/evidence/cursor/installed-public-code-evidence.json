@@ -1,0 +1,107 @@
+[
+  {
+    "file": "index.js",
+    "size": 8016461,
+    "sha256": "db27791d8fd79998f50d19eee516bd5284bd520c4dd8f81386051941afad2ce4",
+    "matches": {
+      "\"./src/commands/acp.ts\"": {
+        "offset": 2090834,
+        "excerpt": "Agent Client Protocol) server\").action((async()=>{const{runAcp:t}=await Promise.all([r.e(2240),r.e(8096),r.e(7923),r.e(190),r.e(3188),r.e(9543),r.e(8942),r.e(4791)]).then(r.bind(r,\"./src/commands/acp.ts\")),e=kt(),{workspacePath:n,workspaceDirectories:s,worktreeSetupPath:i}=await xt(e),o=await St(n);if(i){if(!0===e.trust)try{for(const t of s)await(0,ot.I)(t)}catch{(0,I.uQ)(1,`Error: Failed to trust workspace at ${n}. Please check permissions.`)}await(0,$.Z)(i,!0===e.skipWorktreeSetup,{sessionTrusted:!0===e.force||!0===e.yolo})}return t(ct,e,{...Et(o),configProvider:lt,credentialManager:vt})})),Ct.command(\"install <version> [urlPrefix]\",{hidden:!0}).description(\"Install Cursor Agent with speci"
+      },
+      "\"acp\"": {
+        "offset": 2028383,
+        "excerpt": "ime&&(gt(q.argv,\"--authless\")||gt(q.argv,\"--enable-bedrock\")||gt(q.argv,\"--enable-local-bedrock\")||\"1\"===q.env[B.DS]||\"1\"===q.env[B.ur]||\"1\"===q.env[B.Ik]);var q;(0,H.rd)({surface:\"acp\"===i[0]?\"acp\":\"cli\",hostClientName:void 0,hostClientVersion:void 0});const G=(0,st.zS)(process.env),nt={log:(t,{message:e,error:r,metadata:n})=>{(0,R.cY)(\"logger\",{message:e,error:r,metadata:n})}},ct=(0,u.q6)().withName(\"cli\").with(l._O,nt);(0,_.sx)(\"cli.launch\"),performance.mark(F.Yv.WILL_LOAD_CONFIG);const ut=ft(),lt=await d.F.loadFromDefaults(ct,{onDebugLog:R.cY,onError:(t,e)=>{(0,I.p2)(e),process.exit(t)},skipGitRootDetection:G,disableProjectConfigs:ut});performance.mark(F.Yv.DID_LOAD_CONFIG),(()=>{if(!(0,"
+      }
+    }
+  },
+  {
+    "file": "8096.index.js",
+    "size": 6517080,
+    "sha256": "934487cb2e60d45079eeaae92d59bf6565fe8f2f07745bf269090b9271062b4a",
+    "matches": {
+      "agent_thought_chunk": {
+        "offset": 6240020,
+        "excerpt": "used:o.aig()})),ht=o.KCZ([Ze.and(o.Ikc({sessionUpdate:o.euz(\"user_message_chunk\")})),Ze.and(o.Ikc({sessionUpdate:o.euz(\"agent_message_chunk\")})),Ze.and(o.Ikc({sessionUpdate:o.euz(\"agent_thought_chunk\")})),at.and(o.Ikc({sessionUpdate:o.euz(\"tool_call\")})),st.and(o.Ikc({sessionUpdate:o.euz(\"tool_call_update\")})),L.and(o.Ikc({sessionUpdate:o.euz(\"plan\")})),dt.and(o.Ikc({sessionUpdate:o.euz(\"available_commands_update\")})),Ce.and(o.Ikc({sessionUpdate:o.euz(\"current_mode_update\")})),ce.and(o.Ikc({sessionUpdate:o.euz(\"config_option_update\")})),ve.and(o.Ikc({sessionUpdate:o.euz(\"session_info_update\")})),_t.and(o.Ikc({sessionUpdate:o.euz(\"usage_update\")}))]),mt=o.Ikc({_meta:o.KCZ([o.g1P(o.YjP(),o.L5J"
+      },
+      "available_commands_update": {
+        "offset": 6240231,
+        "excerpt": "(o.Ikc({sessionUpdate:o.euz(\"tool_call\")})),st.and(o.Ikc({sessionUpdate:o.euz(\"tool_call_update\")})),L.and(o.Ikc({sessionUpdate:o.euz(\"plan\")})),dt.and(o.Ikc({sessionUpdate:o.euz(\"available_commands_update\")})),Ce.and(o.Ikc({sessionUpdate:o.euz(\"current_mode_update\")})),ce.and(o.Ikc({sessionUpdate:o.euz(\"config_option_update\")})),ve.and(o.Ikc({sessionUpdate:o.euz(\"session_info_update\")})),_t.and(o.Ikc({sessionUpdate:o.euz(\"usage_update\")}))]),mt=o.Ikc({_meta:o.KCZ([o.g1P(o.YjP(),o.L5J()),o.chJ()]).optional(),sessionId:ue,update:ht}),gt=(o.Ikc({method:o.YjP(),params:o.KCZ([o.KCZ([mt,m]),o.chJ()]).optional()}),o.Ikc({_meta:o.KCZ([o.g1P(o.YjP(),o.L5J()),o.chJ()]).optional(),sessionId:ue,termina"
+      },
+      "session/request_permission": {
+        "offset": 6243632,
+        "excerpt": ",t);throw Et.methodNotFound(e)}),t)}async sessionUpdate(e){return await this.#he.sendNotification(\"session/update\",e)}async requestPermission(e){return await this.#he.sendRequest(\"session/request_permission\",e)}async readTextFile(e){return await this.#he.sendRequest(\"fs/read_text_file\",e)}async writeTextFile(e){return await this.#he.sendRequest(\"fs/write_text_file\",e)??{}}async createTerminal(e){const t=await this.#he.sendRequest(\"terminal/create\",e);return new kt(t.terminalId,e.sessionId,this.#he)}async extMethod(e,t){return await this.#he.sendRequest(e,t)}async extNotification(e,t){return await this.#he.sendNotification(e,t)}get signal(){return this.#he.signal}get closed(){return this.#he."
+      },
+      "tool_call_update": {
+        "offset": 6240130,
+        "excerpt": "te:o.euz(\"agent_message_chunk\")})),Ze.and(o.Ikc({sessionUpdate:o.euz(\"agent_thought_chunk\")})),at.and(o.Ikc({sessionUpdate:o.euz(\"tool_call\")})),st.and(o.Ikc({sessionUpdate:o.euz(\"tool_call_update\")})),L.and(o.Ikc({sessionUpdate:o.euz(\"plan\")})),dt.and(o.Ikc({sessionUpdate:o.euz(\"available_commands_update\")})),Ce.and(o.Ikc({sessionUpdate:o.euz(\"current_mode_update\")})),ce.and(o.Ikc({sessionUpdate:o.euz(\"config_option_update\")})),ve.and(o.Ikc({sessionUpdate:o.euz(\"session_info_update\")})),_t.and(o.Ikc({sessionUpdate:o.euz(\"usage_update\")}))]),mt=o.Ikc({_meta:o.KCZ([o.g1P(o.YjP(),o.L5J()),o.chJ()]).optional(),sessionId:ue,update:ht}),gt=(o.Ikc({method:o.YjP(),params:o.KCZ([o.KCZ([mt,m]),o.chJ("
+      },
+      "session/set_mode": {
+        "offset": 6242697,
+        "excerpt": "parse(t);return n.unstable_forkSession(r)}case\"session/resume\":{if(!n.unstable_resumeSession)throw Et.methodNotFound(e);const r=be.parse(t);return n.unstable_resumeSession(r)}case\"session/set_mode\":{if(!n.setSessionMode)throw Et.methodNotFound(e);const r=Oe.parse(t);return await n.setSessionMode(r)??{}}case\"authenticate\":{const e=s.parse(t);return await n.authenticate(e)??{}}case\"session/prompt\":{const e=et.parse(t);return n.prompt(e)}case\"session/set_model\":{if(!n.unstable_setSessionModel)throw Et.methodNotFound(e);const r=Qe.parse(t);return await n.unstable_setSessionModel(r)??{}}case\"session/set_config_option\":{if(!n.setSessionConfigOption)throw Et.methodNotFound(e);const r=Me.parse(t);re"
+      },
+      "session/list": {
+        "offset": 6242309,
+        "excerpt": "e(e)}case\"session/new\":{const e=B.parse(t);return n.newSession(e)}case\"session/load\":{if(!n.loadSession)throw Et.methodNotFound(e);const r=he.parse(t);return n.loadSession(r)}case\"session/list\":{if(!n.unstable_listSessions)throw Et.methodNotFound(e);const r=C.parse(t);return n.unstable_listSessions(r)}case\"session/fork\":{if(!n.unstable_forkSession)throw Et.methodNotFound(e);const r=pe.parse(t);return n.unstable_forkSession(r)}case\"session/resume\":{if(!n.unstable_resumeSession)throw Et.methodNotFound(e);const r=be.parse(t);return n.unstable_resumeSession(r)}case\"session/set_mode\":{if(!n.setSessionMode)throw Et.methodNotFound(e);const r=Oe.parse(t);return await n.setSessionMode(r)??{}}case\"aut"
+      },
+      "session/fork": {
+        "offset": 6242437,
+        "excerpt": "e);const r=he.parse(t);return n.loadSession(r)}case\"session/list\":{if(!n.unstable_listSessions)throw Et.methodNotFound(e);const r=C.parse(t);return n.unstable_listSessions(r)}case\"session/fork\":{if(!n.unstable_forkSession)throw Et.methodNotFound(e);const r=pe.parse(t);return n.unstable_forkSession(r)}case\"session/resume\":{if(!n.unstable_resumeSession)throw Et.methodNotFound(e);const r=be.parse(t);return n.unstable_resumeSession(r)}case\"session/set_mode\":{if(!n.setSessionMode)throw Et.methodNotFound(e);const r=Oe.parse(t);return await n.setSessionMode(r)??{}}case\"authenticate\":{const e=s.parse(t);return await n.authenticate(e)??{}}case\"session/prompt\":{const e=et.parse(t);return n.prompt(e)}c"
+      },
+      "session/load": {
+        "offset": 6242200,
+        "excerpt": "nst n=e(this);this.#he=new Ct((async(e,t)=>{switch(e){case\"initialize\":{const e=J.parse(t);return n.initialize(e)}case\"session/new\":{const e=B.parse(t);return n.newSession(e)}case\"session/load\":{if(!n.loadSession)throw Et.methodNotFound(e);const r=he.parse(t);return n.loadSession(r)}case\"session/list\":{if(!n.unstable_listSessions)throw Et.methodNotFound(e);const r=C.parse(t);return n.unstable_listSessions(r)}case\"session/fork\":{if(!n.unstable_forkSession)throw Et.methodNotFound(e);const r=pe.parse(t);return n.unstable_forkSession(r)}case\"session/resume\":{if(!n.unstable_resumeSession)throw Et.methodNotFound(e);const r=be.parse(t);return n.unstable_resumeSession(r)}case\"session/set_mode\":{if(!"
+      }
+    }
+  },
+  {
+    "file": "4791.index.js",
+    "size": 102613,
+    "sha256": "a7600e9c78608e2b1aef755bf1c0c87aff7ba4711b39c6413356b7a95e94d6b8",
+    "matches": {
+      "\"./src/commands/acp.ts\"": {
+        "offset": 102441,
+        "excerpt": "/list_available_models\",d={CURSOR_LOGIN:\"cursor_login\"};function u(e){return!0===e||null!==e&&\"object\"==typeof e}function h(e){return!!e&&(u(e.subagents)||u(e._meta?.subagents))}},\"./src/commands/acp.ts\"(e,t,s){s.a(e,(async(e,a)=>{try{s.d(t,{runAcp:()=>n.w});var n=s(\"./src/acp/run.ts\"),o=e([n]),r=o.then?(await o)():o;n=r[0],a()}catch(e){a(e)}}))}};"
+      },
+      "agent_thought_chunk": {
+        "offset": 8041,
+        "excerpt": "ssage.value.text;e.length>0&&await this.sendAgentMessageChunk(e);break}case\"thinkingMessage\":{const e=n.message.value.text;e.length>0&&await this.sendSessionUpdate({sessionUpdate:\"agent_thought_chunk\",content:{type:\"text\",text:e}});break}case\"toolCall\":{const e=`replay-${t}-${a}`;await this.replayToolCall(n.message.value,e),await this.replaySubagentLifecycle(s,n.message.value,e);break}}}}async replaySubagentLifecycle(e,t,s){if(!e||!this.subagentPublisher)return;const a=e.describe(t);a&&await this.subagentPublisher.replayHistorical({agentId:a.agentId,toolCallId:s,parentAgentId:this.sessionId,name:a.name,task:a.task,model:a.model,state:a.state})}async replayToolCall(e,t){await this.presenter.p"
+      },
+      "available_commands_update": {
+        "offset": 6320,
+        "excerpt": "inally{this.pendingAutoNamePromise=null}})()),this.pendingAutoNamePromise}async sendAvailableCommands(){const{slashCommands:e}=await this.loadCommandsAndSkills(),t={sessionUpdate:\"available_commands_update\",availableCommands:[{name:\"copy-request-id\",description:\"Copy the last request ID to clipboard\"},...e.map((e=>({name:e.id,description:e.description||\"\"})))]};(0,I.cY)(\"Sending available commands:\",t),await this.sendSessionUpdate(t),(0,I.cY)(\"Available commands sent successfully\")}async replayConversationHistory(e){let t;try{t=await this.agentStore.getFullConversation(e)}catch(e){return void(0,I.cY)(\"ACP loadSession history replay failed to load conversation\",{sessionId:this.sessionId,error"
+      },
+      "cursor/ask_question": {
+        "offset": 47407,
+        "excerpt": "const i=function(e){if(e instanceof o.T&&e.code===r.C.Unimplemented)return!0;const t=String(e).toLowerCase();return t.includes(\"method not supported\")||t.includes(\"methodname(name=cursor/ask_question)\")||t.includes(\"-32601\")}(e),h=c.args,p=h?.questions.filter((e=>!e.allowMultiple&&e.options.length>0))??[];if(h&&p.length>0)try{const e=[];for(let o=0;o<p.length;o++){const r=p[o],i={sessionId:s,toolCall:{toolCallId:`${c.toolCallId||`ask_${l}`}_q${o}`,title:h.title||r.prompt,kind:\"other\",status:\"pending\",content:(u=r.prompt,[{type:\"content\",content:{type:\"text\",text:u}}])},options:[...r.options.map((e=>({optionId:e.id,name:e.label,kind:\"allow_once\"}))),{optionId:\"__ask_question_skip__\",name:\"Ski"
+      },
+      "cursor/create_plan": {
+        "offset": 52616,
+        "excerpt": "const t=function(e){if(e instanceof i.T&&e.code===l.C.Unimplemented)return!0;const t=String(e).toLowerCase();return t.includes(\"method not supported\")||t.includes(\"methodname(name=cursor/create_plan)\")||t.includes(\"-32601\")}(e),a=await b();return t||a.length>0?n.x1.createPlan(r,new o.bK({result:{case:\"success\",value:new o.Jo},planUri:a})):(v(\"CreatePlan failed: extension + local fallback\",{sessionId:s,queryId:r,toolCallId:p.toolCallId,elapsedMs:Date.now()-C,error:String(e)}),n.x1.createPlan(r,new o.bK({result:{case:\"error\",value:new o.iY({error:\"Failed to create plan: client extension failed and local fallback artifact could not be created.\"})}})))}}},\"./src/acp/resource-link-security.ts\"(e,"
+      },
+      "cursor/update_todos": {
+        "offset": 102189,
+        "excerpt": "GrindExecutionToolCall:\"execute\",startGrindPlanningToolCall:\"think\",webFetchToolCall:\"fetch\",reportBugfixResultsToolCall:\"other\"},n=\"cursor/ask_question\",o=\"cursor/create_plan\",r=\"cursor/update_todos\",i=\"cursor/task\",l=\"cursor/generate_image\",c=\"cursor/list_available_models\",d={CURSOR_LOGIN:\"cursor_login\"};function u(e){return!0===e||null!==e&&\"object\"==typeof e}function h(e){return!!e&&(u(e.subagents)||u(e._meta?.subagents))}},\"./src/commands/acp.ts\"(e,t,s){s.a(e,(async(e,a)=>{try{s.d(t,{runAcp:()=>n.w});var n=s(\"./src/acp/run.ts\"),o=e([n]),r=o.then?(await o)():o;n=r[0],a()}catch(e){a(e)}}))}};"
+      },
+      "cursor/task": {
+        "offset": 102213,
+        "excerpt": "execute\",startGrindPlanningToolCall:\"think\",webFetchToolCall:\"fetch\",reportBugfixResultsToolCall:\"other\"},n=\"cursor/ask_question\",o=\"cursor/create_plan\",r=\"cursor/update_todos\",i=\"cursor/task\",l=\"cursor/generate_image\",c=\"cursor/list_available_models\",d={CURSOR_LOGIN:\"cursor_login\"};function u(e){return!0===e||null!==e&&\"object\"==typeof e}function h(e){return!!e&&(u(e.subagents)||u(e._meta?.subagents))}},\"./src/commands/acp.ts\"(e,t,s){s.a(e,(async(e,a)=>{try{s.d(t,{runAcp:()=>n.w});var n=s(\"./src/acp/run.ts\"),o=e([n]),r=o.then?(await o)():o;n=r[0],a()}catch(e){a(e)}}))}};"
+      },
+      "cursor/generate_image": {
+        "offset": 102229,
+        "excerpt": "indPlanningToolCall:\"think\",webFetchToolCall:\"fetch\",reportBugfixResultsToolCall:\"other\"},n=\"cursor/ask_question\",o=\"cursor/create_plan\",r=\"cursor/update_todos\",i=\"cursor/task\",l=\"cursor/generate_image\",c=\"cursor/list_available_models\",d={CURSOR_LOGIN:\"cursor_login\"};function u(e){return!0===e||null!==e&&\"object\"==typeof e}function h(e){return!!e&&(u(e.subagents)||u(e._meta?.subagents))}},\"./src/commands/acp.ts\"(e,t,s){s.a(e,(async(e,a)=>{try{s.d(t,{runAcp:()=>n.w});var n=s(\"./src/acp/run.ts\"),o=e([n]),r=o.then?(await o)():o;n=r[0],a()}catch(e){a(e)}}))}};"
+      },
+      "tool_call_update": {
+        "offset": 76668,
+        "excerpt": "nding\",rawInput:a,locations:n})}async sendToolCallUpdate({toolCallId:e,status:t,title:s,rawInput:a,content:n,rawOutput:o,locations:r}){await this.sendSessionUpdate({sessionUpdate:\"tool_call_update\",toolCallId:e,status:t,title:s,rawInput:a,content:n,rawOutput:o,locations:r})}async presentCompletedToolCall(e,t){const s=this.toolCalls.summarizeToolCall(e);s&&(await this.sendToolCall({toolCallId:t,title:s,kind:this.toolCalls.getToolKind(e.tool.case??\"\"),rawInput:this.toolCalls.extractToolCallInput(e),locations:this.toolCalls.extractToolCallLocations(e)}),await this.sendToolCallUpdate({toolCallId:t,status:\"completed\",content:this.toolCalls.extractToolCallContent(e),rawOutput:this.toolCalls.extrac"
+      },
+      "session/list": {
+        "offset": 31440,
+        "excerpt": "sage:`Authentication required. Please run '${(0,g.mf)()} login' first, then call authenticate() with methodId 'cursor_login'.`});if(e.cursor)throw o.GI.invalidParams({message:\"ACP session/list pagination cursors are not currently supported by the CLI agent\"});const t=(0,b.s)(e.cwd);if(null===t)throw o.GI.invalidParams({message:\"Session list cwd filter must be an absolute path\"});const s=await(0,b.Z)(t),a=new Map(s.map((e=>[e.sessionId,e])));for(const[e,{agentStore:s,cwd:n}]of this.sessions){if(void 0!==t&&n!==t)continue;const o=this.buildSessionInfoFromAgentStore(e,n,s),r=a.get(e);a.set(e,this.mergeSessionInfo(r,o))}return{sessions:Array.from(a.values()).sort(((e,t)=>(t.updatedAt??\"\").locale"
+      },
+      "\"acp\"": {
+        "offset": 54449,
+        "excerpt": "g&&!(0,c.TT)()){await(0,c.initDebug)();const e=(0,c.qf)();(0,c.cY)(\"ACP debug session initialized\",{serverUrl:e?.serverUrl,logFile:e?.logFile,cwd:process.cwd()})}(0,h.rd)({surface:\"acp\"});const a=m.t.fromDefaultPath(),{apiUrl:w,websiteUrl:b}=(0,g.qM)({apiUrl:t.endpoint,websiteUrl:t.websiteUrl});(0,i.P5)(t.apiKey);const{isAuthenticated:I}=await(0,r.D)(s.credentialManager,{authToken:t.authToken}),y=Boolean(t.apiKey??process.env.CURSOR_API_KEY),S=await(0,d.h4)(s.credentialManager,d.hT.LOGIN),T=I||y||S;let P,k=null,M=!1;const A={credentialManager:s.credentialManager,backendUrl:w,websiteUrl:b,isAuthenticated:T,initSharedServices:async()=>{if(k)return k;if(!M){try{await(0,p.H)({backendUrl:w,creden"
+      }
+    }
+  }
+]

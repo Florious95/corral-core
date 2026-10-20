@@ -1,0 +1,391 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://corral.dev/contracts/v1/terminal.schema.json",
+  "title": "Corral common v1: terminal",
+  "$defs": {
+    "TerminalSubscribe": {
+      "type": "object",
+      "properties": {
+        "session_id": {
+          "$ref": "https://corral.dev/contracts/v1/common.schema.json#/$defs/UUID"
+        },
+        "cols": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000
+        },
+        "rows": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000
+        },
+        "client_type": {
+          "enum": [
+            "android",
+            "ios",
+            "desktop"
+          ]
+        },
+        "retain_pane_size": {
+          "type": "boolean"
+        },
+        "after_cursor": {
+          "anyOf": [
+            {
+              "$ref": "https://corral.dev/contracts/v1/common.schema.json#/$defs/Cursor"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "session_id",
+        "cols",
+        "rows",
+        "client_type",
+        "retain_pane_size",
+        "after_cursor"
+      ],
+      "additionalProperties": false
+    },
+    "Presence": {
+      "type": "object",
+      "properties": {
+        "session_id": {
+          "$ref": "https://corral.dev/contracts/v1/common.schema.json#/$defs/UUID"
+        },
+        "android_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1024
+        },
+        "ios_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1024
+        },
+        "desktop_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1024
+        },
+        "mobile_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2048
+        },
+        "has_mobile": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "session_id",
+        "android_count",
+        "ios_count",
+        "desktop_count",
+        "mobile_count",
+        "has_mobile"
+      ],
+      "additionalProperties": false
+    },
+    "TerminalReady": {
+      "type": "object",
+      "properties": {
+        "session_id": {
+          "$ref": "https://corral.dev/contracts/v1/common.schema.json#/$defs/UUID"
+        },
+        "terminal_stream_id": {
+          "$ref": "https://corral.dev/contracts/v1/common.schema.json#/$defs/UUID"
+        },
+        "snapshot_seq": {
+          "$ref": "https://corral.dev/contracts/v1/common.schema.json#/$defs/Hex64"
+        },
+        "snapshot": {
+          "$ref": "https://corral.dev/contracts/v1/common.schema.json#/$defs/Blob"
+        },
+        "cols": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000
+        },
+        "rows": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000
+        },
+        "alt_screen": {
+          "type": "boolean"
+        },
+        "mouse_tracking": {
+          "enum": [
+            "none",
+            "1000",
+            "1002",
+            "1003"
+          ]
+        },
+        "mouse_sgr": {
+          "type": "boolean"
+        },
+        "synchronized_output": {
+          "type": "boolean"
+        },
+        "presence": {
+          "$ref": "#/$defs/Presence"
+        }
+      },
+      "required": [
+        "session_id",
+        "terminal_stream_id",
+        "snapshot_seq",
+        "snapshot",
+        "cols",
+        "rows",
+        "alt_screen",
+        "mouse_tracking",
+        "mouse_sgr",
+        "synchronized_output",
+        "presence"
+      ],
+      "additionalProperties": false
+    },
+    "TerminalDelta": {
+      "type": "object",
+      "properties": {
+        "session_id": {
+          "$ref": "https://corral.dev/contracts/v1/common.schema.json#/$defs/UUID"
+        },
+        "terminal_stream_id": {
+          "$ref": "https://corral.dev/contracts/v1/common.schema.json#/$defs/UUID"
+        },
+        "seq": {
+          "$ref": "https://corral.dev/contracts/v1/common.schema.json#/$defs/Hex64"
+        },
+        "data_b64": {
+          "type": "string",
+          "maxLength": 10924,
+          "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$"
+        }
+      },
+      "required": [
+        "session_id",
+        "terminal_stream_id",
+        "seq",
+        "data_b64"
+      ],
+      "additionalProperties": false
+    },
+    "TerminalInput": {
+      "type": "object",
+      "properties": {
+        "input_id": {
+          "$ref": "https://corral.dev/contracts/v1/common.schema.json#/$defs/UUID"
+        },
+        "session_id": {
+          "$ref": "https://corral.dev/contracts/v1/common.schema.json#/$defs/UUID"
+        },
+        "terminal_stream_id": {
+          "$ref": "https://corral.dev/contracts/v1/common.schema.json#/$defs/UUID"
+        },
+        "action": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "const": "bytes"
+                },
+                "data_b64": {
+                  "type": "string",
+                  "maxLength": 10924,
+                  "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$"
+                }
+              },
+              "required": [
+                "kind",
+                "data_b64"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "const": "pointer"
+                },
+                "phase": {
+                  "enum": [
+                    "down",
+                    "move",
+                    "up"
+                  ]
+                },
+                "gesture_id": {
+                  "$ref": "https://corral.dev/contracts/v1/common.schema.json#/$defs/UUID"
+                },
+                "button": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 2
+                },
+                "x": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 999
+                },
+                "y": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 999
+                }
+              },
+              "required": [
+                "kind",
+                "phase",
+                "gesture_id",
+                "button",
+                "x",
+                "y"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "const": "wheel"
+                },
+                "gesture_id": {
+                  "$ref": "https://corral.dev/contracts/v1/common.schema.json#/$defs/UUID"
+                },
+                "delta_rows": {
+                  "type": "integer",
+                  "minimum": -120,
+                  "maximum": 120
+                }
+              },
+              "required": [
+                "kind",
+                "gesture_id",
+                "delta_rows"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        }
+      },
+      "required": [
+        "input_id",
+        "session_id",
+        "terminal_stream_id",
+        "action"
+      ],
+      "additionalProperties": false
+    },
+    "InputAck": {
+      "type": "object",
+      "properties": {
+        "input_id": {
+          "$ref": "https://corral.dev/contracts/v1/common.schema.json#/$defs/UUID"
+        },
+        "status": {
+          "enum": [
+            "applied",
+            "not_applied",
+            "unknown"
+          ]
+        },
+        "applied_bytes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 8192
+        },
+        "error": {
+          "anyOf": [
+            {
+              "$ref": "https://corral.dev/contracts/v1/common.schema.json#/$defs/Error"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "input_id",
+        "status",
+        "applied_bytes",
+        "error"
+      ],
+      "additionalProperties": false
+    },
+    "TerminalResize": {
+      "type": "object",
+      "properties": {
+        "operation_id": {
+          "$ref": "https://corral.dev/contracts/v1/common.schema.json#/$defs/UUID"
+        },
+        "session_id": {
+          "$ref": "https://corral.dev/contracts/v1/common.schema.json#/$defs/UUID"
+        },
+        "cols": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000
+        },
+        "rows": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000
+        }
+      },
+      "required": [
+        "operation_id",
+        "session_id",
+        "cols",
+        "rows"
+      ],
+      "additionalProperties": false
+    },
+    "TerminalUnsubscribe": {
+      "type": "object",
+      "properties": {
+        "session_id": {
+          "$ref": "https://corral.dev/contracts/v1/common.schema.json#/$defs/UUID"
+        }
+      },
+      "required": [
+        "session_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "anyOf": [
+    {
+      "$ref": "#/$defs/TerminalSubscribe"
+    },
+    {
+      "$ref": "#/$defs/Presence"
+    },
+    {
+      "$ref": "#/$defs/TerminalReady"
+    },
+    {
+      "$ref": "#/$defs/TerminalDelta"
+    },
+    {
+      "$ref": "#/$defs/TerminalInput"
+    },
+    {
+      "$ref": "#/$defs/InputAck"
+    },
+    {
+      "$ref": "#/$defs/TerminalResize"
+    },
+    {
+      "$ref": "#/$defs/TerminalUnsubscribe"
+    }
+  ]
+}

@@ -1,0 +1,65 @@
+[
+  {
+    "name": "acp-v1-schema",
+    "url": "https://agentclientprotocol.com/protocol/v1/schema.md",
+    "status": 200,
+    "bytes": 217277,
+    "sha256": "ae7f9190b2d7b9eac3975bd619c638d740b1ae84b0bb9b9fbab6958c3d780bfe"
+  },
+  {
+    "name": "acp-v1-session-setup",
+    "url": "https://agentclientprotocol.com/protocol/v1/session-setup.md",
+    "status": 200,
+    "bytes": 16492,
+    "sha256": "ba9bac6d22cabab48aaf3239286b9b28ba2fdc82e48844019b0a49a56a3a7bc1"
+  },
+  {
+    "name": "acp-v1-prompt-turn",
+    "url": "https://agentclientprotocol.com/protocol/v1/prompt-turn.md",
+    "status": 200,
+    "bytes": 22267,
+    "sha256": "350d45795ceb381362aa7a96f5dc032ffe8fc35b205ece76b78ac2d0a607f03e"
+  },
+  {
+    "name": "acp-v1-content",
+    "url": "https://agentclientprotocol.com/protocol/v1/content.md",
+    "status": 200,
+    "bytes": 6581,
+    "sha256": "74a91437287f737528730302fdba6610ea3a9b5701e6d8d2ad2bebeeb0bcdf37"
+  },
+  {
+    "name": "acp-v1-tool-calls",
+    "url": "https://agentclientprotocol.com/protocol/v1/tool-calls.md",
+    "status": 200,
+    "bytes": 9824,
+    "sha256": "8f9280634385a377dfca7690430e799fe8bb2f06dbfbae147ff29b2351c650ed"
+  },
+  {
+    "name": "acp-v1-slash-commands",
+    "url": "https://agentclientprotocol.com/protocol/v1/slash-commands.md",
+    "status": 200,
+    "bytes": 3090,
+    "sha256": "2d8578a8d1026b273303f64e0675caa3fa71b7a0b8080601155d57cd0d6db96f"
+  },
+  {
+    "name": "acp-v1-session-list",
+    "url": "https://agentclientprotocol.com/protocol/v1/session-list.md",
+    "status": 200,
+    "bytes": 7993,
+    "sha256": "5d745fd793288ab1a8e5443197e27e80af4d5a2233d5887c6f2a1a451d483266"
+  },
+  {
+    "name": "acp-v1-session-modes",
+    "url": "https://agentclientprotocol.com/protocol/v1/session-modes.md",
+    "status": 200,
+    "bytes": 5153,
+    "sha256": "25bebf729942afa18504c7cc63cc18c35eacccfb4b86ae0041512ddc02e244c0"
+  },
+  {
+    "name": "acp-v1-terminals",
+    "url": "https://agentclientprotocol.com/protocol/v1/terminals.md",
+    "status": 200,
+    "bytes": 7369,
+    "sha256": "a06bdd6c17e3842f6775104fac30f037c332471a5926285e36f36ea4fd38e743"
+  }
+]

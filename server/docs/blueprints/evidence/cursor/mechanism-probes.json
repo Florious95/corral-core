@@ -1,0 +1,75 @@
+[
+  {
+    "name": "probe-acp",
+    "argv": [
+      "--acp",
+      "--help"
+    ],
+    "exit_code": 0,
+    "stdout_bytes": 5991,
+    "stderr_bytes": 0
+  },
+  {
+    "name": "probe-input-format",
+    "argv": [
+      "--input-format",
+      "stream-json",
+      "--help"
+    ],
+    "exit_code": 0,
+    "stdout_bytes": 5991,
+    "stderr_bytes": 0
+  },
+  {
+    "name": "probe-mode-rpc",
+    "argv": [
+      "--mode",
+      "rpc",
+      "--help"
+    ],
+    "exit_code": 1,
+    "stdout_bytes": 0,
+    "stderr_bytes": 88
+  },
+  {
+    "name": "probe-mode-agent",
+    "argv": [
+      "--mode",
+      "agent",
+      "--help"
+    ],
+    "exit_code": 1,
+    "stdout_bytes": 0,
+    "stderr_bytes": 90
+  },
+  {
+    "name": "persist-help",
+    "argv": [
+      "persist",
+      "--help"
+    ],
+    "exit_code": 0,
+    "stdout_bytes": 206,
+    "stderr_bytes": 0
+  },
+  {
+    "name": "mcp-help",
+    "argv": [
+      "mcp",
+      "--help"
+    ],
+    "exit_code": 0,
+    "stdout_bytes": 657,
+    "stderr_bytes": 0
+  },
+  {
+    "name": "plugin-help",
+    "argv": [
+      "plugin",
+      "--help"
+    ],
+    "exit_code": 0,
+    "stdout_bytes": 183,
+    "stderr_bytes": 0
+  }
+]

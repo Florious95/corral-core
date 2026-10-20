@@ -1,0 +1,7 @@
+Usage:
+  agent persist [options] [prompt...]
+  agent persist list
+  agent persist attach <session>
+  agent persist stop <session>
+
+Start or manage Cursor sessions that survive terminal and SSH disconnects.

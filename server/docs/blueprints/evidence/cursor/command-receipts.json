@@ -1,0 +1,20 @@
+[
+  {
+    "name": "agent-version",
+    "exit_code": 0,
+    "stdout_bytes": 19,
+    "stderr_bytes": 0
+  },
+  {
+    "name": "agent-help",
+    "exit_code": 0,
+    "stdout_bytes": 5991,
+    "stderr_bytes": 0
+  },
+  {
+    "name": "editor-help",
+    "exit_code": 0,
+    "stdout_bytes": 8800,
+    "stderr_bytes": 0
+  }
+]

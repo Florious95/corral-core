@@ -1,0 +1,14 @@
+{
+  "scope": "Isolated protocol behavior probe, not product/performance acceptance",
+  "tmux": "tmux 3.7c",
+  "socket_verified": true,
+  "attached_session": "sol-alpha",
+  "other_session": "sol-beta",
+  "control_flags": "ignore-size",
+  "saw_other_session_output": false,
+  "saw_attached_session_output": true,
+  "initial": "%begin 1792443825 306 0\n%end 1792443825 306 0\n%session-changed $0 sol-alpha\n",
+  "other_session_wire": "",
+  "attached_session_wire": "%unlinked-window-renamed @1 cat\n%output %0 SOL_ALPHA_OUTPUT_412\n%window-renamed @0 cat\n%output %0 \\015\\012\n%output %0 SOL_ALPHA_OUTPUT_412\\015\\012\n",
+  "cleanup": "Only the verified private test server was stopped; no production socket or daemon accessed"
+}

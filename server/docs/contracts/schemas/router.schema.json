@@ -1,0 +1,356 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://corral.dev/contracts/v1/router.schema.json",
+  "title": "Corral common v1: router",
+  "$defs": {
+    "Candidate": {
+      "type": "object",
+      "properties": {
+        "candidate_id": {
+          "$ref": "https://corral.dev/contracts/v1/common.schema.json#/$defs/UUID"
+        },
+        "host_id": {
+          "$ref": "https://corral.dev/contracts/v1/common.schema.json#/$defs/HostID"
+        },
+        "kind": {
+          "enum": [
+            "lan",
+            "tailscale",
+            "relay"
+          ]
+        },
+        "origin": {
+          "type": "string",
+          "maxLength": 512,
+          "format": "uri",
+          "pattern": "^https://[^/@?#]+/?$"
+        },
+        "source": {
+          "enum": [
+            "mdns",
+            "tailnet",
+            "qr",
+            "authenticated",
+            "cache"
+          ]
+        },
+        "expires_at": {
+          "$ref": "https://corral.dev/contracts/v1/common.schema.json#/$defs/Timestamp"
+        },
+        "scope_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 32,
+              "pattern": "^[A-Za-z0-9_.-]+$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "relay": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "proxy_origin": {
+                  "type": "string",
+                  "maxLength": 512,
+                  "format": "uri",
+                  "pattern": "^https://[^/@?#]+/?$"
+                },
+                "route_id": {
+                  "$ref": "https://corral.dev/contracts/v1/common.schema.json#/$defs/OpaqueID"
+                }
+              },
+              "required": [
+                "proxy_origin",
+                "route_id"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "candidate_id",
+        "host_id",
+        "kind",
+        "origin",
+        "source",
+        "expires_at",
+        "scope_id",
+        "relay"
+      ],
+      "additionalProperties": false
+    },
+    "CandidateSet": {
+      "type": "object",
+      "properties": {
+        "host_id": {
+          "$ref": "https://corral.dev/contracts/v1/common.schema.json#/$defs/HostID"
+        },
+        "generation": {
+          "$ref": "https://corral.dev/contracts/v1/common.schema.json#/$defs/Hex64"
+        },
+        "candidates": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Candidate"
+          },
+          "maxItems": 16,
+          "minItems": 0
+        },
+        "proof": {
+          "$ref": "https://corral.dev/contracts/v1/identity.schema.json#/$defs/JWS"
+        }
+      },
+      "required": [
+        "host_id",
+        "generation",
+        "candidates",
+        "proof"
+      ],
+      "additionalProperties": false
+    },
+    "CandidateClaims": {
+      "type": "object",
+      "properties": {
+        "host_id": {
+          "$ref": "https://corral.dev/contracts/v1/common.schema.json#/$defs/HostID"
+        },
+        "generation": {
+          "$ref": "https://corral.dev/contracts/v1/common.schema.json#/$defs/Hex64"
+        },
+        "candidates": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Candidate"
+          },
+          "maxItems": 16,
+          "minItems": 0
+        }
+      },
+      "required": [
+        "host_id",
+        "generation",
+        "candidates"
+      ],
+      "additionalProperties": false
+    },
+    "PathPrepare": {
+      "type": "object",
+      "properties": {
+        "migration_id": {
+          "$ref": "https://corral.dev/contracts/v1/common.schema.json#/$defs/UUID"
+        },
+        "previous_epoch": {
+          "anyOf": [
+            {
+              "$ref": "https://corral.dev/contracts/v1/common.schema.json#/$defs/UUID"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "cursors": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "session_id": {
+                "$ref": "https://corral.dev/contracts/v1/common.schema.json#/$defs/UUID"
+              },
+              "lane": {
+                "enum": [
+                  "terminal",
+                  "conversation",
+                  "notification"
+                ]
+              },
+              "cursor": {
+                "$ref": "https://corral.dev/contracts/v1/common.schema.json#/$defs/Cursor"
+              }
+            },
+            "required": [
+              "session_id",
+              "lane",
+              "cursor"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 32,
+          "minItems": 0
+        },
+        "pending_input_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "https://corral.dev/contracts/v1/common.schema.json#/$defs/UUID"
+          },
+          "maxItems": 32,
+          "minItems": 0,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "migration_id",
+        "previous_epoch",
+        "cursors",
+        "pending_input_ids"
+      ],
+      "additionalProperties": false
+    },
+    "PathPrepared": {
+      "type": "object",
+      "properties": {
+        "migration_id": {
+          "$ref": "https://corral.dev/contracts/v1/common.schema.json#/$defs/UUID"
+        },
+        "ticket": {
+          "$ref": "https://corral.dev/contracts/v1/common.schema.json#/$defs/B64URL32"
+        },
+        "expires_at": {
+          "$ref": "https://corral.dev/contracts/v1/common.schema.json#/$defs/Timestamp"
+        },
+        "inputs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "input_id": {
+                "$ref": "https://corral.dev/contracts/v1/common.schema.json#/$defs/UUID"
+              },
+              "status": {
+                "enum": [
+                  "applied",
+                  "not_applied",
+                  "unknown"
+                ]
+              }
+            },
+            "required": [
+              "input_id",
+              "status"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 32,
+          "minItems": 0
+        }
+      },
+      "required": [
+        "migration_id",
+        "ticket",
+        "expires_at",
+        "inputs"
+      ],
+      "additionalProperties": false
+    },
+    "PathCommit": {
+      "type": "object",
+      "properties": {
+        "migration_id": {
+          "$ref": "https://corral.dev/contracts/v1/common.schema.json#/$defs/UUID"
+        },
+        "ticket": {
+          "$ref": "https://corral.dev/contracts/v1/common.schema.json#/$defs/B64URL32"
+        },
+        "previous_epoch": {
+          "anyOf": [
+            {
+              "$ref": "https://corral.dev/contracts/v1/common.schema.json#/$defs/UUID"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "migration_id",
+        "ticket",
+        "previous_epoch"
+      ],
+      "additionalProperties": false
+    },
+    "PathCommitted": {
+      "type": "object",
+      "properties": {
+        "migration_id": {
+          "$ref": "https://corral.dev/contracts/v1/common.schema.json#/$defs/UUID"
+        },
+        "active_epoch": {
+          "$ref": "https://corral.dev/contracts/v1/common.schema.json#/$defs/UUID"
+        }
+      },
+      "required": [
+        "migration_id",
+        "active_epoch"
+      ],
+      "additionalProperties": false
+    },
+    "PathHealth": {
+      "type": "object",
+      "properties": {
+        "candidate_id": {
+          "$ref": "https://corral.dev/contracts/v1/common.schema.json#/$defs/UUID"
+        },
+        "rtt_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 60000
+        },
+        "consecutive_misses": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3
+        },
+        "state": {
+          "enum": [
+            "healthy",
+            "suspect",
+            "unavailable"
+          ]
+        }
+      },
+      "required": [
+        "candidate_id",
+        "rtt_ms",
+        "consecutive_misses",
+        "state"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "anyOf": [
+    {
+      "$ref": "#/$defs/Candidate"
+    },
+    {
+      "$ref": "#/$defs/CandidateSet"
+    },
+    {
+      "$ref": "#/$defs/CandidateClaims"
+    },
+    {
+      "$ref": "#/$defs/PathPrepare"
+    },
+    {
+      "$ref": "#/$defs/PathPrepared"
+    },
+    {
+      "$ref": "#/$defs/PathCommit"
+    },
+    {
+      "$ref": "#/$defs/PathCommitted"
+    },
+    {
+      "$ref": "#/$defs/PathHealth"
+    }
+  ]
+}

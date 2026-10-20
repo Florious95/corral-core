@@ -1,0 +1,1 @@
+error: option '--mode <mode>' argument 'rpc' is invalid. Allowed choices are plan, ask.

@@ -1,0 +1,82 @@
+[
+  {
+    "name": "official-acp",
+    "url": "https://cursor.com/docs/cli/acp.md",
+    "final_url": "https://cursor.com/docs/cli/acp.md",
+    "status": 200,
+    "bytes": 14488,
+    "sha256": "65f46c603203646915b98f3ab52db1f0d670c221b46521a2b4e71d70d3c9181b"
+  },
+  {
+    "name": "official-headless",
+    "url": "https://cursor.com/docs/cli/headless.md",
+    "final_url": "https://cursor.com/docs/cli/headless.md",
+    "status": 200,
+    "bytes": 7442,
+    "sha256": "d767966f4e86012bce9e358c80c8a8e056d4ad0c8e73d74fd036d5acdf32a7af"
+  },
+  {
+    "name": "official-output-format",
+    "url": "https://cursor.com/docs/cli/reference/output-format.md",
+    "final_url": "https://cursor.com/docs/cli/reference/output-format.md",
+    "status": 200,
+    "bytes": 11053,
+    "sha256": "add17086b1b46485b73e24e995a5f69f16bcdb0f5f9f94f5f86cadb506063d69"
+  },
+  {
+    "name": "official-parameters",
+    "url": "https://cursor.com/docs/cli/reference/parameters.md",
+    "final_url": "https://cursor.com/docs/cli/reference/parameters.md",
+    "status": 200,
+    "bytes": 16113,
+    "sha256": "b50b48d66f4f420a8d1d4a6c3087aa74d3fa37f2c5363933ac30754ef10a8c78"
+  },
+  {
+    "name": "official-slash-commands",
+    "url": "https://cursor.com/docs/cli/reference/slash-commands.md",
+    "final_url": "https://cursor.com/docs/cli/reference/slash-commands.md",
+    "status": 200,
+    "bytes": 6309,
+    "sha256": "a39f8c0086b6ca6e2bfde6c3595142987cdef4489ad0c0e213510bb746947111"
+  },
+  {
+    "name": "official-permissions",
+    "url": "https://cursor.com/docs/cli/reference/permissions.md",
+    "final_url": "https://cursor.com/docs/cli/reference/permissions.md",
+    "status": 200,
+    "bytes": 4430,
+    "sha256": "9f8264f5d8136496f008e0949cdad81760b8fa7784e3d6a2a04757c13c960f15"
+  },
+  {
+    "name": "official-config",
+    "url": "https://cursor.com/docs/cli/reference/configuration.md",
+    "final_url": "https://cursor.com/docs/cli/reference/configuration.md",
+    "status": 200,
+    "bytes": 7756,
+    "sha256": "aab79ccc8949c23f30c45e0928ea80cefb5ee4ee6ff1723a3864ac61851f2a87"
+  },
+  {
+    "name": "official-skills",
+    "url": "https://cursor.com/docs/skills.md",
+    "final_url": "https://cursor.com/docs/skills.md",
+    "status": 200,
+    "bytes": 17995,
+    "sha256": "5ccb25304f16e82a7f58c0241a0a16a072adb33f7697e43c5704c46738e002ac"
+  },
+  {
+    "name": "official-cli-using",
+    "url": "https://cursor.com/docs/cli/using.md",
+    "final_url": "https://cursor.com/docs/cli/using.md",
+    "status": 200,
+    "bytes": 5771,
+    "sha256": "b070cb1f882dd8e8b9ab7434ff6f96fe1f181c4907ee242773ae6bbbedb47b0b"
+  },
+  {
+    "name": "official-hooks",
+    "url": "https://cursor.com/docs/hooks.md",
+    "final_url": "https://cursor.com/docs/hooks.md",
+    "status": 200,
+    "bytes": 67148,
+    "sha256": "7294a2d63b19d79a5283c948afe174cba8b06a7585563d34a2c41b90f5df0d39"
+  }
+]

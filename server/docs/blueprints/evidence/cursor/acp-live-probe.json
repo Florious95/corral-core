@@ -1,0 +1,46 @@
+{
+  "argv": [
+    "cursor-agent",
+    "--disable-project-configs",
+    "acp"
+  ],
+  "version": "2026.10.18-ea085cb",
+  "isolated_config_data_cache": true,
+  "credential_environment_removed": true,
+  "model_prompt_sent": false,
+  "initialized": true,
+  "session_new_probe_sent": true,
+  "exit_code": 143,
+  "stdin": [
+    {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "method": "initialize",
+      "params": {
+        "protocolVersion": 1,
+        "clientCapabilities": {
+          "fs": {
+            "readTextFile": false,
+            "writeTextFile": false
+          },
+          "terminal": false
+        },
+        "clientInfo": {
+          "name": "corral-isolated-probe",
+          "version": "1.0.0"
+        }
+      }
+    },
+    {
+      "jsonrpc": "2.0",
+      "id": 2,
+      "method": "session/new",
+      "params": {
+        "cwd": "/Volumes/nvme/Projects/\u8fdc\u7a0bAgent\u5b89\u5353/.team/nodes/cursor-gui-blueprint/tmp/fixture",
+        "mcpServers": []
+      }
+    }
+  ],
+  "stdout": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"protocolVersion\":1,\"agentCapabilities\":{\"loadSession\":true,\"mcpCapabilities\":{\"http\":true,\"sse\":true},\"promptCapabilities\":{\"audio\":false,\"embeddedContext\":false,\"image\":true},\"sessionCapabilities\":{\"list\":{}}},\"authMethods\":[{\"id\":\"cursor_login\",\"name\":\"Cursor Login\",\"description\":\"Authenticate using existing Cursor login credentials. Run 'agent login' first if not logged in.\"}]}}\n{\"jsonrpc\":\"2.0\",\"id\":2,\"error\":{\"code\":-32000,\"message\":\"Authentication required\",\"data\":{\"message\":\"Authentication required. Please run 'agent login' first, then call authenticate() with methodId 'cursor_login'.\"}}}\n",
+  "stderr": ""
+}

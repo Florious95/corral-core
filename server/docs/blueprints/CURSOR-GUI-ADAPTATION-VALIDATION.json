@@ -1,0 +1,37 @@
+{
+  "status": "PASS",
+  "scope": "Design/inventory/recorded no-model ACP initialization only. Authenticated turns, UI, native permissions, cards and performance are NOT accepted.",
+  "statistics": {
+    "traversal_rows": 40,
+    "native_tool_branches": 34,
+    "native_update_kinds": 11,
+    "cursor_extension_methods": 6,
+    "acceptance_scenarios": 24,
+    "recorded_transport_probes": 2,
+    "model_prompts_executed": 0
+  },
+  "files": {
+    "CURSOR-GUI-ADAPTATION-SPEC.md": "245613d7870a712ea370991d6a1fb37d53e388e965dc099f41dad856ff085c74",
+    "evidence/cursor/acp-live-probe.json": "8e00808a415ec3e63870f4ab1c8ae44477bca32eeaf84e7e71bf3bec69e8d9b7",
+    "evidence/cursor/acp-source-manifest.json": "f572c4fdd69a30cb25085aa086e37cc5ba5142aa6bfa89214040481171fb6d93",
+    "evidence/cursor/acp-tmux-raw-probe.json": "4789a17f00a2df762fa1a18a27d2336faa00c9234d78473db02cea47f1267232",
+    "evidence/cursor/agent-help.txt": "c24026e17118188478fcb47ed8113fa842f93df2043da5116660a368d3dc64b0",
+    "evidence/cursor/agent-version.txt": "273f1ce702fc6e882c4aeb959568062e0e1df8e7a9ff50fa0df1ab7106658b8b",
+    "evidence/cursor/command-receipts.json": "4fc1573b5904a064c7ef4b0ef56152c322c80a3dcb7af24b6dc34d40304b50f2",
+    "evidence/cursor/cursor-acp-source-details.json": "16b8f9359836785eee0b1f85406c66ee0a5c91ba27ef8cb5d6023a2dc7108473",
+    "evidence/cursor/editor-help.txt": "155b879e76cbfdba982e9f657de6d1528cdc8528bf32fd6e3e9d4f4c206ee12a",
+    "evidence/cursor/installed-public-code-evidence.json": "4039ea98c7e5014864884ccbefbe8b87003020314180d3aab6c32428db1afa73",
+    "evidence/cursor/mcp-help.txt": "50c5fa14692569ce0a9d36729c005ce9798d84aca1804674f0691f28d9598d82",
+    "evidence/cursor/mechanism-probes.json": "24635e9137ea91c2e75ba83e894e790ef1dd099f2ec9a39a60a62af053cce07c",
+    "evidence/cursor/native-output-inventory.json": "9c19f76792a1f4084a607dcb6098d6ddcb1b7c398aadbc537bb5766c31a6e1b5",
+    "evidence/cursor/official-source-manifest.json": "492be54cf45ab4587a2758ad76131e222f9b1c8852128c27fe9932c746b82353",
+    "evidence/cursor/persist-help.txt": "19c0f2cc1676ea8b6e26439a9caa113a3b8045cd4ec7b87a31063c018d0dafe0",
+    "evidence/cursor/plugin-help.txt": "faa4f7825dfbe8911629f9ca1de57d86e10d77476d6706ea7c954b90023d001a",
+    "evidence/cursor/probe-acp.txt": "c24026e17118188478fcb47ed8113fa842f93df2043da5116660a368d3dc64b0",
+    "evidence/cursor/probe-input-format.txt": "c24026e17118188478fcb47ed8113fa842f93df2043da5116660a368d3dc64b0",
+    "evidence/cursor/probe-mode-agent.txt": "54a51544f2768042fd55df2fffcba24d86008c52627ce75fe477da4cf8849a00",
+    "evidence/cursor/probe-mode-rpc.txt": "cf1e88d09a6b663282b2726f0822e5f0d0a01139601d2b17aa4bd38e0288426b",
+    "evidence/cursor/resource-cleanup.json": "a5e169c45175eb79fa3d0998e6efd50492a8570f4abb199eb33fe01852bf5e72",
+    "verify_cursor_design.py": "73494c6505f697ed759c702f2d9d57f09560a676961a1e0c1fd29bd3597e2263"
+  }
+}

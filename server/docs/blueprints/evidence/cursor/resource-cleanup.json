@@ -1,0 +1,16 @@
+{
+  "scope": "Only the two private probes created by this worker",
+  "cleanup": [
+    {
+      "private_socket": "sol-cursor-acp.sock",
+      "listener": false,
+      "stale_file_removed": true
+    },
+    {
+      "private_socket": "sol-contract-scope.sock",
+      "listener": false,
+      "stale_file_removed": true
+    }
+  ],
+  "production_touched": false
+}

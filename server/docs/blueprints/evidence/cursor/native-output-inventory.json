@@ -1,0 +1,105 @@
+{
+  "version": "2026.10.18-ea085cb",
+  "file": "4791.index.js",
+  "sha256": "a7600e9c78608e2b1aef755bf1c0c87aff7ba4711b39c6413356b7a95e94d6b8",
+  "modules": [
+    {
+      "module": "./src/acp/tool-call-presentation.ts",
+      "offset": 89009,
+      "bytes": 12070,
+      "session_updates": [],
+      "native_tool_cases": [
+        "applyAgentDiffToolCall",
+        "askQuestionToolCall",
+        "computerUseToolCall",
+        "createPlanToolCall",
+        "deleteToolCall",
+        "editToolCall",
+        "fetchToolCall",
+        "generateImageToolCall",
+        "generateVideoToolCall",
+        "globToolCall",
+        "grepToolCall",
+        "listMcpResourcesToolCall",
+        "lsToolCall",
+        "mcpToolCall",
+        "readLintsToolCall",
+        "readMcpResourceToolCall",
+        "readTodosToolCall",
+        "readToolCall",
+        "recordScreenToolCall",
+        "reflectToolCall",
+        "replaceEnvToolCall",
+        "reportBugfixResultsToolCall",
+        "semSearchToolCall",
+        "setupVmEnvironmentToolCall",
+        "shellToolCall",
+        "startGrindExecutionToolCall",
+        "startGrindPlanningToolCall",
+        "switchModeToolCall",
+        "taskToolCall",
+        "truncatedToolCall",
+        "updateTodosToolCall",
+        "webFetchToolCall",
+        "webSearchToolCall",
+        "writeShellStdinToolCall"
+      ],
+      "cursor_extension_literals": []
+    },
+    {
+      "module": "./src/acp/session-update-presenter.ts",
+      "offset": 74602,
+      "bytes": 7213,
+      "session_updates": [
+        "agent_message_chunk",
+        "agent_thought_chunk",
+        "tool_call",
+        "tool_call_update"
+      ],
+      "native_tool_cases": [
+        "generateImageToolCall",
+        "partialToolCall",
+        "taskToolCall",
+        "updateTodosToolCall"
+      ],
+      "cursor_extension_literals": []
+    },
+    {
+      "module": "./src/acp/types.ts",
+      "offset": 101080,
+      "bytes": 1360,
+      "session_updates": [],
+      "native_tool_cases": [],
+      "cursor_extension_literals": [
+        "cursor/ask_question",
+        "cursor/create_plan",
+        "cursor/generate_image",
+        "cursor/list_available_models",
+        "cursor/task",
+        "cursor/update_todos"
+      ]
+    },
+    {
+      "module": "./src/acp/interaction-handlers/create-plan-handler.ts",
+      "offset": 48861,
+      "bytes": 4234,
+      "session_updates": [],
+      "native_tool_cases": [],
+      "cursor_extension_literals": [],
+      "failure_handling_excerpt": "versationId:g,emitProgress:m,sendPlanUpdate:f,debugLog:v}=e,C=Date.now(),w=async e=>{try{await m(e)}catch(t){v(\"CreatePlan progress emission failed\",{sessionId:s,queryId:r,toolCallId:p.toolCallId,text:e,error:String(t)})}};try{await f(function(e){const t=e.args,s=(t?.todos??[]).map((e=>({content:e.content?.trim()||e.id?.trim()||\"Plan task\",priority:\"medium\",status:u(e.status)}))).filter((e=>e.content.length>0));return s.length>0?s:[{content:t?.name?.trim()||t?.overview?.trim()||\"Execution plan\",priority:\"high\",status:\"pending\"}]}(p))}catch(e){v(\"CreatePlan ACP plan update failed\",{sessionId:s,queryId:r,toolCallId:p.toolCallId,elapsedMs:Date.now()-C,error:e instanceof Error?e.message:String(e)})}const b=async()=>{try{const e=p.args;if(!e)return\"\";await w(\"Creating plan file...\");const t=function(e){if(!e.startsWith(\"file://\"))return e;try{const t=(0,a.fileURLToPath)(e);return(0,a.pathToFileURL)(t).toString()}catch{try{const t=e.replace(/^file:\\/\\//,\"\");return(0,a.pathToFileURL)(t).toString()}catch{return e}}}((await(0,c.IB)({args:e,conversationId:g})).planUri);return await w(`Plan saved to ${t}`),t}catch(e){return v(\"CreatePlan fallback plan artifact creation failed:\",{sessionId:s,queryId:r,toolCallId:p.toolCallId,elapsedMs:Date.now()-C,error:e instanceof Error?e.message:String(e)}),\"\"}};try{const e=p.args,s={toolCallId:p.toolCallId,name:e?.name,overview:e?.overview,plan:e?.plan??\"\",todos:(e?.todos??[]).map((e=>({id:e.id,content:e.content,status:h(e.status)}))),isProject:e?.isProject,phases:e?.phases?.map((e=>({name:e.name,todos:e.todos.map((e=>({id:e.id,content:e.content,status:h(e.status)})))})))},a=await t.extMethod(d.Yg,s),i=\"accepted\"!==a.outcome.outcome||a.outcome.planUri?\"\":await b(),l=\"accepted\"===a.outcome.outcome&&!a.outcome.planUri&&i?{outcome:{...a.outcome,planUri:i}}:a;return n.x1.createPlan(r,function(e){if(\"accepted\"===e.outcome.outcome)return new o.bK({result:{case:\"success\",value:new o.Jo},planUri:e.outcome.planUri??\"\"});const t=\"rejected\"===e.outcome.outcome?e.outcome.reason??\"User rejected plan\":\"User cancelled\";return new o.bK({result:{case:\"error\",value:new o.iY({error:t})}})}(l))}catch(e){const t=function(e){if(e instanceof i.T&&e.code===l.C.Unimplemented)return!0;const t=String(e).toLowerCase();return t.includes(\"method not supported\")||t.includes(\"methodname(name=cursor/create_plan)\")||t.includes(\"-32601\")}(e),a=await b();return t||a.length>0?n.x1.createPlan(r,new o.bK({result:{case:\"success\",value:new o.Jo},planUri:a})):(v(\"CreatePl"
+    }
+  ],
+  "file_session_updates": [
+    "agent_message_chunk",
+    "agent_thought_chunk",
+    "available_commands_update",
+    "current_mode_update",
+    "plan",
+    "session_info_update",
+    "subagent_spawned",
+    "subagent_state_update",
+    "tool_call",
+    "tool_call_update",
+    "user_message_chunk"
+  ]
+}
