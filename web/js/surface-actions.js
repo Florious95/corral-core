@@ -31,6 +31,7 @@ export class ActionDispatcher {
     requireSurface(card.card_id === target.card_id && ['ApprovalDialog', 'QuestionnaireCard'].includes(card.type) && card.body.state === 'pending', 'INTERACTION_NOT_PENDING');
     requireSurface(Number.isFinite(a.serverNow) && a.serverNow < Date.parse(card.body.expires_at), 'INTERACTION_EXPIRED_OR_CLOCK_UNAVAILABLE');
     requireSurface(a.scopes.includes(card.type === 'QuestionnaireCard' ? 'input' : 'approve'), 'SCOPE_REQUIRED');
+    requireSurface(a.capabilities.includes(card.type === 'QuestionnaireCard' ? 'questionnaire' : 'approve'), 'PROVIDER_CAPABILITY_REQUIRED');
     requireSurface(a.capabilities.includes('rich_surface_v1') && (card.type !== 'QuestionnaireCard' || (a.capabilities.includes('questionnaire_v1') && card.body.instance_id === target.instance_id)), 'CAPABILITY_OR_INSTANCE_CHANGED');
     return { authority: a, card };
   }
@@ -100,6 +101,8 @@ export class ActionDispatcher {
     try {
       const expectedEpoch = queried ? this.host.authority()?.epoch : record.epoch;
       requireSurface(reply && reply.host_id === record.target.host_id && reply.epoch === expectedEpoch, 'REPLY_PROVENANCE');
+      requireSurface([reply.card, reply.operation, reply.error].filter(v => v != null).length === 1, 'REPLY_PAYLOAD_AMBIGUITY');
+      requireSurface((!reply.card || reply.status === 200) && (!reply.operation || [200, 202].includes(reply.status)) && (!reply.error || (reply.status >= 400 && reply.status <= 599)), 'REPLY_STATUS_PAYLOAD');
       if (reply.status === 200 && reply.card) {
         const c = reply.card; validateCard(c, { session_id: record.target.session_id });
         requireSurface(c.card_id === record.target.card_id && c.revision >= record.target.revision && c.type === record.cardType, 'REPLY_CARD_IDENTITY');

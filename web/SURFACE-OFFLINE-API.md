@@ -1,4 +1,4 @@
-# M2/M3 offline public implementation seams · initial handoff
+# M2/M3 offline public implementation seams
 
 This documents **implemented production-source APIs**, not new wire, independent acceptance, or live network availability. Leader restricted this stage to offline components/reducers/actions. Real server HostFacade routes and authenticated Android/Tauri owner integration remain M4/M5. Nothing here changes the existing Core pins, legacy `Client`, Pi/Grok reducers or ServiceWire.
 
@@ -27,7 +27,25 @@ Package: `dev.agentmirror.app.conversation.surface`.
   - Readonly defaults; editing also requires calibrated time before expiry. Components own no HTTP, clock tick, operation ID or native decision. They emit sealed `CardIntent` values from `SurfaceModels.kt`.
   - Tags are the exact spec names; questionnaire options use real Radio/Checkbox semantics. One selected diff hunk, max 200 rows, is materialized at once.
 
-Android action/session coordinators will be handed off as actual compilable implementations separately; do not infer their signatures or call a made-up transport shim. This handoff already compiles and executes the decoder/store/viewport JVM tests plus production Compose compilation.
+### Android action/session assembly
+
+- `SurfaceCodec.decodeOperation(json): SurfaceOperation`, `.assertProfile(profile)`, `.provider(provider)` provide exact 1.1 operation/profile/provider admission.
+- `ActionDispatcher(host: SurfaceActionHost, ledger: SurfaceActionLedger, newId: () -> SurfaceId = UUIDv4, worker: CoroutineDispatcher = Dispatchers.Default)` exposes `records: StateFlow<Map<CardKey,ActionRecord>>`.
+  - Suspend methods: `decide(target: DecisionTarget, decision: SurfaceDecision, answers: List<QuestionAnswer>? = null)`, `reconcile(target)`, `observeCard(card,target)`, `confirmFreshBasis(target)`.
+  - Target is `DecisionTarget(CardKey, confirmedRevision, instanceId)`. Decisions: answer/skip/cancel/allow_once/deny. Payload construction is exact, and skip/cancel omit answers.
+  - `SurfaceActionHost` supplies trusted `authority()`, `currentCard(target)`, `acceptCard(card)`, suspend `decide(DecisionRequest): ActionReply`, suspend `operation(operationId): ActionReply`, `refreshCard(target)`.
+  - `ActionAuthority` carries `stream`, `instanceId`, `epoch`, `profile`, `writer`, `scopes`, **union of actual connection and this Provider's advertised `capabilities`**, calibrated `serverNow: Instant?`. Both connection `questionnaire_v1` and Provider `questionnaire` are required for questions; approval needs Provider `approve`.
+  - `SurfaceActionLedger.load()/commit(recordList)` is mandatory private atomic persistence. No mutex is held across host I/O; persisted intent precedes send; timeout/caller cancellation preserves uncertainty and does not resend. Action payload/request `toString` is content-free.
+  - `ActionReply(hostId,epoch,status,card?,operation?,error?)` is owner-stamped and has exactly one payload with matching HTTP status; the protocol card/operation/error shapes remain unchanged.
+- `HostSessionFacade(hostId, host: SurfaceReadHost, persistence: SurfaceCheckpointStore, worker=Dispatchers.Default)` exposes `.session(sessionId): CommonConversationSession`, `.closeSession(sessionId)`, `.bulk`, suspend `.readBlob(blob,sink,current?): VerifiedSurfaceResource`.
+  - `SurfaceReadHost` supplies `authority(): SurfaceReadAuthority`, suspend `window(JsonObject,epoch): rawJSON`, suspend `subscribe(JsonObject,epoch,receive): AutoCloseable`, `acknowledge(SurfaceCreditReceipt)`, suspend `blob(path,epoch): SurfaceBlobResponse`.
+  - `SurfaceReadAuthority` is trusted owner output `(hostId,profile,readable,epoch,serverNow)`. `SurfaceCheckpointStore.read(SessionKey)/commit(SurfaceSnapshot)` supplies private atomic checkpoints.
+  - `CommonConversationSession.state: StateFlow<SurfaceSessionState>` retains real cached content/staleness/loading/diagnostic/resync facts. Suspend `.open(ReadingAnchor?=null)`, `.page(WindowDirection,locator)`, `.receive(SurfaceIncoming)`; `.close()` cancels owned reads and detaches subscriptions, never native work.
+  - `SurfaceIncoming.Event(raw,wireBytes)` / `.Reference(sessionId,streamId,seq,eventBlob,wireBytes)` are owner callback models, not new WS types. Reference UTF-8/hash/identity is verified before admission. Credit releases only after continuous atomic commit.
+  - `SurfaceBlobResponse(status,mediaType,redirected,body:Flow<ByteArray>)` streams to mandatory trusted `SurfaceBlobSink.append/finish/abort`; full size/hash/MIME/epoch validation precedes `finish()` and its private handle. No 64MiB full body is retained in the Android UI model. Range is not falsely marked fully verified.
+  - `SurfaceBulkQueue.read { ... }` shares two actual requests and a bounded waiting queue across host windows/resources/references. Session callbacks have a bounded channel and fail visibly on overflow.
+
+These are real compilable implementations with Developer-owned deterministic JVM/Compose/port tests. No real network owner, server route, Tauri authenticated bridge, filesystem cache durability or real Agent business acceptance is implied by injecting offline ports.
 
 ## Desktop shared JavaScript (ES modules)
 
@@ -87,7 +105,7 @@ Pure diff helpers: `numberedDiffLines(hunk)`, `pairedDiffLines(numberedLines)`.
 - Target: `{host_id,session_id,stream_id,card_id,instance_id,revision}`; it is the user's **confirmed basis**, not silently refreshed after conflict.
 - Questionnaire decisions `answer/skip/cancel`; skip/cancel **omit** answers. Approval decisions `allow_once/deny`; no extra session/instance fields added to the approval payload.
 - Host port: `authority()`, `currentCard(target)`, `acceptCard(card)` (same revision reducer), `decide({path,payload,epoch,profile})`, `operation(operationId)`, optional `refreshCard(target)`.
-- `authority()` is trusted owner output: target host/session/stream/instance, `profile`, `epoch`, `writer`, `scopes[]`, `capabilities[]`, calibrated `serverNow` milliseconds. It is **not** permission data accepted from a wire card.
+- `authority()` is trusted owner output: target host/session/stream/instance, `profile`, `epoch`, `writer`, `scopes[]`, `capabilities[]`, calibrated `serverNow` milliseconds. `capabilities` is the union of the actual connection flags and the current session Provider manifest: questionnaire writes require `rich_surface_v1` + `questionnaire_v1` + Provider `questionnaire`; approvals require `rich_surface_v1` + Provider `approve`. It is **not** permission data accepted from a wire card. This explicit Provider guard was tightened after the initial 80019edac handoff.
 - Responses are owner-stamped `{host_id,epoch,status,card? | operation? | error?}`; actual card/operation/error shapes remain frozen public wire. Reconnect queries use current transport epoch while retaining original operation ID/write basis.
 - Ledger: `load()->record[]`, synchronous atomic `commit(record[])`. It must be private scoped persistence in the real owner. No default fake durability. Records retain a SHA-256 payload digest and original frozen payload; never log them.
 - `wait(promise,3000)` / `digest(canonicalPayload)` are injectable for deterministic offline scheduling; defaults are a bounded deadline and WebCrypto SHA-256. No permanent polling. Timeout/unknown never sends the mutation again.

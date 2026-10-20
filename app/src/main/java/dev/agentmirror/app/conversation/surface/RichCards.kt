@@ -100,8 +100,8 @@ fun ThinkingCard(card: ThinkingCard, p: ConversationPalette, view: CardPresentat
 fun ToolExecutionCard(card: ToolExecutionCard, p: ConversationPalette, view: CardPresentation, onIntent: (CardIntent) -> Unit, modifier: Modifier = Modifier) {
     CardFrame(card, card.body.toolName, toolStatus(card.body.status), p, view, onIntent, modifier) {
         if (view.activeVisible && ValueAnimator.areAnimatorsEnabled() && card.body.status in setOf(ToolStatus.running, ToolStatus.queued)) LinearProgressIndicator(Modifier.fillMaxWidth())
-        if (card.body.inputPreview.isNotEmpty()) CodeBlock("输入预览", card.body.inputPreview, p, maxLines = 40)
-        if (card.body.outputPreview.isNotEmpty()) CodeBlock("返回值预览", card.body.outputPreview, p, maxLines = 40)
+        if (card.body.inputPreview.isNotEmpty()) CodeBlock("输入预览", card.body.inputPreview, p)
+        if (card.body.outputPreview.isNotEmpty()) CodeBlock("返回值预览", card.body.outputPreview, p)
         card.body.exitCode?.let { Text("退出码：$it", color = p.inkSoft, style = CaptionStyle) }
         card.body.resources.forEachIndexed { i, blob -> ResourceButton("读取原始资源 ${i + 1}", blob, onIntent) }
     }

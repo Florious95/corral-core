@@ -26,6 +26,21 @@ object SurfaceCodec {
 
     fun decodeWindow(source: String): SurfaceWindow = SurfacePaging.window(source)
     fun decodeEvent(source: String): SurfaceEvent = SurfacePaging.event(source)
+    fun decodeOperation(source: String): SurfaceOperation = guarded {
+        val operation = json.decodeFromJsonElement<SurfaceOperation>(StrictSurfaceJson.parse(source, 16384))
+        validateOperation(operation); operation
+    }
+    fun assertProfile(profile: String) { requireWire(profile == PROFILE, "unsupported surface profile") }
+    fun provider(provider: String): String {
+        requireWire(provider in setOf("pi", "grok", "codex", "claude_code", "unknown", "cursor"), "unsupported provider discriminator")
+        return provider
+    }
+    internal fun validateOperation(operation: SurfaceOperation) {
+        timestamp(operation.expiresAt); operation.resultResource?.let(::blob); operation.error?.let(::validateError)
+    }
+    internal fun validateError(error: SurfaceError) {
+        limit(error.message, 512); requireWire(error.retryAfterMs in 0..60000, "error retry budget")
+    }
 
     internal fun card(value: JsonObject, session: SurfaceId?, locator: Hex64?, revision: Hex64?): SurfaceCard {
         exact(value, setOf("schema_version", "type", "card_id", "session_id", "locator", "revision", "summary", "raw_resource", "body"))

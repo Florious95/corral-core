@@ -38,6 +38,12 @@ class SurfaceStore(
     fun restore(checkpoint: SurfaceSnapshot) {
         requireIdentity(checkpoint.key.session.sessionId, checkpoint.key.streamId)
         SurfaceCodec.requireWire(checkpoint.key == key, "cache host identity")
+        if (checkpoint.snapshotToken == null) {
+            SurfaceCodec.requireWire(checkpoint.cursor == null && checkpoint.snapshotSeq == null && checkpoint.items.isEmpty() && checkpoint.tombstones.isEmpty(), "uninitialized cache contains progress")
+        } else {
+            SurfaceCodec.opaque(checkpoint.snapshotToken)
+            SurfaceCodec.requireWire(checkpoint.cursor != null && checkpoint.snapshotSeq != null && checkpoint.cursor >= checkpoint.snapshotSeq, "cache snapshot/cursor mismatch")
+        }
         SurfaceCodec.requireWire(checkpoint.items.map { it.locator } == checkpoint.items.map { it.locator }.distinct().sorted(), "cache ordering")
         SurfaceCodec.requireWire(checkpoint.items.none { checkpoint.tombstones.containsKey(it.locator) }, "cache resurrected tombstone")
         SurfaceCodec.requireWire(checkpoint.tombstones.size <= 1000, "cache tombstone budget")

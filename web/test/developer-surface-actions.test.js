@@ -10,7 +10,7 @@ const gate = () => { let resolve; const promise = new Promise(r => { resolve = r
 function fixture({ wait } = {}) {
   let card = SurfaceCodec.decodeCard(JSON.stringify(template)), records = [], calls = 0, queries = 0;
   const target = { host_id, session_id: card.session_id, stream_id: '22222222-2222-4222-8222-222222222222', card_id: card.card_id, revision: card.revision, instance_id: card.body.instance_id };
-  const authority = { ...target, profile: 'corral_common_v1_1', writer: true, epoch, serverNow: Date.parse(card.body.expires_at) - 1000, scopes: ['read', 'input'], capabilities: ['rich_surface_v1', 'questionnaire_v1'] };
+  const authority = { ...target, profile: 'corral_common_v1_1', writer: true, epoch, serverNow: Date.parse(card.body.expires_at) - 1000, scopes: ['read', 'input'], capabilities: ['rich_surface_v1', 'questionnaire_v1', 'questionnaire'] };
   const called = gate(), reply = gate();
   const operation = state => ({ operation_id: opId, state, result_resource: null, error: null, expires_at: card.body.expires_at });
   const response = operation => ({ host_id, epoch: authority.epoch, status: 202, operation });
