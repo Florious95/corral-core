@@ -92,6 +92,20 @@ Go版本须满足当前`server/go.mod`（已读为go1.26.5），记录实际`go 
 | T11-14 | 未协商新能力不发新卡/动作/错误码；原五卡与Pi/Grok/Codex/Claude路径不回退 | C11-08；REQ-04 |
 | T11-15 | native计划拒绝用有效rejected/cancelled，不用-32601触发fallback；带id扩展必结束 | Cursor蓝图§5/6；CUR-14/15 |
 | T11-16 | 高流量/缺口/原生stdout与stderr分离/手机断连，进程和socket卫生、无固定fork轮询 | Cursor蓝图§2/11；CUR-23/24 |
+| T11-17 | 门控旧notification回调，再发Prompt response：Call仍可返回；Flush必须包含已在运行的回调，成功后才能封闭Turn | Go API§5/NF-01 |
+| T11-18 | Flush捕获后到的新notification不延长旧target；不同Flush各有前缀；零队列/已完成前缀立即可成功 | Go API§5.2 |
+| T11-19 | Flush等待时reader与反向RPC继续；ctx取消不关Client；Close/gap未完成前缀不能伪nil；无waiter/goroutine残留 | Go API§5.2 |
+| T11-20 | Adapter不跨Flush持有回调所需锁，不提前开放下一轮；回调同步落账/错误检查；Call超时不冒充原生终态 | Go API§5.3/5.4 |
+
+### NF-01无sleep的确定性交接
+
+Sol已用实际Client源码快照和channel门控复现Call先返回、旧回调未完成，公开收据在 [notification-fence-repro.json](../blueprints/evidence/cursor/notification-fence-repro.json)。它是公开根因证据，不是Tester私有红测，也不证明新Flush方法已实现。
+
+Tester可使用Go标准库`testing/synctest`（当前go.mod要求的工具链已覆盖其稳定版本）加net.Pipe/channel实现确定性调度。`synctest.Wait()`只在bubble中由单一测试控制goroutine调用，用于等其它goroutine进入durably blocked状态；不能用time.Sleep、固定轮询或“启动了goroutine”推断Flush已经捕获水位。
+
+推荐受控历史：先让第一回调阻塞、发response并确认Call可返回；启动Flush并等bubble静止，断言它尚未成功。再入队第二条、保持第二回调的独立门；释放第一条后，旧Flush应完成而后启动的Flush仍等第二条。等待期间发反向request确认reader仍服务。另用手动context取消/Client.Close结束相应waiter，再释放所有测试门收尾。方法是验证合法线性化区间，不是窥探实现私有counter/锁；若采用其它调度器也须提供等价事件证据。
+
+在bubble里优先用WithCancel与显式门控，测试总超时只作挂死看门狗。OnNotification/OnRequest内调用Flush是禁止的调用方重入，测试不得要求库用goroutine ID魔法自动识别或给它某个约定外error。不得为过测将Call改成隐式等待回调，那会使上述原有异步性质红测失败。
 
 公开例不能覆盖所有排列；Tester应使用变异/属性方法验证非法边界与任意分片，并自己保留复现seed。不能让开发知道隐藏seed后“硬编码过测”。
 

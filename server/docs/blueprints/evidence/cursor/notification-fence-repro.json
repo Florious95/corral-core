@@ -1,0 +1,37 @@
+{
+  "scope": "Actual copied Client with deterministic fake native RPC peer; reference channel fence is not an implementation acceptance test of FlushNotifications.",
+  "timer_role": "10s watchdog only; all ordering is by channels, no sleeps",
+  "observations": [
+    {
+      "mode": "unsafe_close_at_Call_return",
+      "call_returned_before_prior_callbacks_finished": true,
+      "callbacks_completed_at_call_return": 0,
+      "callbacks_completed_final": 2,
+      "fragments_observing_already_sealed_turn": 2,
+      "fence_used": "none"
+    },
+    {
+      "mode": "reference_completion_fence_before_close",
+      "call_returned_before_prior_callbacks_finished": true,
+      "callbacks_completed_at_call_return": 0,
+      "callbacks_completed_final": 2,
+      "fragments_observing_already_sealed_turn": 0,
+      "fence_used": "channel_join_reference_only"
+    }
+  ],
+  "source_identity": {
+    "source_worktree": ".team/nodes/cursor-gui-acp-m1/worktree",
+    "head": "1bb6807fc26b8671776e4854905e1215931b3956",
+    "note": "Snapshot of public production source only; no private Tester suite read or copied. Working-tree file hashes identify the actual code.",
+    "files": {
+      "client.go": "5ec62cd7df92d496e65fadbf48a7ce937b55b33453303c7eb5dd6934e5f96e40",
+      "codec.go": "f57537f632f3d55ffafcee930c6c9a3f41c1461d9d44fa0e9298ec616201d3e1",
+      "message.go": "dcf9ab86ae51ae43b6d9533c0f954127d70c04215710a87f05a24bf864f11250",
+      "rpc.go": "ddd1c15c659798de72c593ccfd65150357df23d296011deb46c5b9d9eb5c668b",
+      "stream.go": "e74bff5fd91e26c4197b7a94cb6d335a2749c6ad4a0614034540c0afdc4582da"
+    }
+  },
+  "probe_source_sha256": "1122cf2242b4c4a9df60e6c085e220863d6511990493c45ea04d910eb31b73fc",
+  "product_source_modified": false,
+  "private_tester_source_read": false
+}

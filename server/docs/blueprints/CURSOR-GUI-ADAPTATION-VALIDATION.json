@@ -24,6 +24,7 @@
     "evidence/cursor/mcp-help.txt": "50c5fa14692569ce0a9d36729c005ce9798d84aca1804674f0691f28d9598d82",
     "evidence/cursor/mechanism-probes.json": "24635e9137ea91c2e75ba83e894e790ef1dd099f2ec9a39a60a62af053cce07c",
     "evidence/cursor/native-output-inventory.json": "9c19f76792a1f4084a607dcb6098d6ddcb1b7c398aadbc537bb5766c31a6e1b5",
+    "evidence/cursor/notification-fence-repro.json": "dd02665916e41b7190e2d5ff395ac09721a6be164a0f90bdb16f057366d81419",
     "evidence/cursor/official-source-manifest.json": "492be54cf45ab4587a2758ad76131e222f9b1c8852128c27fe9932c746b82353",
     "evidence/cursor/persist-help.txt": "19c0f2cc1676ea8b6e26439a9caa113a3b8045cd4ec7b87a31063c018d0dafe0",
     "evidence/cursor/plugin-help.txt": "faa4f7825dfbe8911629f9ca1de57d86e10d77476d6706ea7c954b90023d001a",
