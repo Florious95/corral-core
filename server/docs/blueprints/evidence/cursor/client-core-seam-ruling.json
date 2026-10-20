@@ -1,0 +1,62 @@
+{
+  "scope": "Offline published-jar architecture probe only. No network, credentials, model, Gradle, device or performance acceptance. Synthetic input is valid corral_common_v1_1 wire; timestamp and identity are fixtures, not measured host facts.",
+  "status": "PASS",
+  "artifacts": [
+    {
+      "coordinate": "dev.agentmirror.core:core-conn:20261002.background-liveness1",
+      "sha256": "148f8d96a3bb99beb9f84b212f64e70e2e139e170405348ccff20a3d055cea6c"
+    },
+    {
+      "coordinate": "dev.agentmirror.core:core-protocol:20260915.close",
+      "sha256": "0543c87d6806970496ee58e2ce57e8279e5333c7118b64fa4b468f1026b7b855"
+    },
+    {
+      "coordinate": "org.jetbrains.kotlin:kotlin-stdlib:2.2.0",
+      "sha256": "65d12d85a3b865c160db9147851712a64b10dadd68b22eea22a95bf8a8670dca"
+    },
+    {
+      "coordinate": "org.jetbrains.kotlinx:kotlinx-serialization-json-jvm:1.11.0",
+      "sha256": "563a25b4eb5c9128ae9c2479f3d1a5c44dcd176112b91cf03682e906eba5c935"
+    },
+    {
+      "coordinate": "org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.11.0",
+      "sha256": "f4a801c647d4351327cd9e1ac4113e2be9ea37a64ab0abae269c25a52e28f35d"
+    }
+  ],
+  "source_path": ".team/nodes/cursor-core-seam-ruling/tmp/CoreProtocolProbe.java",
+  "source_sha256": "9702607398efe716d16c55f6c0fab418d88e17267f13862a368a85e596087c96",
+  "reproduce": "python3 .team/nodes/cursor-core-seam-ruling/tmp/run_probe.py",
+  "input": {
+    "v": 1,
+    "type": "profile_ready",
+    "id": "22222222-2222-4222-8222-222222222222",
+    "reply_to": "11111111-1111-4111-8111-111111111111",
+    "connection_epoch": "11111111-1111-4111-8111-111111111111",
+    "payload": {
+      "profile": "corral_common_v1_1",
+      "host_id": "AAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "active_epoch": null,
+      "capabilities": [
+        "control_plane_v1",
+        "host_identity_v2"
+      ],
+      "max_message_bytes": 16384,
+      "server_time": "2026-10-20T00:00:00.000Z"
+    }
+  },
+  "input_validated_against": "https://corral.dev/contracts/v1.1/wire.schema.json",
+  "compile_exit_code": 0,
+  "run_exit_code": 0,
+  "observed": {
+    "automatic_first_frame_type": "auth",
+    "sent_frames": 1,
+    "is_ready_after_valid_v11_profile_ready": false,
+    "ready_callbacks": 0,
+    "decode_errors": [
+      "UNSUPPORTED_TYPE"
+    ],
+    "network_opened": false,
+    "model_calls": 0
+  },
+  "conclusion": "Published Connection auto-sends legacy auth and rejects profile_ready. Its running legacy socket cannot truthfully be relabeled a 1.1 session. Public protocol-neutral transport interfaces can be reused by an app-owned exclusive common driver without modifying these jars; this receipt does not implement or accept that future driver."
+}

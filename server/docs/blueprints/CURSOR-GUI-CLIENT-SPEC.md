@@ -1,6 +1,6 @@
 # Cursor GUI 客户端落地正本：Android Compose / Web–Tauri（M2/M3）
 
-> **状态：Sol 架构定稿、可派单；不是客户端已实现或验收通过声明。** 版本 1.0.0。遵从 Leader 本轮裁决：先真实 HostFacade/1.1/窗口流，再卡片，再动作派发，最后测试与编译收口；Tester 的独立红测从第一步即并行开始。
+> **状态：Sol 架构定稿、可派单；不是客户端已实现或验收通过声明。** 版本 1.0.1；本次增补 **CR-01（Core依赖/单owner裁定）**，不改变v1/1.1 wire。遵从 Leader 本轮裁决：先真实 HostFacade/1.1/窗口流，再卡片，再动作派发，最后测试与编译收口；Tester 的独立红测从第一步即并行开始。
 >
 > 事实锚点：app/web 工作树 `cfed2121501715c6c6460f71d2ce87fd4c24ab85`；已验收 M0/M1 施工树 `e3a9b120d9f5b034829f62e63be53d521b99ded4`。PR #45 的服务端适配器验收结论不被本文件重开；其验收范围也不被扩大为尚未实现的网络或客户端能力。
 
@@ -29,7 +29,7 @@
 |---|---|---|
 | `server/internal/cursorprovider/README.md`（上述 M1 树） | host-only；`Start/BeginPrompt/Cancel/Decide/State/Manifest/Interaction/Events` 已有。没有 HTTP/WS profile router；原始 structs 不是 wire | 新 HostFacade 包装已有 seam，不重写已验收 ACP codec、NF-01 或 CL-01 |
 | 同上 | store 为 256MiB/8192-entry 有界归档；record/card ≤1MiB、Blob ≤64MiB。不是百万条窗口 DB；Blob path 尚为逻辑引用 | 实现授权 Blob 路由、可索引窗口/保留边界；不能把内部 ring 当无限历史 |
-| `settings.gradle.kts`、`app/build.gradle.kts` | 仅 `include(":app")`，Core 由不可变 Maven artifact 引入 | 不能修改未参与构建的本地 `core-*` 副本冒充生效。若 Core 需扩展，另落真实 Core 提交/制品 hash，再 pin app |
+| `settings.gradle.kts`、`app/build.gradle.kts` | 仅 `include(":app")`，Core 由不可变 Maven artifact 引入 | 本轮保持既有Core版本；app内独占driver分支复用其公开transport接口，见CR-01。不能改未参与构建的副本、同名遮蔽类或反射改库 |
 | `conversation/ConversationCenter.kt` | 现有 Pi reducer、单串行 hub、legacy transport decorator；按 ref 多会话 | 保持兼容 backend。新 common 数据独立 decoder/reducer，经同一 host owner 多路复用 |
 | `conversation/ConversationState.kt` | `ConversationItem` 为 Pi 消息；seq 是 `Long`；扩展 UI 目前安全取消/Notice | 不把 Cursor ACP raw 交 Pi reducer；新 hex64 包装类型独立处理；旧输入行为仅留在旧 backend |
 | `conversation/ConversationScreen.kt` | reverseLayout 的 LazyColumn、稳定 key、仅 Follow 尾部对齐；已有 PerfTrace | 复用主题、布局与首帧仪表；渲染新 typed rows，保持 Reading 语义 |
@@ -67,13 +67,36 @@
 
 `control_plane_v1`、`host_identity_v2` 为 common 的硬依赖，真实信任/认证不具备时不得发假 ready。M2 不需为了宣称 Cursor 可用而广告尚未实现的 APNs、全路径迁移或配置能力。首次 writer 激活仍按既有 prepare/commit，不能用 profile_ready 替代。
 
-Android 需要 Core 连接层支持真实 profile driver seam 时，在真实 Core 工程完成最小扩展并独立发布不可变制品，再更新 app 的版本和来源 hash；复用路由/认证/连接 owner，不在 app 旁边再造常驻 ConnectionManager。终端 renderer 不重写，若 common driver 承载终端，必须实现已广告 `terminal_stream_v2` 的传输适配，不能把旧二进制 v1 偷塞进新 lane。新 driver 承载旧功能的混合会话回归是放量门；legacy driver 不是被删除的过渡代码。
+**CR-01正式裁定：本轮不要求修改或发布新的corral-core制品。** 选择在app既有ServiceWire所有权边界内实现独占的legacy/common driver分支，复用已发布Core的协议中立transport接口和app既有拨号/tsnet路径，而非复用一个正在运行legacy协议的ConnectionManager来承载1.1。具体边界见下节。终端 renderer 不重写，若 common driver 承载终端，必须实现已广告 `terminal_stream_v2` 的传输适配，不能把旧二进制 v1 偷塞进新 lane。新 driver 承载旧功能的混合会话回归是放量门；legacy driver 不是被删除的过渡代码。
 
 Desktop 在 `web/js/client.js` 的 owner 下选择 legacy/common driver，同一 client/host 一个活动 WS，`protocol.js` 的旧白名单保持原义。**本轮 Desktop 的 common 生产传输采用 Tauri 平台窄桥**，给共享 JS 注入 WS factory 和 HTTP transport；底层负责已配对主机校验、TLS pin、Bearer 握手与有界帧/响应转发。现有 `web/src-tauri/Cargo.toml` 只有 tauri 依赖，不能声称这条桥已存在；若需新增 TLS/WS 依赖，在该独立工作包注明必要性/锁文件/许可证并走CI或授权远端构建。不要将 reducer、卡片、CAS 或 Provider 业务搬进Rust。
 
 普通浏览器 JS 既不能读取/钉扎自签 TLS SPKI，也不能给标准 WebSocket 构造器添加 Authorization header；“可信HTTPS”只解决前一个问题的一部分。不得将Bearer塞URL、伪auth帧（common首包只能profile_hello）、关闭证书校验或凭空假设浏览器拥有native能力。浏览器可用注入fixture transport验证相同JS模型/DOM与HTTP错误，legacy浏览器链路保持原状；没有另行正式规定并实施的浏览器会话认证机制前，不把纯浏览器common生产认证列为已支持。此边界不阻塞本轮Android/Tauri Desktop交付，后续浏览器认证增量不得暗改1.1 wire。
 
 平台窄桥只允许已配对host句柄、该host的WS/受控HTTP路径、send/receive/close/cancel；不开放任意URL/文件/进程调用。句柄绑定当前窗口/client/host/epoch，关闭时释放owned任务和有界队列，跨句柄旧回调丢弃。JS收到的原始wire仍由同一SurfaceCodec校验；平台桥不伪造业务ready/operation结果。桥自身的消息/字节队列必须有上限和背压，不因从网络换成IPC就绕过16KiB控制帧、bulk预算或故障可见性。
+
+### 2.2.1 CR-01 · 不发布Core，但必须真实分离协议owner
+
+**依据不是源码猜测。** 对app实际依赖的两个缓存jar做了无网络Java探针，收据见 [client-core-seam-ruling.json](evidence/cursor/client-core-seam-ruling.json)：
+
+| 已发布制品 | SHA-256 | 实际观察 |
+|---|---|---|
+| `core-conn:20261002.background-liveness1` | `148f8d96a3bb99beb9f84b212f64e70e2e139e170405348ccff20a3d055cea6c` | `Connection.start/onOpen`自动发送legacy `auth`；收到经过1.1 Schema核验的profile_ready后触发`UNSUPPORTED_TYPE`，isReady=false，ready回调0 |
+| `core-protocol:20260915.close` | `0543c87d6806970496ee58e2ce57e8279e5333c7118b64fa4b468f1026b7b855` | 当前闭集codec不能将common profile_ready解释为旧auth_ack |
+
+因此“**零Core改动 + 直接在既有已打开的legacy ConnectionManager通道上说完整1.1**”不成立。现有ConversationTransport能在legacy auth后截获conversation_v1扩展，不能据此证明完整common profile能这样接入；禁止伪造auth_ack、吞掉Core握手、把profile_ready冒充旧READY，或暗改冻结wire加一个legacy绑定。
+
+本轮采用以下最小可逆实现，不等待Core发版：
+
+1. **唯一app owner：** 在`ServiceWire`下增加`HostConnectionOwner`（建议`app/.../service/HostConnectionOwner.kt`）。每个配置的client/host只有一个活动分支：`LegacyDriver`委托原ConnectionManager，或`CommonHostDriver`负责真实1.1状态机。不是在一个仍运行的旧manager旁再开common连接；两分支不可同时start/重连/后台保活。
+2. **复用层级精确到接口：** CommonHostDriver复用现有`TransportFactory/WebSocketTransport/TransportListener`公开接口、app的OkHttp与HostDialCoordinator/tsnet选路实现。它不调用旧`Connection.start`或私取manager内部socket，不继承其legacy auth/list/heartbeat假设。1.1认证、epoch、心跳、credit与恢复由该common分支按正式契约完成。
+3. **app传输需要真实扩展：** 当前`OkHttpWebSocketTransport`只以URL建Request，不带common Bearer/TLS pin材料。所需可信请求上下文/headers/pin在app传输层增加，或增加common专用factory实例；旧factory默认行为不变。共享底层选路/池不等于可以省掉认证。禁止给Model/Card任意设置URL或Authorization。
+4. **调用者接线：** app客户端门面可命名`HostSessionFacade`，以窄的app-level状态/会话/输入/订阅port服务新结构化页面；legacy调用仍委托旧manager。现有`manager()/managerOrNull()`等入口不得在common分支被UI/service/network回调误触而懒创建第二个旧manager；所有start/resume/pause/reconnect/release从owner分派。common真实ready映射到客户端展示状态可以，向一个未完成握手的Core manager注入假READY不可以。
+5. **协议选择与切换：** 选择基于受信主机配置/已认证能力；已有legacy主机默认不变。切换前停止旧分支的timer/重连并确认旧transport终结，递增本地代次/fence旧回调后才启新分支。信任/认证失败不自动降级绕过；只有明确版本不支持且无未确认写入等安全前提下才可按用户配置回legacy。两个健康连接不并排常驻。
+6. **Server不是app：** §2.1的HostFacade、鉴权/Authority、CAS、持久归档/索引、HTTP/Blob与operation结果必须在服务端实现。app的HostSessionFacade只是客户端网络门面和水合，不能把这些服务端责任挪到手机或用本地fixture顶替。离线卡片/DTO/Reducer可先写，不等这些路由全部上线。
+7. **制品边界：** `core-protocol:20260915.close`、`core-conn:20261002.background-liveness1`、既有core-terminal继续pin原版本。不得在app下复制同FQCN的Core实现、改jar、用反射改内部字段。如果另案决定让Core的ConnectionManager原生承载1.1，才需要真实Core源码变更/新不可变制品与单独兼容验收；这不是本轮离线或完整app-owner路线的前置条件。Desktop不依赖Android Maven制品，其Tauri窄桥任务保持不变。
+
+**门禁裁定同步：** Leader已豁免envcheck的瞬时load/UNJUDGEABLE作为离线客户端组件和单元测试的开工阻塞；不将该结果改写成环境PASS。DTO/组件/Reducer/Dispatcher离线施工可继续。新任务的basegen登记缺口如实记录，由任务书流程补齐，不能伪称已生成知识基底；后续真实端到端/性能验收仍需按Leader授权范围、环境治理与原性能门执行。该豁免不是安全、协议、模拟器/真机或性能验收豁免。
 
 ### 2.3 本轮使用的正式网络面
 
@@ -280,7 +303,7 @@ Provider prompt/abort用既定 `ProviderCommand` 的expected_instance_id与操�
 | 步骤/工作包 | Developer具体顺序 | 本步完成判据/证据 |
 |---|---|---|
 | **第1步 A：HostFacade与真实网络** | 并入已验PR45；绑定已有adapter、鉴权/epoch与主机归档；落HTTP/Blob/operation路由和版本化WS；补索引窗口/H接续/保留边界；接Pi/Grok规范化与必要terminal transport兼容 | 隔离host上从adapter→持久item→HTTP32项页/Blob→WS增量可追溯；不只返回fixture；越权/旧epoch/16KiB/断流门通过 |
-| **第1步 B：客户端DTO/水合** | 冻结SurfaceCodec/Store/Viewport公开接口；真实Core seam/制品pin（如需）；Android common session、共享Web common driver与Tauri认证传输窄桥；缓存/around/Follow–Reading | 无UI美化也能在两端显示真实文本/预览与七类typed数据；32/64KiB窗口不是全历史；旧Pi/Grok/TUI仍可用；Core制品与平台桥构建hash可核 |
+| **第1步 B：客户端DTO/水合** | 冻结SurfaceCodec/Store/Viewport公开接口；按CR-01在app单owner下加互斥driver，保持Core原pin；Android common session、共享Web common driver与Tauri认证传输窄桥；缓存/around/Follow–Reading | 无UI美化也能在两端显示真实文本/预览与七类typed数据；32/64KiB窗口不是全历史；旧Pi/Grok/TUI仍可用；制品hash可核、owner无双连接/假握手 |
 | **第2步：卡片呈现** | Android六核心组件+Artifact安全只读；复用主题/Markdown/CodeBlock；Web同等语义DOM/键盘；折叠/资源/差异/可访问语义 | 七型可见、六核心完整；真实/合成来源分别标记；大输出/Reading/动态字号不卡位，未知/无能力诚实降级 |
 | **第3步：交互Dispatcher** | CAS/operation队列、HTTP主路径、权限与expiry、双端冲突；Questionnaire自由文本显式普通消息降级；审批Allow once/Deny | 真host端到端提交/取消/拒绝与native结果；无双击重投/超时重投；关页/后台不自动作答；unknown仍可解释 |
 | **第4步：盲测/编译/实测收口** | 独立验收树接入Testersuite；新构建Android APK/Web资源；在私有host/设备逐项复走；修复先复现再改；留前后证据 | 新鲜测试/编译退出码、真实截图/录屏与服务端关联记录、性能同批A/B门、混合会话回归；不是仅单测绿 |
@@ -342,6 +365,7 @@ Tester从第1步开始设计场景、属性红测与真实验收脚本；第4步
 | CUI-27 | 私有host退出/断线/重启、关闭全部客户端，再显式关闭测试host | 客户端关闭不停止host archiver/native用户会话；测试host关闭后自有helper无孤儿/残端口；资源/日志有界、错误有限可见 |
 | CUI-28 | Cursor与Pi/Grok命令/模型/输入切换 | 只调本会话真实能力，无Pi RPC泄到Cursor；已有模型/发送语义不倒退 |
 | CUI-29 | Tauri真实WS/HTTP握手、错pin/host、普通浏览器无header能力 | Desktop平台桥真认证且有界；错信任拒绝；业务JS同一份；浏览器不伪造common ready、不泄token到URL |
+| CUI-30 | Android owner切legacy/common时并发触发manager getter、resume/network/reconnect与旧transport延迟回调 | 每client/host至多一个活动driver；旧manager不被懒创建/重连；common首帧真profile_hello而非auth；无伪auth_ack/READY，Core jar hash不变 |
 
 属性红测至少覆盖：随机合法hex/revision序列的幂等与不回退、快照/实时任意交错的无重复无复活、窗口缓存上界、答案必须为广告集合子集、同卡并发操作至多一个本地发送、时钟/expiry/epoch边界、资源到达与viewport变化交错。使用可注入clock、可控transport和确定性调度/队列，不用time.Sleep模拟因果屏障。随机seed由Tester私有保管；给Developer足够语义复现而不公开私有生成器。
 

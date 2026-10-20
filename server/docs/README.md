@@ -20,7 +20,7 @@ Cursor、QuestionnaireCard、ThinkingCard、执行模式/配置动作已由Sol�
 
 ## Cursor Android / Desktop 客户端施工入口
 
-[M2/M3 客户端架构与双轨任务书](blueprints/CURSOR-GUI-CLIENT-SPEC.md) 固定 HostFacade/1.1 窗口水合、Android Compose / 共享 Web–Tauri 卡片、CAS Action Dispatcher 与独立测试路径。Thinking 不造 Token；问卷仅广告选项，自由文本明确取消后走普通消息。M1 host-only 验收不代表网络/UI完成；Desktop 的 common 认证需要真实平台传输窄桥，普通浏览器能力不冒充原生能力。该任务书不改变冻结 v1/1.1 wire，也不是客户端已验收声明。
+[M2/M3 客户端架构与双轨任务书](blueprints/CURSOR-GUI-CLIENT-SPEC.md) 固定 HostFacade/1.1 窗口水合、Android Compose / 共享 Web–Tauri 卡片、CAS Action Dispatcher 与独立测试路径。Thinking 不造 Token；问卷仅广告选项，自由文本明确取消后走普通消息。M1 host-only 验收不代表网络/UI完成。CR-01裁定Android本轮不要求新Core制品：在app单owner下互斥legacy/common driver，复用公开transport接口，不把已运行legacy manager伪装1.1；服务端HostFacade仍在server。Desktop的common认证需要真实平台传输窄桥，普通浏览器能力不冒充原生能力。该任务书不改变冻结v1/1.1 wire，也不是客户端已验收声明。
 
 ## 三端接入顺序
 
