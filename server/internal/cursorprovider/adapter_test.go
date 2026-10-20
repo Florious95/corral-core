@@ -16,6 +16,8 @@ import (
 type nativeFixture struct {
 	authFail        bool
 	loadMismatch    bool
+	loadResult      json.RawMessage
+	beforeLoad      func(*cursoracp.Codec)
 	exitAfterPrompt bool
 	prompts         atomic.Int64
 	prompt          func(*cursoracp.Codec, cursoracp.Message)
@@ -43,7 +45,12 @@ func (f *nativeFixture) serve(peer net.Conn) {
 		case "session/new":
 			result = json.RawMessage(`{"sessionId":"native-session"}`)
 		case "session/load":
-			if f.loadMismatch {
+			if f.beforeLoad != nil {
+				f.beforeLoad(codec)
+			}
+			if f.loadResult != nil {
+				result = f.loadResult
+			} else if f.loadMismatch {
 				result = json.RawMessage(`{"sessionId":"wrong-native-session"}`)
 			} else {
 				result = json.RawMessage(`{"sessionId":"native-session"}`)

@@ -94,6 +94,7 @@ type Adapter struct {
 	active           *TurnOperation
 	startup          []cursoracp.Message
 	startupBytes     int
+	quarantined      uint64
 	projectionErr    error
 	promptWriteDone  chan struct{}
 	promptHasWritten bool
@@ -106,7 +107,7 @@ type Adapter struct {
 // Start performs the complete bounded offline-testable native handshake. It
 // consumes an already authorized transport, never starts a real model or logs in.
 func Start(ctx context.Context, transport io.ReadWriteCloser, options Options) (*Adapter, error) {
-	if transport == nil || options.Store == nil || options.Disclosure == nil || !validUUID(options.SessionID) || !filepath.IsAbs(options.Workspace) || options.NewSession == (options.NativeSessionID != "") {
+	if transport == nil || options.Store == nil || options.Disclosure == nil || !validUUID(options.SessionID) || !filepath.IsAbs(options.Workspace) || options.NewSession == (options.NativeSessionID != "") || !options.NewSession && !validNativeID(options.NativeSessionID) {
 		return nil, errors.New("cursor provider: invalid native binding options")
 	}
 	workspace := filepath.Clean(options.Workspace)
@@ -225,21 +226,19 @@ func Start(ctx context.Context, transport io.ReadWriteCloser, options Options) (
 	if err != nil {
 		return fail(method, err)
 	}
-	var session struct {
-		SessionID string `json:"sessionId"`
-	}
-	if json.Unmarshal(result, &session) != nil || session.SessionID == "" || len(session.SessionID) > 1024 || !options.NewSession && session.SessionID != options.NativeSessionID {
-		return fail("native session identity", cursoracp.ErrInvalidMessage)
+	nativeSessionID, err := resolveNativeSessionResult(options.NewSession, options.NativeSessionID, result)
+	if err != nil {
+		return fail("native session identity", err)
 	}
 	if err := client.FlushNotifications(startupCtx); err != nil {
 		return fail("startup notification fence", err)
 	}
 	a.notificationMu.Lock()
-	mapper, err := NewMapper(options.Store, options.SessionID, a.state.InstanceID, session.SessionID, options.Disclosure)
+	mapper, err := NewMapper(options.Store, options.SessionID, a.state.InstanceID, nativeSessionID, options.Disclosure)
 	if err == nil {
 		a.mu.Lock()
 		a.mapper = mapper
-		a.nativeSession = session.SessionID
+		a.nativeSession = nativeSessionID
 		a.mu.Unlock()
 		var owner *Interactions
 		owner, err = NewInteractions(mapper, a.emitCard)

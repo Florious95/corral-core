@@ -29,6 +29,25 @@ func (a *Adapter) onNotification(ctx context.Context, message cursoracp.Message)
 	a.notificationMu.Lock()
 	defer a.notificationMu.Unlock()
 	a.mu.Lock()
+	target := a.nativeSession
+	if target == "" && !a.options.NewSession {
+		target = a.options.NativeSessionID
+	}
+	a.mu.Unlock()
+	if message.Method == "session/update" && target != "" {
+		var scope struct {
+			SessionID string `json:"sessionId"`
+		}
+		if json.Unmarshal(message.Params, &scope) != nil || scope.SessionID == "" {
+			a.failProjection(cursoracp.ErrInvalidMessage)
+			return
+		}
+		if scope.SessionID != target {
+			a.isolateNotification()
+			return
+		}
+	}
+	a.mu.Lock()
 	mapper := a.mapper
 	if len(message.Method) > 1024 {
 		a.mu.Unlock()
@@ -95,8 +114,12 @@ func (a *Adapter) projectNotification(message cursoracp.Message) error {
 	var scope struct {
 		SessionID string `json:"sessionId"`
 	}
-	if json.Unmarshal(message.Params, &scope) != nil || scope.SessionID != a.nativeSession {
-		return ErrForbidden
+	if json.Unmarshal(message.Params, &scope) != nil || scope.SessionID == "" {
+		return cursoracp.ErrInvalidMessage
+	}
+	if scope.SessionID != a.nativeSession {
+		a.isolateNotification()
+		return nil
 	}
 	if len(message.Params) > 1<<20 {
 		return a.emitFallback("cursor.session_update", message.Params, "oversized")
