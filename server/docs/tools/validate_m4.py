@@ -20,6 +20,7 @@ SPEC = ROOT / 'blueprints/CURSOR-GUI-M4-WIRING-SPEC.md'
 SCHEMA = ROOT / 'schemas/m4/workspaces.schema.json'
 FIXTURES = ROOT / 'examples/cursor-m4-workspaces.json'
 PROBE = ROOT / 'blueprints/evidence/cursor/m4-preflight-boundaries.json'
+DEPLOY_POLICY = ROOT / 'blueprints/evidence/cursor/m4-deploy-policy-ruling.json'
 REPORT = ROOT / 'blueprints/CURSOR-GUI-M4-VALIDATION.json'
 
 
@@ -61,11 +62,19 @@ def main():
     probe = json.loads(PROBE.read_text())
     require(probe['exit_code'] == 1 and not probe['runtime_acceptance'], 'rollback probe must not claim production acceptance')
     require('PATH lsof stub' in probe['scope'] and ':9900' in probe['stdout'], 'isolated no-listener scope missing')
-    paths = [SPEC, SCHEMA, FIXTURES, PROBE, Path(__file__).resolve()]
+    policy = json.loads(DEPLOY_POLICY.read_text())
+    require(policy['existing_guard_rejects_legacy_only_baseline'] and not policy['network_or_production_touched'], 'deployment policy probe scope')
+    health_cases = policy['health_reference_cases']
+    argv_cases = policy['synthetic_helper_pipeline_cases']
+    require(len(health_cases) == 8 and all(c['reference_accept'] == c['expected_accept'] for c in health_cases), 'deployment health reference predicates')
+    require(len(argv_cases) == 10 and all(c['actual_roundtrip'] == c['expected_roundtrip'] for c in argv_cases), 'synthetic helper pipeline predicates')
+    require('DG-01' in spec and 'DG-02' in spec and 'baseline_required_protocols' in spec, 'deployment policy clauses missing')
+    paths = [SPEC, SCHEMA, FIXTURES, PROBE, DEPLOY_POLICY, Path(__file__).resolve()]
     report = {
         'status': 'PASS',
         'scope': 'Offline document, additive HTTP schema/examples and recorded isolated helper-control-flow scope only. M4 server/client/runtime/native/deployment/signing/upload/performance are NOT accepted.',
-        'statistics': {**counts, 'public_acceptance_obligations': len(ids), 'new_workspace_schemas': 1},
+        'statistics': {**counts, 'public_acceptance_obligations': len(ids), 'new_workspace_schemas': 1,
+                       'deployment_health_reference_cases': len(health_cases), 'synthetic_argv_pipeline_cases': len(argv_cases)},
         'files': {str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest() for p in paths},
     }
     REPORT.write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n')

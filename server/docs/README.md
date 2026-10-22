@@ -24,7 +24,7 @@ Cursor、QuestionnaireCard、ThinkingCard、执行模式/配置动作已由Sol�
 
 ## Cursor M4 真实接线与交付入口
 
-[M4 网络接线任务书](blueprints/CURSOR-GUI-M4-WIRING-SPEC.md)承接已验M0/M1与离线M2/M3，定义同9900的legacy/common TLS隔离、主机实例/历史/操作门面、Android/Web–Tauri生产接线及双轨23场景。仅新增[工作区目录HTTP Schema](schemas/m4/workspaces.schema.json)，不改冻结v1/1.1 wire；[validate_m4.py](tools/validate_m4.py)核离线子集。现有swap helper在“无监听”下不能独立回滚、现有release为不可分发debug签名，任务书明确要求先补部署guard/分发授权；其它施工并行继续，不把这两项未过门冒充通过。
+[M4 网络接线任务书](blueprints/CURSOR-GUI-M4-WIRING-SPEC.md)承接已验M0/M1与离线M2/M3，定义同9900的legacy/common TLS隔离、主机实例/历史/操作门面、Android/Web–Tauri生产接线及双轨23场景。仅新增[工作区目录HTTP Schema](schemas/m4/workspaces.schema.json)，不改冻结v1/1.1 wire；[validate_m4.py](tools/validate_m4.py)核离线子集。现有swap helper在“无监听”下不能独立回滚、现有release为不可分发debug签名，任务书明确要求先补部署guard/分发授权；其它施工并行继续，不把这两项未过门冒充通过。DG-01允许经版本/SHA认领的首次旧基线只要求legacy健康，但候选必须legacy+common1.1，回滚恢复旧能力集；DG-02批准OS原始argv对固定helper完整流水线做逐字节round-trip，不可证则替换前拒绝，不有损重启。
 
 ## 三端接入顺序
 

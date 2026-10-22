@@ -1,0 +1,178 @@
+{
+  "scope": "Architecture reference only. Existing guard health was called with an injected synthetic ProcessHost and injected health-command result; no production class/process/port/argv/credential was queried. Shell probes used only synthetic anonymous-pipe input and never executed decoded argv. No implementation acceptance of the revised guard.",
+  "source_guard_sha256": "b81078bf2f960f0e2ffd20e27df569ab819614b0f0b71487e9373f2a6c24098f",
+  "existing_guard_rejects_legacy_only_baseline": true,
+  "health_reference_cases": [
+    {
+      "name": "first_baseline_legacy",
+      "phase": "baseline",
+      "baseline_required": [
+        "legacy"
+      ],
+      "observed": {
+        "legacy_ok": true,
+        "common_ok": false
+      },
+      "expected_accept": true,
+      "reference_accept": true
+    },
+    {
+      "name": "first_rollback_legacy",
+      "phase": "rollback",
+      "baseline_required": [
+        "legacy"
+      ],
+      "observed": {
+        "legacy_ok": true,
+        "common_ok": false
+      },
+      "expected_accept": true,
+      "reference_accept": true
+    },
+    {
+      "name": "candidate_cannot_be_legacy_only",
+      "phase": "candidate",
+      "baseline_required": [
+        "legacy"
+      ],
+      "observed": {
+        "legacy_ok": true,
+        "common_ok": false
+      },
+      "expected_accept": false,
+      "reference_accept": false
+    },
+    {
+      "name": "candidate_both",
+      "phase": "candidate",
+      "baseline_required": [
+        "legacy"
+      ],
+      "observed": {
+        "legacy_ok": true,
+        "common_ok": true
+      },
+      "expected_accept": true,
+      "reference_accept": true
+    },
+    {
+      "name": "known_common_baseline_must_remain_common",
+      "phase": "baseline",
+      "baseline_required": [
+        "corral_common_v1_1",
+        "legacy"
+      ],
+      "observed": {
+        "legacy_ok": true,
+        "common_ok": false
+      },
+      "expected_accept": false,
+      "reference_accept": false
+    },
+    {
+      "name": "known_common_rollback_must_remain_common",
+      "phase": "rollback",
+      "baseline_required": [
+        "corral_common_v1_1",
+        "legacy"
+      ],
+      "observed": {
+        "legacy_ok": true,
+        "common_ok": false
+      },
+      "expected_accept": false,
+      "reference_accept": false
+    },
+    {
+      "name": "known_common_rollback_both",
+      "phase": "rollback",
+      "baseline_required": [
+        "corral_common_v1_1",
+        "legacy"
+      ],
+      "observed": {
+        "legacy_ok": true,
+        "common_ok": true
+      },
+      "expected_accept": true,
+      "reference_accept": true
+    },
+    {
+      "name": "legacy_failure_is_not_waived",
+      "phase": "baseline",
+      "baseline_required": [
+        "legacy"
+      ],
+      "observed": {
+        "legacy_ok": false,
+        "common_ok": false
+      },
+      "expected_accept": false,
+      "reference_accept": false
+    }
+  ],
+  "synthetic_helper_pipeline_cases": [
+    {
+      "name": "plain",
+      "expected_roundtrip": true,
+      "actual_roundtrip": true,
+      "decode_exit_code": 0
+    },
+    {
+      "name": "unquoted_space",
+      "expected_roundtrip": false,
+      "actual_roundtrip": false,
+      "decode_exit_code": 0
+    },
+    {
+      "name": "quoted_rendering_that_really_preserves_space",
+      "expected_roundtrip": true,
+      "actual_roundtrip": true,
+      "decode_exit_code": 0
+    },
+    {
+      "name": "literal_quote_lost",
+      "expected_roundtrip": false,
+      "actual_roundtrip": false,
+      "decode_exit_code": 0
+    },
+    {
+      "name": "unbalanced_quote",
+      "expected_roundtrip": false,
+      "actual_roundtrip": false,
+      "decode_exit_code": 1
+    },
+    {
+      "name": "empty_argument_lost",
+      "expected_roundtrip": false,
+      "actual_roundtrip": false,
+      "decode_exit_code": 0
+    },
+    {
+      "name": "backslash_lost",
+      "expected_roundtrip": false,
+      "actual_roundtrip": false,
+      "decode_exit_code": 0
+    },
+    {
+      "name": "unicode_without_normalization",
+      "expected_roundtrip": true,
+      "actual_roundtrip": true,
+      "decode_exit_code": 0
+    },
+    {
+      "name": "shell_metacharacters_stay_literal",
+      "expected_roundtrip": true,
+      "actual_roundtrip": true,
+      "decode_exit_code": 0
+    },
+    {
+      "name": "unquoted_trailing_newline_lost",
+      "expected_roundtrip": false,
+      "actual_roundtrip": false,
+      "decode_exit_code": 0
+    }
+  ],
+  "network_or_production_touched": false,
+  "reproduce": "python3 .team/nodes/m4-deploy-policy-ruling/tmp/probe.py"
+}

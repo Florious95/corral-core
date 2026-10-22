@@ -5,7 +5,7 @@
     "contract_clauses": 40,
     "crypto_positive_checks": 6,
     "inline_schemas": 10,
-    "local_links": 498,
+    "local_links": 499,
     "negative_schema_fixtures": 36,
     "positive_schema_fixtures": 124,
     "requirements": 35,
@@ -18,13 +18,13 @@
     "wire_message_types": 34
   },
   "files": {
-    "README.md": "bcc0900edb4209814a4d9bd88e127f7ac47b78c3b410230a475f8c021402c3f4",
+    "README.md": "2da396220ae25b713098d50462f03f78fe991fabde825b99b9de4c0f8fa8784b",
     "TRACEABILITY-MATRIX.md": "0fdb4e1f59e4563fdc048949be2881358f11eeea144f38072e235e9ec629d01f",
     "blueprints/CURSOR-GUI-ADAPTATION-SPEC.md": "ac9b18c360ecd81c6cf9952ae757a95bd5ee7ab297b58124823ae6342de88d10",
-    "blueprints/CURSOR-GUI-ADAPTATION-VALIDATION.json": "6627817a33b665e5f7f1d37d06161e6388ff574ee1c7901817f31d3eacf0e4d8",
+    "blueprints/CURSOR-GUI-ADAPTATION-VALIDATION.json": "b1fc340eae8d399aa53d97599ff1c7a63c30a45ad2a0fd0d92f09eb4d2c5f41f",
     "blueprints/CURSOR-GUI-CLIENT-SPEC.md": "80d67dca35f4390eb5091ab0fa75724cb50cebda66f4d9127f752d1cbd13c51c",
-    "blueprints/CURSOR-GUI-M4-VALIDATION.json": "b9528772c79898c316e53bcfbd38d4e2b537b2c7bd3aa9eb96d218967c58447c",
-    "blueprints/CURSOR-GUI-M4-WIRING-SPEC.md": "67cbd330b445a5417bfd17aa8747df168015dea10fdc7c3142dce949084d14db",
+    "blueprints/CURSOR-GUI-M4-VALIDATION.json": "4c39c06c6b1a5d63cf28153cac573c91e997d83b3b93d60e1ba703bd9750d04b",
+    "blueprints/CURSOR-GUI-M4-WIRING-SPEC.md": "a6ba8510c7543ca5cde95ad9b3c2be40848160af33dc68487ecc5b46845fc08c",
     "blueprints/evidence/cursor/acp-live-probe.json": "8e00808a415ec3e63870f4ab1c8ae44477bca32eeaf84e7e71bf3bec69e8d9b7",
     "blueprints/evidence/cursor/acp-source-manifest.json": "f572c4fdd69a30cb25085aa086e37cc5ba5142aa6bfa89214040481171fb6d93",
     "blueprints/evidence/cursor/acp-tmux-raw-probe.json": "4789a17f00a2df762fa1a18a27d2336faa00c9234d78473db02cea47f1267232",
@@ -35,6 +35,7 @@
     "blueprints/evidence/cursor/cursor-acp-source-details.json": "16b8f9359836785eee0b1f85406c66ee0a5c91ba27ef8cb5d6023a2dc7108473",
     "blueprints/evidence/cursor/editor-help.txt": "155b879e76cbfdba982e9f657de6d1528cdc8528bf32fd6e3e9d4f4c206ee12a",
     "blueprints/evidence/cursor/installed-public-code-evidence.json": "4039ea98c7e5014864884ccbefbe8b87003020314180d3aab6c32428db1afa73",
+    "blueprints/evidence/cursor/m4-deploy-policy-ruling.json": "917f0311526554fed7c4df18f147f9e80864c007b27540ac500f682384bbd2f5",
     "blueprints/evidence/cursor/m4-preflight-boundaries.json": "85c893f92e22252f811c6ecc3ff8661937ae39ffa5cfc80be2f9ddd8829a04f7",
     "blueprints/evidence/cursor/mcp-help.txt": "50c5fa14692569ce0a9d36729c005ce9798d84aca1804674f0691f28d9598d82",
     "blueprints/evidence/cursor/mechanism-probes.json": "24635e9137ea91c2e75ba83e894e790ef1dd099f2ec9a39a60a62af053cce07c",
@@ -100,7 +101,7 @@
     "tools/probe_tmux_scope.py": "8c49c6c76e989d79a49f6aa4c18e217dfd36758a73bd83927fd616a93e16782f",
     "tools/requirements.txt": "4ec23afac666e74079847dd45d02b6cd405e84198f97ff1dceac91963fdaa057",
     "tools/validate.py": "d866bc4003948bcb6a180b97183867612179863769673208cc560cbe14f78da7",
-    "tools/validate_m4.py": "0ca9d90c203b92e7fc6e0dca327414ab3fa14f507e0584b07634114158adce0e",
+    "tools/validate_m4.py": "f936987f7938ba11a71638063c378633b1be65476f515c51a3196bbfb43bb8d1",
     "tools/validate_v11.py": "2b2c535cfcb92b639ff65fcde2519320b0f2f1079fef35f83740d2a73c5900b0"
   }
 }

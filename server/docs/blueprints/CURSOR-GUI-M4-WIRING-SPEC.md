@@ -1,6 +1,6 @@
 # Cursor GUI M4：真实网络接线、生产切换与可用包闭环任务书
 
-> **Sol 架构正本 1.0.0，可派单。不是 M4 已实现、生产已更新或 APK 已分发声明。** 调研锚点 `b1a11eb147ecf84c2c25bd96a3e491871321b384`。承接已独立验收的 M0/M1（PR #45）与 M2/M3（PR #88），不重开其既定验收；也不把内部/离线组件绿扩大成网络、主机认证、真机或生产绿。
+> **Sol 架构正本 1.0.1，可派单。新增DG-01/DG-02首次部署健康集与argv兼容边界裁定。不是 M4 已实现、生产已更新或 APK 已分发声明。** 调研锚点 `b1a11eb147ecf84c2c25bd96a3e491871321b384`。承接已独立验收的 M0/M1（PR #45）与 M2/M3（PR #88），不重开其既定验收；也不把内部/离线组件绿扩大成网络、主机认证、真机或生产绿。
 >
 > 用户目标：**能完全可用之前不停在局部成果上。** M4 必须把“主机建立 Cursor GUI 会话 → 两端真实打开 → 发消息/收卡片/反向决定 → 断线恢复 → 部署/出包”接成一条链。阻塞某一门时继续其它可执行工作，但未过的门如实保留，不能通过改名或假数据消除。
 
@@ -304,11 +304,51 @@ Guard最低语义：
 
 1. 确认9900恰好一个旧PID、已知可执行文件/host_id与配置根；以OS原始argv接口或已验证的启动描述无损取得启动参数，**只在受限进程内存**使用、不echo、不写文件/日志。不能把模型读到的argv重新拼接；原helper的ps字符串+shlex并非任意空格/引号参数的无损序列化证明，私有测试须覆盖该边界。
 2. 备份已知好binary与兼容状态快照（加密材料保持原权限，不做内容日志）；记录公有SHA/旧PID/版本/路径，固定这一个回滚目标。状态迁移必须可逆/读兼容；否则不得热替换到只能前进的schema。
-3. 调既有`sh tools/swap-prod-daemon.sh`，全过程禁set -x、禁外层捕获打印环境/原始argv；新PID必须与旧不同，旧PID退出，新exe路径/SHA等候选，9900确由新PID监听。TLS common与legacy入口分别核验，不只检查任意进程占端口。
+3. 先冻结DG-01的旧基线/候选必需协议集，通过DG-02无损兼容预检后才调既有`sh tools/swap-prod-daemon.sh`；全过程禁set -x、禁外层打印环境/原始argv。新PID必须与旧不同，旧PID退出，新exe路径/SHA等候选，9900确由新PID监听；候选按DG-01核legacy+common1.1，不能只检查任意进程占端口。
 4. helper失败/新进程无监听时，guard仍拥有旧启动上下文：在确认目标身份且无其它owner后恢复固定好binary并执行旧argv；不能再依赖一个不存在的9900 PID。若新进程已活但健康检查失败，只停guard启动且身份匹配的新PID，不能杀端口上的陌生进程。
-5. 回滚后再次核PID/二进制hash/host_id/legacy与common健康；不能仅打印rollback成功。guard有限时退出、无常驻守护/孤儿、不留含秘密argv文件。不要连续`--rollback`在好坏版本之间翻转；固定好版本而非“最新备份”推测。
+5. 回滚后再次核PID/二进制hash/host_id/状态兼容及**旧基线冻结的必需协议集**，不是一概要求旧版common健康，见DG-01；不能仅打印rollback成功。guard有限时退出、无常驻守护/孤儿、不留含秘密argv文件。不要连续`--rollback`在好坏版本之间翻转；固定好版本而非“最新备份”推测。
 
 这一门是我方部署工具缺口，不是编排框架调查任务；不要求框架队修复。guard开发、网络/客户端/签名工作可并行，绝不因此停掉整个M4。
+
+### 8.1.1 DG-01 · 首次上线与回滚的预期能力集
+
+**裁定：首次旧基线可仅legacy健康；候选必须legacy+common1.1双绿。回滚以恢复旧基线为成功，不以完成候选升级为成功。** 不改变安全/身份/状态兼容门。
+
+定义`L=legacy`、`C=corral_common_v1_1`；`B`为替换前冻结的旧基线必需协议集，M4目标`T={L,C}`。三个阶段的规则为：
+
+| 阶段 | 必需集 | 首次B={L}的例子 | B已为{L,C}的例子 |
+|---|---|---|---|
+| baseline（替换前） | B | legacy_ok=true即可；common=false不是该版本的失败，不称common已绿 | legacy与common1.1都必须true |
+| candidate（候选起后） | B∪T | legacy与common1.1都必须true | 同左，不因首次模式降低目标 |
+| rollback（固定旧版恢复后） | B | 恢复legacy及旧身份/二进制/状态即符合回滚健康集，common不要求 | 必须恢复common1.1，不能退成仅legacy |
+
+`B`不从“common探测失败/timeout”反推。必须在任何停机/覆盖/迁移之前，由已验证的历史部署/发布收据确定；首个缺少该记录的旧版，可由Operator显式`--baseline-profile legacy_only`认领，绑定实际旧binary SHA、host_id、健康probe SHA及授权记录。双协议旧版用`legacy_common_v1_1`。缺少可用期望来源、版本身份不匹配或与已有该SHA的common支持记录冲突，fail-closed；不可加自动legacy-only fallback或skip-common绕门。
+
+冻结收据记录`baseline_required_protocols`、`candidate_required_protocols`及来源身份，执行中不得修改B。候选必需集固定含L/C，不接受通过CLI将其改为legacy_only。成功applied的新版本须记录其已验证协议集；以后以该SHA作基线就不能再用首次上线例外删掉C。
+
+**健康probe交接规范：** Guard在受限stdin/内存输入中明确传`phase`（baseline/candidate/rollback）与该阶段`required_protocols`；probe不能自己选择更弱集合。`legacy_ok`、`common_ok`须为真正JSON boolean，host_id精确匹配。`common_ok=true`的含义必须是已验证的corral_common_v1_1真TLS/pin、认证与profile/所需read能力健康，不是端口通、证书能读或仅common v1；由已审查且SHA固定的probe负责协议事实。无common要求时可不探测并返回common_ok=false，收据标`not_required`，不得将其标成已验证通过。probe退出0仅说明所有**必需**检查通过；超时、非法JSON、身份错、必需项缺失/非boolean、probe内部异常一律失败，不能当“不支持”。原来无条件以dual返回非零的probe也须同步阶段化，不能仅在Guard里忽略其错误码。
+
+候选首次没有已登记GUI session时，common读健康可核正式workspace/session-list的合法空结果与受控NOT_FOUND，不能为了健康检查启动模型/伪造window。存在已登记授权会话则核其window读；私有端到端window/CAS门仍必须通过，发布后首个真实会话继续完成实际业务验证。健康收据分别标所跑检查，空列表不是卡片业务已验。
+
+结果语义：只有候选全部目标检查通过才`applied`（exit0）；恢复B成功是`rolled_back`（保持非成功部署退出语义，现有exit2可保留），明确目标common未上线。基线不健康/参数预检失败且尚未替换为`failed`并标生产未变；回滚本身失败则`failed`，不称回滚成功。legacy_only基线回滚成功不准被包装成M4已完全可用。
+
+### 8.1.2 DG-02 · 旧helper argv安全round-trip
+
+**批准Developer提出的fail-closed边界。** OS原始argv为权威，旧helper只在被证明能原样恢复该次argv时可用；这不声称helper能支持任意argv，也不授权写argv临时文件绕过。
+
+1. 原始参数按OS给出的有序byte-vector保存于受限内存，包含argv[0]、空参数和每个字节。使用OS原始argv接口，不能拿ps+shlex的结果当原始真相；不打印/持久化原文、argv_hex、base64或可逆转义串。这些编码不是脱敏。
+2. 预检必须模拟**实际固定版本helper路径**：同一ps选项/渲染、shell命令替换去尾LF、quoted printf、实际python3/stdin编码与shlex.split，再按实际exec编码还原byte-vector。比较项数、顺序及逐字节相等；不trim参数、不Unicode规范化、不补引号/合并项/忽略空参数。解析失败、截断、编码不可证、预算超时或任何一字节不同，均拒绝，且发生在helper/kill/覆盖/状态迁移之前。
+3. 有空格/引号不等于一律非法；只有该次实际渲染确能相等才允许。反过来“没有空格”也不等于安全：字面引号、反斜杠、空参数、tab/换行等都须走同一比较。shell元字符只作为argv数据，绝不eval/拼成shell执行。
+4. helper源码SHA、实际解释器/工具解析路径/locale须与预检固定一致；实际helper取得的cwd与OS原始cwd、argv[0]在该cwd/PATH下解析的可执行文件也要与已认领目标一致。调用前再核同PID/start identity、exe SHA、cwd/argv未换代。目标或helper发生变化即拒绝；不能宣称一次预检消除了所有check→exec竞态。
+5. 仍保留OS原始启动上下文作为无listener时的回滚来源，回滚直接执行该byte-vector，不再用helper重建。候选起后再从OS核新进程argv与原向量一致，并核PID/二进制/host/健康；不一致不能applied。身份不清时不杀陌生进程，由既有ownership/rollback规则处理，不能为了报绿放宽检查。
+
+内容无关错误建议`HELPER_CANNOT_ROUNDTRIP_RAW_ARGV`；只记argc、比较是否相等、失败类别、公开二进制/helper SHA，不记参数值或其可逆编码。无法round-trip是当前helper不适用，**不是允许有损上线**。该次部署安全拒绝后，另立一个小任务把helper改为受限匿名管道/直接exec的原始argv传递并独立验证；其它M4开发、测试和出包准备继续，不能停掉产品任务，也不能偷偷绕原helper路径。
+
+### 8.1.3 DG测试交接与证据边界
+
+公开参考收据 [m4-deploy-policy-ruling.json](evidence/cursor/m4-deploy-policy-ruling.json)：实际调用Developer guard的check_health时注入合成host/probe，复现现有无条件dual检查拒绝健康legacy-only基线；另核8个分阶段健康谓词、10个合成shell/printf/shlex流水线样例。所有参数均合成，未查询任何真实daemon/argv/端口，不是修改后Guard上线验收。
+
+Tester在私有suite扩充M4-21，至少覆盖：首次B={L}的预检/候选双绿/失败回滚legacy；已知B={L,C}缺common时必须失败；不能从timeout自降基线/不能削弱候选；回滚状态不冒充applied；byte-vector安全与不安全样例、失败前无kill/copy/迁移、旧helper/source/PID/cwd变更、候选raw argv复核与无listener原始argv恢复。沿原盲测目录/汇合规则，Developer只读这些公开义务和结果，不读Tester私有实现。
 
 ### 8.2 候选构建与Operator顺序
 
@@ -325,7 +365,7 @@ shasum -a 256 "$OUT/agentmirrord"
 
 Operator在G-DEPLOY/私有端到端/状态兼容验收之后，确认生产是否有未决native turn并按§3.2处理，然后由guard调用`sh tools/swap-prod-daemon.sh "$OUT/agentmirrord"`。不把未实现guard的伪命令列成可以现在执行的入口。
 
-部署收据必须有：候选commit/buildSHA、已知好备份SHA、旧/新PID、实际exe SHA、9900归属、stable host_id、legacy无模型auth/read/terminal smoke、common真TLS/auth/profile/window读/operation查询、耗时/短暂断线事实与是否回滚。取令牌/密钥仅在受控进程注入，不输出值；不tail生产daemon日志或读未经净化的argv。部署后先做不启动模型的smoke，真实prompt按已授权场景单独记录。
+部署收据必须有：候选commit/buildSHA、已知好备份SHA、旧/新PID、实际exe SHA、9900归属、stable host_id、DG-01基线/候选必需集及各阶段实际检查、DG-02无损预检结论、legacy无模型auth/read/terminal smoke、common真TLS/auth/profile与已授权读/operation查询（无会话时按DG-01诚实标空列表/未跑window）、耗时/短暂断线事实与是否回滚。取令牌/密钥仅在受控进程注入，不输出值；不tail生产daemon日志或读未经净化的argv。部署后先做不启动模型的smoke，真实prompt按已授权场景单独记录。
 
 ## 9. Release APK、115交付与真机凭证
 
