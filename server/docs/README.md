@@ -34,6 +34,10 @@ Cursor、QuestionnaireCard、ThinkingCard、执行模式/配置动作已由Sol�
 
 [IJ-01](contracts/ADR-M4-INGRESS-JOURNAL.md)批准有界durable-on-return交割、唯一顺序projector及A/D/P/固定F屏障；不改NF-01的3s和Client限制，不把page cache写入当持久化。公开Operation/Ready/决策与下一Prompt必须等真实投影，恢复幂等且不重发native动作。此为方案签署与参考判据，不是Journal红转绿或性能通过声明。
 
+## Cursor披露命名空间与安全Fallback
+
+[DP-01](contracts/ADR-M4-CURSOR-DISCLOSURE.md)固定P9/D3/S1共13个内部公开类型及来源/方向/内容证明，禁止cursor.*和远端method冒充内部类型。未知公开布局、prompt错误与未知stop reason只生成[封闭安全摘要](schemas/m4/safe-fallback.schema.json)，不归档原始秘密/未知字段，不把脱敏副本谎称完整原文；同一生产策略必须进入fixture网络验收。
+
 ## 三端接入顺序
 
 1. 先读自己负责的REQ与矩阵；明确真实体验与SLO档位，再读关联CTR。

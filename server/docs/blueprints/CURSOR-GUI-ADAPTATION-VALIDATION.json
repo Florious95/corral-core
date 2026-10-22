@@ -14,8 +14,8 @@
   "files": {
     "CURSOR-GUI-ADAPTATION-SPEC.md": "ac9b18c360ecd81c6cf9952ae757a95bd5ee7ab297b58124823ae6342de88d10",
     "CURSOR-GUI-CLIENT-SPEC.md": "80d67dca35f4390eb5091ab0fa75724cb50cebda66f4d9127f752d1cbd13c51c",
-    "CURSOR-GUI-M4-VALIDATION.json": "3ae07c79c099017f8ab097cf77d3b9656d958c8fe2c241475c54c219e3516d00",
-    "CURSOR-GUI-M4-WIRING-SPEC.md": "8ef496f0b9b9d39813819bcea532d53d93c2e4c4579a1db9c6b89d7dff3e1f72",
+    "CURSOR-GUI-M4-VALIDATION.json": "8507e2d3bef3057ec7247d83954d6d3b99c951cd85d48dfd8c9c7f124e661187",
+    "CURSOR-GUI-M4-WIRING-SPEC.md": "aa99724d7321876a5cbeffa4d9ddd6f37ba02e0f3a8c60fe512bedd27776bfc5",
     "evidence/cursor/acp-live-probe.json": "8e00808a415ec3e63870f4ab1c8ae44477bca32eeaf84e7e71bf3bec69e8d9b7",
     "evidence/cursor/acp-source-manifest.json": "f572c4fdd69a30cb25085aa086e37cc5ba5142aa6bfa89214040481171fb6d93",
     "evidence/cursor/acp-tmux-raw-probe.json": "4789a17f00a2df762fa1a18a27d2336faa00c9234d78473db02cea47f1267232",
@@ -27,6 +27,7 @@
     "evidence/cursor/cursor-acp-source-details.json": "16b8f9359836785eee0b1f85406c66ee0a5c91ba27ef8cb5d6023a2dc7108473",
     "evidence/cursor/editor-help.txt": "155b879e76cbfdba982e9f657de6d1528cdc8528bf32fd6e3e9d4f4c206ee12a",
     "evidence/cursor/installed-public-code-evidence.json": "4039ea98c7e5014864884ccbefbe8b87003020314180d3aab6c32428db1afa73",
+    "evidence/cursor/m4-cursor-disclosure-ruling.json": "a1c3f69522d36788d0ecbfe1d17a257df7f4272d03a35518723b10e6522b069a",
     "evidence/cursor/m4-deploy-policy-ruling.json": "917f0311526554fed7c4df18f147f9e80864c007b27540ac500f682384bbd2f5",
     "evidence/cursor/m4-ingress-journal-ruling.json": "ebbc80a05683d363091f199d9913fa695d09b4dc560e517ee3baaca29c6ae642",
     "evidence/cursor/m4-preflight-boundaries.json": "85c893f92e22252f811c6ecc3ff8661937ae39ffa5cfc80be2f9ddd8829a04f7",

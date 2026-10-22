@@ -1,6 +1,6 @@
 # Cursor GUI M4：真实网络接线、生产切换与可用包闭环任务书
 
-> **Sol 架构正本 1.0.3，可派单。含DG-01/DG-02、CRYPTO-26及IJ-01有界Ingress Journal/投影前缀屏障裁定。不是 M4 已实现、生产已更新或 APK 已分发声明。** 调研锚点 `b1a11eb147ecf84c2c25bd96a3e491871321b384`。承接已独立验收的 M0/M1（PR #45）与 M2/M3（PR #88），不重开其既定验收；也不把内部/离线组件绿扩大成网络、主机认证、真机或生产绿。
+> **Sol 架构正本 1.0.4，可派单。含DG-01/DG-02、CRYPTO-26、IJ-01及DP-01公开归一化事件/安全Fallback裁定。不是 M4 已实现、生产已更新或 APK 已分发声明。** 调研锚点 `b1a11eb147ecf84c2c25bd96a3e491871321b384`。承接已独立验收的 M0/M1（PR #45）与 M2/M3（PR #88），不重开其既定验收；也不把内部/离线组件绿扩大成网络、主机认证、真机或生产绿。
 >
 > 用户目标：**能完全可用之前不停在局部成果上。** M4 必须把“主机建立 Cursor GUI 会话 → 两端真实打开 → 发消息/收卡片/反向决定 → 断线恢复 → 部署/出包”接成一条链。阻塞某一门时继续其它可执行工作，但未过的门如实保留，不能通过改名或假数据消除。
 
@@ -10,7 +10,7 @@
 
 本轮确定以下实现选择，不把关键决定留给开发猜：
 
-1. **服务端 HostFacade 属于 daemon，不属于手机。** 它拥有授权实例注册表、持久窗口历史、Blob、操作结果与客户端能力投影。`cursorprovider` 继续只懂 native ACP/内部投影；不将 HTTP、手机订阅或 Bearer 塞回适配器。
+1. **服务端 HostFacade 属于 daemon，不属于手机。** 它拥有授权实例注册表、持久窗口历史、Blob、操作结果与客户端能力投影。`cursorprovider` 继续只懂 native ACP/内部投影；不将 HTTP、手机订阅或 Bearer 塞回适配器。[DP-01](../contracts/ADR-M4-CURSOR-DISCLOSURE.md)已固定P9/D3/S1归一化公开集合与来源证明：session/update是外层分派，不是整份raw公开权限；未知布局/rpc_error/stop_reason只走安全摘要，不用cursor.*或任意method字符串兜底。
 2. **同一9900入口，协议分层隔离。** 既有明文HTTP/legacy WS保持原样；新增common仅经TLS。用受限的一次性TLS/明文listener分类器接入现有LAN/tailnet listener，按连接分到两个独立HTTP handler，不把9900整体改TLS-only、不新增用户必须转发的9901端口、不做每消息嗅探。
 3. **完整1.1，不借旧auth伪装。** common `/ws` 的首帧是profile_hello，真正使用CTR-01短期Bearer、TLS pin与客户端持钥认证；不将legacy配对token当新能力证明。旧入口永远不返回假common ready。
 4. **CR-01继续有效：不要求发新Core。** Android app内单owner互斥legacy/common driver；复用公开transport接口与app选路。已运行legacy ConnectionManager不能承载完整1.1，见 [实际jar探针](evidence/cursor/client-core-seam-ruling.json)。Desktop共享Web业务、Tauri窄网络桥，普通浏览器的能力限制不被隐瞒。

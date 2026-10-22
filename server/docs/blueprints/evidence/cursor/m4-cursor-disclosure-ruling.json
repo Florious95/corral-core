@@ -1,0 +1,107 @@
+{
+  "scope": "Source-backed disclosure-name predicate reproduction and architecture review only. The exact literal old production set was extracted; its ignored payload cannot affect membership. No private Tester suite, complete native/network exploit, model, credential or production state was accessed or executed.",
+  "main_head": "2e819173fb3d07ab6fe8246aa2ad40e011c77409",
+  "developer_head": "49054923bdbf061c11f0b0e68e7f94ec5079091d",
+  "old_production_literal_set": [
+    "session/update",
+    "session/request_permission",
+    "cursor/ask_question",
+    "cursor/create_plan"
+  ],
+  "required_six_denied_by_old_policy": [
+    "cursor.agent_message_chunk",
+    "cursor.user_message_chunk",
+    "cursor.agent_thought_chunk",
+    "cursor.tool",
+    "cursor.verified_diff",
+    "cursor/update_todos"
+  ],
+  "old_predicate_results": [
+    {
+      "kind": "cursor.agent_message_chunk",
+      "current_literal_predicate_accepts": false,
+      "registry_admits_only_after_source_and_content_proof": true
+    },
+    {
+      "kind": "cursor.user_message_chunk",
+      "current_literal_predicate_accepts": false,
+      "registry_admits_only_after_source_and_content_proof": true
+    },
+    {
+      "kind": "cursor.agent_thought_chunk",
+      "current_literal_predicate_accepts": false,
+      "registry_admits_only_after_source_and_content_proof": true
+    },
+    {
+      "kind": "cursor.tool",
+      "current_literal_predicate_accepts": false,
+      "registry_admits_only_after_source_and_content_proof": true
+    },
+    {
+      "kind": "cursor.verified_diff",
+      "current_literal_predicate_accepts": false,
+      "registry_admits_only_after_source_and_content_proof": true
+    },
+    {
+      "kind": "cursor/update_todos",
+      "current_literal_predicate_accepts": false,
+      "registry_admits_only_after_source_and_content_proof": true
+    },
+    {
+      "kind": "session/request_permission",
+      "current_literal_predicate_accepts": true,
+      "registry_admits_only_after_source_and_content_proof": true
+    },
+    {
+      "kind": "cursor/create_plan",
+      "current_literal_predicate_accepts": true,
+      "registry_admits_only_after_source_and_content_proof": true
+    },
+    {
+      "kind": "cursor/ask_question",
+      "current_literal_predicate_accepts": true,
+      "registry_admits_only_after_source_and_content_proof": true
+    },
+    {
+      "kind": "cursor.tool_content",
+      "current_literal_predicate_accepts": false,
+      "registry_admits_only_after_source_and_content_proof": true
+    },
+    {
+      "kind": "cursor.diff_fragment",
+      "current_literal_predicate_accepts": false,
+      "registry_admits_only_after_source_and_content_proof": true
+    },
+    {
+      "kind": "cursor.diff",
+      "current_literal_predicate_accepts": false,
+      "registry_admits_only_after_source_and_content_proof": true
+    },
+    {
+      "kind": "cursor.public_fallback",
+      "current_literal_predicate_accepts": false,
+      "registry_admits_only_after_source_and_content_proof": true
+    }
+  ],
+  "old_envelope_accepted_as_content_name": true,
+  "reviewed_source_sha256": {
+    "server/cmd/agentmirrord/common_native.go": "60c2e725f93a0f1b931d968de8c7071399c924bfd9b9eaf5dba4777e2e2a1738",
+    "server/internal/cursorprovider/native_events.go": "c73ff610dd769e46d98b60b063c94137a3f09c49078588c3d752f3389083aeb4",
+    "server/internal/cursorprovider/mapper.go": "d03d0de072d728c5a6a8bed170abb0d8fa13ae7ebc3bab85a8ddddbcc3d09959",
+    "server/internal/cursorprovider/thinking.go": "5b092dc06115d7508bb5cfbe85739f64b7db05f437ead4012e2cb83c521732a0",
+    "server/internal/cursorprovider/diff.go": "e2dee42740490de8f2dd1c8ef97f1fbaf79081e8dff4646aeb3684ad324a531a",
+    "server/internal/cursorprovider/interactions.go": "5ec4786224801b020247c9cb91d8f9d61787fad74bc6e27716f58148b00389f2"
+  },
+  "source_security_boundaries": [
+    "onNotification/projectNotification generic fallback can receive the untrusted method string; closed dispatch and direction/scope proof must precede normalized-kind permission.",
+    "Mapper.Fallback archives exact bytes after its bool policy says true; allowing a name cannot sanitize unknown or private payloads.",
+    "Permission/plan raw_resource currently archives request.Params, so public scope projection must be separated from private native control IDs/metadata.",
+    "Unknown session updates, prompt RPC error and unknown stop reason are metadata-only routes, never raw allowlist entries."
+  ],
+  "public_registry_count": 13,
+  "public_content_count": 9,
+  "derived_count": 3,
+  "safe_summary_schema": "https://corral.dev/contracts/m4/safe-fallback.schema.json",
+  "production_or_network_touched": false,
+  "implementation_accepted": false
+}

@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://corral.dev/contracts/m4/safe-fallback.schema.json",
+  "title": "Cursor metadata-only safe fallback resource",
+  "description": "Generated only by the trusted public-session classifier. This is not a native payload, authentication response, or permission to archive the omitted source.",
+  "type": "object",
+  "properties": {
+    "schema_version": { "const": 1 },
+    "source_kind": {
+      "enum": [
+        "session_update_unknown",
+        "session_update_invalid",
+        "public_tool_content_unknown",
+        "public_diff_unavailable",
+        "public_interaction_invalid",
+        "cursor_task_unsupported",
+        "cursor_generate_image_unsupported",
+        "prompt_rpc_error",
+        "prompt_stop_reason_unknown"
+      ]
+    },
+    "redaction": { "const": "metadata_only" },
+    "payload_bytes": { "type": "integer", "minimum": 0, "maximum": 67108864 },
+    "native_error_code": {
+      "anyOf": [
+        { "type": "integer", "minimum": -2147483648, "maximum": 2147483647 },
+        { "type": "null" }
+      ]
+    },
+    "omitted": { "const": true }
+  },
+  "required": ["schema_version", "source_kind", "redaction", "payload_bytes", "native_error_code", "omitted"],
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": { "properties": { "source_kind": { "not": { "const": "prompt_rpc_error" } } } },
+      "then": { "properties": { "native_error_code": { "type": "null" } } }
+    }
+  ]
+}

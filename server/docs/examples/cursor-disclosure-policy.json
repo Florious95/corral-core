@@ -1,0 +1,32 @@
+{
+  "notice": "Synthetic public policy/schema fixtures. Kind strings are internal classifications, not privileges accepted from native or client JSON. All content/provenance guards remain mandatory.",
+  "public_content_kinds": [
+    "cursor.agent_message_chunk",
+    "cursor.user_message_chunk",
+    "cursor.agent_thought_chunk",
+    "cursor.tool",
+    "cursor.verified_diff",
+    "cursor/update_todos",
+    "session/request_permission",
+    "cursor/create_plan",
+    "cursor/ask_question"
+  ],
+  "derived_public_kinds": ["cursor.tool_content", "cursor.diff_fragment", "cursor.diff"],
+  "safe_summary_kind": "cursor.public_fallback",
+  "never_raw_allow": ["session/update", "cursor.session_update", "cursor.rpc_error", "cursor.stop_reason", "cursor/task", "cursor/generate_image"],
+  "safe_fallback_fixtures": [
+    {"name": "unknown-public-layout", "expect": "valid", "value": {"schema_version": 1, "source_kind": "session_update_unknown", "redaction": "metadata_only", "payload_bytes": 127, "native_error_code": null, "omitted": true}},
+    {"name": "prompt-rpc-error-code", "expect": "valid", "value": {"schema_version": 1, "source_kind": "prompt_rpc_error", "redaction": "metadata_only", "payload_bytes": 127, "native_error_code": -32603, "omitted": true}},
+    {"name": "prompt-rpc-error-unavailable-code", "expect": "valid", "value": {"schema_version": 1, "source_kind": "prompt_rpc_error", "redaction": "metadata_only", "payload_bytes": 127, "native_error_code": null, "omitted": true}},
+    {"name": "authentication-source-forbidden", "expect": "invalid", "value": {"schema_version": 1, "source_kind": "authenticate", "redaction": "metadata_only", "payload_bytes": 127, "native_error_code": null, "omitted": true}},
+    {"name": "free-message-forbidden", "expect": "invalid", "value": {"schema_version": 1, "source_kind": "prompt_rpc_error", "redaction": "metadata_only", "payload_bytes": 127, "native_error_code": -32603, "omitted": true, "message": "FAKE_CANARY_NOT_A_CREDENTIAL"}},
+    {"name": "opaque-data-forbidden", "expect": "invalid", "value": {"schema_version": 1, "source_kind": "prompt_rpc_error", "redaction": "metadata_only", "payload_bytes": 127, "native_error_code": -32603, "omitted": true, "data": {"token": "FAKE_CANARY_NOT_A_CREDENTIAL"}}},
+    {"name": "raw-native-kind-forbidden", "expect": "invalid", "value": {"schema_version": 1, "source_kind": "session_update_unknown", "redaction": "metadata_only", "payload_bytes": 127, "native_error_code": null, "omitted": true, "native_type": "FAKE_CANARY_NOT_A_CREDENTIAL"}},
+    {"name": "lossless-label-forbidden", "expect": "invalid", "value": {"schema_version": 1, "source_kind": "session_update_unknown", "redaction": "lossless", "payload_bytes": 127, "native_error_code": null, "omitted": true}},
+    {"name": "false-omission-claim", "expect": "invalid", "value": {"schema_version": 1, "source_kind": "session_update_unknown", "redaction": "metadata_only", "payload_bytes": 127, "native_error_code": null, "omitted": false}},
+    {"name": "code-only-for-rpc-error", "expect": "invalid", "value": {"schema_version": 1, "source_kind": "session_update_unknown", "redaction": "metadata_only", "payload_bytes": 127, "native_error_code": -32603, "omitted": true}},
+    {"name": "string-code-forbidden", "expect": "invalid", "value": {"schema_version": 1, "source_kind": "prompt_rpc_error", "redaction": "metadata_only", "payload_bytes": 127, "native_error_code": "FAKE_CANARY_NOT_A_CREDENTIAL", "omitted": true}},
+    {"name": "unbounded-code-forbidden", "expect": "invalid", "value": {"schema_version": 1, "source_kind": "prompt_rpc_error", "redaction": "metadata_only", "payload_bytes": 127, "native_error_code": 2147483648, "omitted": true}},
+    {"name": "unbounded-source-size-forbidden", "expect": "invalid", "value": {"schema_version": 1, "source_kind": "session_update_unknown", "redaction": "metadata_only", "payload_bytes": 67108865, "native_error_code": null, "omitted": true}}
+  ]
+}

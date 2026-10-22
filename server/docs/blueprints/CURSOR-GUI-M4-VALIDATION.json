@@ -1,6 +1,6 @@
 {
   "status": "PASS",
-  "scope": "Offline document/schema/examples, reference prefix predicates and recorded failure/deployment/JVM crypto receipts only. Revised Journal/Guard, M4 runtime, Android API26/device, native, deployment, signing, upload, APK-size and performance are NOT accepted.",
+  "scope": "Offline document/schema/examples, prefix/closed-disclosure predicates and recorded source/failure/deployment/JVM crypto receipts only. Revised production Disclosure/Journal/Guard, M4 runtime/device/native/deployment/signing/upload/APK-size/performance are NOT accepted.",
   "statistics": {
     "valid_examples": 3,
     "schema_rejections": 7,
@@ -10,10 +10,13 @@
     "deployment_health_reference_cases": 8,
     "synthetic_argv_pipeline_cases": 10,
     "recorded_bc_wycheproof_cases": 151,
-    "ingress_prefix_reference_cases": 8
+    "ingress_prefix_reference_cases": 8,
+    "disclosure_kinds": 13,
+    "safe_fallback_positive_examples": 3,
+    "safe_fallback_rejection_examples": 10
   },
   "files": {
-    "blueprints/CURSOR-GUI-M4-WIRING-SPEC.md": "8ef496f0b9b9d39813819bcea532d53d93c2e4c4579a1db9c6b89d7dff3e1f72",
+    "blueprints/CURSOR-GUI-M4-WIRING-SPEC.md": "aa99724d7321876a5cbeffa4d9ddd6f37ba02e0f3a8c60fe512bedd27776bfc5",
     "schemas/m4/workspaces.schema.json": "117298dc57ae04e0fc9edf9e33a515841992b0820e98f81179460fc81be2113d",
     "examples/cursor-m4-workspaces.json": "dd80566e37e3dd2adce955f54ad59dcafe9d7b7cf9e6c38fbe5dc7f9ac523320",
     "blueprints/evidence/cursor/m4-preflight-boundaries.json": "85c893f92e22252f811c6ecc3ff8661937ae39ffa5cfc80be2f9ddd8829a04f7",
@@ -23,6 +26,10 @@
     "licenses/bcprov-jdk15to18-1.86-LICENSE.txt": "585deb05dd0946d3e1669c1f98e1169fb7c2cf5d82fef24c9ccb0e0ef4bacd78",
     "blueprints/evidence/cursor/m4-ingress-journal-ruling.json": "ebbc80a05683d363091f199d9913fa695d09b4dc560e517ee3baaca29c6ae642",
     "contracts/ADR-M4-INGRESS-JOURNAL.md": "11a621b272f61790f055ba6e48775da4a378c5892fd81f51802302c8bf4fb098",
-    "tools/validate_m4.py": "686cf6eed04d83e3e170ba9b36a992c8f4c75e36c51ec2ae2e6d34ed41d499a9"
+    "contracts/ADR-M4-CURSOR-DISCLOSURE.md": "d16b55b1c62e1abca242df4db5d5ff64720f1ab2ae839e2b4df974af570fa59a",
+    "blueprints/evidence/cursor/m4-cursor-disclosure-ruling.json": "a1c3f69522d36788d0ecbfe1d17a257df7f4272d03a35518723b10e6522b069a",
+    "examples/cursor-disclosure-policy.json": "d03f024ae4af6bda351a1a5c77b1f28a7dfbc48460c311d3a3481209bcfcd2f0",
+    "schemas/m4/safe-fallback.schema.json": "1f796b3ae56fffa11682592a86d2a5d5886d2fc6e88365ef5be95538bc7a9d78",
+    "tools/validate_m4.py": "74c567901db728f728a5a8e40f420f9262f3fbdd938ed703e23becf08bc8dc18"
   }
 }

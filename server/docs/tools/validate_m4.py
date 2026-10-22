@@ -26,6 +26,10 @@ CRYPTO_ADR = ROOT / 'contracts/ADR-M4-ANDROID-ED25519.md'
 CRYPTO_LICENSE = ROOT / 'licenses/bcprov-jdk15to18-1.86-LICENSE.txt'
 INGRESS_POLICY = ROOT / 'blueprints/evidence/cursor/m4-ingress-journal-ruling.json'
 INGRESS_ADR = ROOT / 'contracts/ADR-M4-INGRESS-JOURNAL.md'
+DISCLOSURE_ADR = ROOT / 'contracts/ADR-M4-CURSOR-DISCLOSURE.md'
+DISCLOSURE_POLICY = ROOT / 'blueprints/evidence/cursor/m4-cursor-disclosure-ruling.json'
+DISCLOSURE_EXAMPLES = ROOT / 'examples/cursor-disclosure-policy.json'
+SAFE_FALLBACK_SCHEMA = ROOT / 'schemas/m4/safe-fallback.schema.json'
 REPORT = ROOT / 'blueprints/CURSOR-GUI-M4-VALIDATION.json'
 
 
@@ -92,13 +96,35 @@ def main():
         predicate = c['native_terminal_proven'] and c['nf_flush_succeeded'] and not c['relevant_projection_failure'] and c['D'] >= c['F'] and c['P'] >= c['F']
         require(predicate == c['reference_public_terminal_gate'] == c['expected_public_terminal_gate'], 'ingress reference gate mismatch')
     require('durable-on-return' in ingress['selected_mode'] and 'IJ-01' in spec and 'Host.Operation' in INGRESS_ADR.read_text(), 'ingress signed boundaries missing')
-    paths = [SPEC, SCHEMA, FIXTURES, PROBE, DEPLOY_POLICY, CRYPTO_POLICY, CRYPTO_ADR, CRYPTO_LICENSE, INGRESS_POLICY, INGRESS_ADR, Path(__file__).resolve()]
+    disclosure = json.loads(DISCLOSURE_EXAMPLES.read_text())
+    disclosure_receipt = json.loads(DISCLOSURE_POLICY.read_text())
+    kinds = disclosure['public_content_kinds'] + disclosure['derived_public_kinds'] + [disclosure['safe_summary_kind']]
+    require(len(disclosure['public_content_kinds']) == 9 and len(disclosure['derived_public_kinds']) == 3 and len(set(kinds)) == 13, 'closed disclosure registry')
+    require(not set(kinds).intersection(disclosure['never_raw_allow']), 'raw-private source admitted')
+    require(all(k in DISCLOSURE_ADR.read_text() for k in kinds), 'disclosure registry/spec mismatch')
+    require(not disclosure_receipt['production_or_network_touched'] and not disclosure_receipt['implementation_accepted'], 'disclosure evidence scope')
+    require(len(disclosure_receipt['required_six_denied_by_old_policy']) == 6 and all(k not in disclosure_receipt['old_production_literal_set'] for k in disclosure_receipt['required_six_denied_by_old_policy']), 'reported normalized-kind rejection not reproduced')
+    safe_schema = json.loads(SAFE_FALLBACK_SCHEMA.read_text())
+    Draft202012Validator.check_schema(safe_schema)
+    safe_validator = Draft202012Validator(safe_schema, format_checker=FormatChecker())
+    safe_positive = safe_negative = 0
+    for fixture in disclosure['safe_fallback_fixtures']:
+        valid = safe_validator.is_valid(fixture['value'])
+        require(valid == (fixture['expect'] == 'valid'), 'safe fallback example: ' + fixture['name'])
+        if valid:
+            require(len(json.dumps(fixture['value'], ensure_ascii=False, separators=(',', ':')).encode('utf-8')) <= 1024, 'safe fallback byte budget')
+            safe_positive += 1
+        else:
+            safe_negative += 1
+    require('DP-01' in spec and safe_positive == 3 and safe_negative == 10, 'disclosure coverage')
+    paths = [SPEC, SCHEMA, FIXTURES, PROBE, DEPLOY_POLICY, CRYPTO_POLICY, CRYPTO_ADR, CRYPTO_LICENSE, INGRESS_POLICY, INGRESS_ADR, DISCLOSURE_ADR, DISCLOSURE_POLICY, DISCLOSURE_EXAMPLES, SAFE_FALLBACK_SCHEMA, Path(__file__).resolve()]
     report = {
         'status': 'PASS',
-        'scope': 'Offline document/schema/examples, reference prefix predicates and recorded failure/deployment/JVM crypto receipts only. Revised Journal/Guard, M4 runtime, Android API26/device, native, deployment, signing, upload, APK-size and performance are NOT accepted.',
+        'scope': 'Offline document/schema/examples, prefix/closed-disclosure predicates and recorded source/failure/deployment/JVM crypto receipts only. Revised production Disclosure/Journal/Guard, M4 runtime/device/native/deployment/signing/upload/APK-size/performance are NOT accepted.',
         'statistics': {**counts, 'public_acceptance_obligations': len(ids), 'new_workspace_schemas': 1,
                        'deployment_health_reference_cases': len(health_cases), 'synthetic_argv_pipeline_cases': len(argv_cases),
-                       'recorded_bc_wycheproof_cases': 151, 'ingress_prefix_reference_cases': len(prefix_cases)},
+                       'recorded_bc_wycheproof_cases': 151, 'ingress_prefix_reference_cases': len(prefix_cases),
+                       'disclosure_kinds': len(kinds), 'safe_fallback_positive_examples': safe_positive, 'safe_fallback_rejection_examples': safe_negative},
         'files': {str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest() for p in paths},
     }
     REPORT.write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n')
