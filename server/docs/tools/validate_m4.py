@@ -21,6 +21,9 @@ SCHEMA = ROOT / 'schemas/m4/workspaces.schema.json'
 FIXTURES = ROOT / 'examples/cursor-m4-workspaces.json'
 PROBE = ROOT / 'blueprints/evidence/cursor/m4-preflight-boundaries.json'
 DEPLOY_POLICY = ROOT / 'blueprints/evidence/cursor/m4-deploy-policy-ruling.json'
+CRYPTO_POLICY = ROOT / 'blueprints/evidence/cursor/android-ed25519-dependency-ruling.json'
+CRYPTO_ADR = ROOT / 'contracts/ADR-M4-ANDROID-ED25519.md'
+CRYPTO_LICENSE = ROOT / 'licenses/bcprov-jdk15to18-1.86-LICENSE.txt'
 REPORT = ROOT / 'blueprints/CURSOR-GUI-M4-VALIDATION.json'
 
 
@@ -69,12 +72,21 @@ def main():
     require(len(health_cases) == 8 and all(c['reference_accept'] == c['expected_accept'] for c in health_cases), 'deployment health reference predicates')
     require(len(argv_cases) == 10 and all(c['actual_roundtrip'] == c['expected_roundtrip'] for c in argv_cases), 'synthetic helper pipeline predicates')
     require('DG-01' in spec and 'DG-02' in spec and 'baseline_required_protocols' in spec, 'deployment policy clauses missing')
-    paths = [SPEC, SCHEMA, FIXTURES, PROBE, DEPLOY_POLICY, Path(__file__).resolve()]
+    crypto = json.loads(CRYPTO_POLICY.read_text())
+    selected = crypto['selected']
+    observed = crypto['observed_jvm']
+    require(selected['coordinate'] == 'org.bouncycastle:bcprov-jdk15to18:1.86' and not selected['non_test_pom_dependencies'], 'crypto artifact/dependency policy')
+    require(selected['sha256'] == 'fc50334d4d87b4272e72fa95ca748ead05bdef02ef760a5b13f64ffee317cd81', 'crypto fixed artifact hash')
+    require(observed['bc_wycheproof_valid'] == 88 and observed['bc_wycheproof_invalid_rejected'] == 63 and observed['bc_wycheproof_mismatches'] == 0, 'recorded crypto vectors')
+    require(observed['jca_provider_registry_unchanged'] and crypto['license']['spdx'] == 'MIT', 'crypto provider/license boundary')
+    require('CRYPTO-26' in spec and 'validatePublicKeyFull' in CRYPTO_ADR.read_text() and '2000-2026 The Legion' in CRYPTO_LICENSE.read_text(), 'crypto authority/notice missing')
+    paths = [SPEC, SCHEMA, FIXTURES, PROBE, DEPLOY_POLICY, CRYPTO_POLICY, CRYPTO_ADR, CRYPTO_LICENSE, Path(__file__).resolve()]
     report = {
         'status': 'PASS',
-        'scope': 'Offline document, additive HTTP schema/examples and recorded isolated helper-control-flow scope only. M4 server/client/runtime/native/deployment/signing/upload/performance are NOT accepted.',
+        'scope': 'Offline document/schema/examples plus recorded isolated deployment and JVM crypto-reference receipts only. M4 server/client, Android API26/device, native, deployment, signing, upload, APK-size and performance are NOT accepted.',
         'statistics': {**counts, 'public_acceptance_obligations': len(ids), 'new_workspace_schemas': 1,
-                       'deployment_health_reference_cases': len(health_cases), 'synthetic_argv_pipeline_cases': len(argv_cases)},
+                       'deployment_health_reference_cases': len(health_cases), 'synthetic_argv_pipeline_cases': len(argv_cases),
+                       'recorded_bc_wycheproof_cases': 151},
         'files': {str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest() for p in paths},
     }
     REPORT.write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n')

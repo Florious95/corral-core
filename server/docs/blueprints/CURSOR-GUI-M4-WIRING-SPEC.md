@@ -1,6 +1,6 @@
 # Cursor GUI M4：真实网络接线、生产切换与可用包闭环任务书
 
-> **Sol 架构正本 1.0.1，可派单。新增DG-01/DG-02首次部署健康集与argv兼容边界裁定。不是 M4 已实现、生产已更新或 APK 已分发声明。** 调研锚点 `b1a11eb147ecf84c2c25bd96a3e491871321b384`。承接已独立验收的 M0/M1（PR #45）与 M2/M3（PR #88），不重开其既定验收；也不把内部/离线组件绿扩大成网络、主机认证、真机或生产绿。
+> **Sol 架构正本 1.0.2，可派单。含DG-01/DG-02首次部署裁定及CRYPTO-26的API26 Ed25519依赖授权。不是 M4 已实现、生产已更新或 APK 已分发声明。** 调研锚点 `b1a11eb147ecf84c2c25bd96a3e491871321b384`。承接已独立验收的 M0/M1（PR #45）与 M2/M3（PR #88），不重开其既定验收；也不把内部/离线组件绿扩大成网络、主机认证、真机或生产绿。
 >
 > 用户目标：**能完全可用之前不停在局部成果上。** M4 必须把“主机建立 Cursor GUI 会话 → 两端真实打开 → 发消息/收卡片/反向决定 → 断线恢复 → 部署/出包”接成一条链。阻塞某一门时继续其它可执行工作，但未过的门如实保留，不能通过改名或假数据消除。
 
@@ -50,7 +50,7 @@
 
 1. 保持现有单实例锁、HostID、legacy token、nodeprobe/notifications初始化与原错误边界。
 2. 在现有stateDir下初始化0700的common状态根：主机身份私钥/公钥、TLS私钥/证书、已登记client/scopes/撤销代次、workspace/session注册表、历史/Blob、操作与writer账本。秘密不打印，不能复用TS_AUTHKEY或从旧token导出签名钥；文件权限/持久失败使common不可用并可见，不令旧TUI失效。
-3. 使用CTR-01生成/验证QR v2、challenge/complete、短期令牌与吊销。Android Keystore、Desktop系统密钥存储及已钉扎主机认证必须实作；Android minSdk26上的两种验签算法需实测可用性，不能假设所有系统Provider原生有Ed25519；缺平台支持时才引入经审查的固定版本密码实现，不降级验签。旧QR v1只留在明确legacy流程。已配对旧用户需要显式物理认领/受信迁移，不凭广播同HostID覆盖公钥；原legacy绑定保留可用。
+3. 使用CTR-01生成/验证QR v2、challenge/complete、短期令牌与吊销。Android Keystore、Desktop系统密钥存储及已钉扎主机认证必须实作；Android minSdk26上的两种验签算法需实测，不能假设系统原生有Ed25519；[CRYPTO-26](../contracts/ADR-M4-ANDROID-ED25519.md)已批准app唯一新增`org.bouncycastle:bcprov-jdk15to18:1.86`（MIT、零传递依赖），只调用low-level完整公钥校验/verify，不注册全局Provider、不改Core/minSdk、不降级验签。该制品并非几十KB，APK实际增量/性能须如实测量。旧QR v1只留在明确legacy流程。已配对旧用户需要显式物理认领/受信迁移，不凭广播同HostID覆盖公钥；原legacy绑定保留可用。
 4. 建HostFacade及CommonHandler，向`api.NewServer`注入；同一daemon stateDir一个实例注册表，不每个WS new adapter。
 5. 将现有LAN与稍后可用的tailnet listener接入同一个portmux，再供legacy/common两个HTTP server。保持“LAN先可用、TS失败不拖LAN”原序；分类器是连接级，不等待TS入网后才Serve。
 6. 可见发布legacy与common各自就绪事实；仅common身份/TLS/auth/router全部可用才发v2候选。QR秘密仍不进日志或本次证据；证据只留QR v2结构检查、host_id、pin公有指纹与候选是否可达。

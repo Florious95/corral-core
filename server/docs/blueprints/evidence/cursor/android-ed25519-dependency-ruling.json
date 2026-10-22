@@ -1,0 +1,198 @@
+{
+  "scope": "Dependency architecture review. Public Maven artifacts, POM/source/license and OSV advisory snapshots; actual JVM direct-primitive probes and 151 public Wycheproof cases. No Android API26/device, APK-size, Gradle/Core change, model, production or performance acceptance.",
+  "reviewed_at_utc": "2026-10-22T11:12:55.106825+00:00",
+  "selected": {
+    "coordinate": "org.bouncycastle:bcprov-jdk15to18:1.86",
+    "jar_bytes": 7177698,
+    "sha256": "fc50334d4d87b4272e72fa95ca748ead05bdef02ef760a5b13f64ffee317cd81",
+    "non_test_pom_dependencies": []
+  },
+  "candidate_artifacts": [
+    {
+      "coordinate": "org.bouncycastle:bcprov-jdk15to18:1.86",
+      "jar_bytes": 7177698,
+      "sha256": "fc50334d4d87b4272e72fa95ca748ead05bdef02ef760a5b13f64ffee317cd81",
+      "non_test_pom_dependencies": []
+    },
+    {
+      "coordinate": "org.bouncycastle:bcprov-jdk18on:1.86",
+      "jar_bytes": 7224011,
+      "sha256": "2af190b300cbb0b35e248ccf5f4a06b6072030aeb3da7a98ec73abe5b4cb371f",
+      "non_test_pom_dependencies": []
+    },
+    {
+      "coordinate": "com.google.crypto.tink:tink-android:1.24.0",
+      "jar_bytes": 3508938,
+      "sha256": "86ff5d879d4ac5e827ae3974c90fce1a25e7c2698538af833ed824efbfe4c06e",
+      "non_test_pom_dependencies": [
+        {
+          "group": "androidx.annotation",
+          "artifact": "annotation-jvm",
+          "version": "${androidx_annotation.version}"
+        },
+        {
+          "group": "com.google.code.findbugs",
+          "artifact": "jsr305",
+          "version": "${jsr305.version}"
+        },
+        {
+          "group": "com.google.code.gson",
+          "artifact": "gson",
+          "version": "${gson.version}"
+        },
+        {
+          "group": "com.google.errorprone",
+          "artifact": "error_prone_annotations",
+          "version": "${error_prone_annotations.version}"
+        }
+      ]
+    },
+    {
+      "coordinate": "net.i2p.crypto:eddsa:0.3.0",
+      "jar_bytes": 63292,
+      "sha256": "4dda1120db856640dbec04140ed23242215a075fe127bdefa0dcfa29fb31267d",
+      "non_test_pom_dependencies": []
+    }
+  ],
+  "license": {
+    "spdx": "MIT",
+    "official_release_source": "https://raw.githubusercontent.com/bcgit/bc-java/r1rv86/LICENSE.html",
+    "sha256": "afaf5bd0b0d869dc86b71711e1b775b204948634c9710a35a9a70d1613a2ab14"
+  },
+  "selected_primitive_classfile_major": 49,
+  "advisories": {
+    "net.i2p.crypto:eddsa:0.3.0": [
+      "GHSA-p53j-g8pw-4w5f",
+      "CVE-2020-36843"
+    ],
+    "com.google.crypto.tink:tink-android:1.24.0": [],
+    "org.bouncycastle:bcprov-jdk15to18:1.86": []
+  },
+  "advisory_scope": "An empty exact-coordinate/version OSV response is not a proof of no vulnerabilities.",
+  "observed_jvm": {
+    "comparisons": [
+      {
+        "library": "bc",
+        "rfc8032_valid": true,
+        "changed_message_accepted": false,
+        "s_plus_group_order_accepted": false,
+        "identity_key_forgery_accepted_by_raw_api": false
+      },
+      {
+        "library": "tink",
+        "rfc8032_valid": true,
+        "changed_message_accepted": false,
+        "s_plus_group_order_accepted": false,
+        "identity_key_forgery_accepted_by_raw_api": true
+      },
+      {
+        "library": "eddsa",
+        "rfc8032_valid": true,
+        "changed_message_accepted": false,
+        "s_plus_group_order_accepted": true,
+        "identity_key_forgery_accepted_by_raw_api": true
+      }
+    ],
+    "bc_wycheproof_valid": 88,
+    "bc_wycheproof_invalid_rejected": 63,
+    "bc_wycheproof_mismatches": 0,
+    "jca_provider_registry_unchanged": true
+  },
+  "probe_source_path": ".team/nodes/ed25519-dependency-ruling/tmp/Ed25519LibraryProbe.java",
+  "probe_source_sha256": "17ddbaadd4853858a5fc8b2898d86239668c72f1c5d30f3e034f6e95eb24ba3f",
+  "vectors": {
+    "rfc8032_url": "https://www.rfc-editor.org/rfc/rfc8032.txt",
+    "rfc8032_sha256": "ed63657ff389301282b169b0abde9b5dd2c7e4d524fdfa5da6ff3094fc93c4c3",
+    "wycheproof_commit": "5722833ca004983abd1a91bcb6c24596d50ac0f9",
+    "wycheproof_url": "https://raw.githubusercontent.com/C2SP/wycheproof/5722833ca004983abd1a91bcb6c24596d50ac0f9/testvectors_v1/ed25519_test.json",
+    "wycheproof_sha256": "752d2ea7d7c6cf4736381b6cbacb61f8182b126ab7cd9b058f00c50084975536",
+    "total_cases": 151
+  },
+  "artifact_manifest": [
+    {
+      "file": "tink-1.24.0.pom",
+      "url": "https://repo.maven.apache.org/maven2/com/google/crypto/tink/tink-android/1.24.0/tink-android-1.24.0.pom",
+      "status": 200,
+      "bytes": 4083,
+      "sha256": "ccaabd3e92984057efbe19ed02db93affbfa2770111a36b82eb9893b72093546"
+    },
+    {
+      "file": "tink-1.24.0.jar",
+      "url": "https://repo.maven.apache.org/maven2/com/google/crypto/tink/tink-android/1.24.0/tink-android-1.24.0.jar",
+      "status": 200,
+      "bytes": 3508938,
+      "sha256": "86ff5d879d4ac5e827ae3974c90fce1a25e7c2698538af833ed824efbfe4c06e"
+    },
+    {
+      "file": "tink-1.24.0.sources.jar",
+      "url": "https://repo.maven.apache.org/maven2/com/google/crypto/tink/tink-android/1.24.0/tink-android-1.24.0-sources.jar",
+      "status": 200,
+      "bytes": 5567605,
+      "sha256": "2391f70aaf3ae470bde35101240a7f55ddeeb93844ab43da2ebce6c6661559d4"
+    },
+    {
+      "file": "eddsa-0.3.0.pom",
+      "url": "https://repo.maven.apache.org/maven2/net/i2p/crypto/eddsa/0.3.0/eddsa-0.3.0.pom",
+      "status": 200,
+      "bytes": 6785,
+      "sha256": "b6b13878e4bae8b768d7ea5732cb4d66ab2f5e9fe707c0a1a776cde9de52051b"
+    },
+    {
+      "file": "eddsa-0.3.0.jar",
+      "url": "https://repo.maven.apache.org/maven2/net/i2p/crypto/eddsa/0.3.0/eddsa-0.3.0.jar",
+      "status": 200,
+      "bytes": 63292,
+      "sha256": "4dda1120db856640dbec04140ed23242215a075fe127bdefa0dcfa29fb31267d"
+    },
+    {
+      "file": "eddsa-0.3.0.sources.jar",
+      "url": "https://repo.maven.apache.org/maven2/net/i2p/crypto/eddsa/0.3.0/eddsa-0.3.0-sources.jar",
+      "status": 200,
+      "bytes": 56536,
+      "sha256": "fe33da9ed0cec6b24bb4ab3dd14f11e01822496f8e4ee9c9bb7da0ad5961eea4"
+    },
+    {
+      "file": "bc-1.86.pom",
+      "url": "https://repo.maven.apache.org/maven2/org/bouncycastle/bcprov-jdk18on/1.86/bcprov-jdk18on-1.86.pom",
+      "status": 200,
+      "bytes": 1160,
+      "sha256": "970b70cb75a184639b6fb9ba3c465aca6a4e1a5f3fff4d65ce8574b2fd79ef38"
+    },
+    {
+      "file": "bc-1.86.jar",
+      "url": "https://repo.maven.apache.org/maven2/org/bouncycastle/bcprov-jdk18on/1.86/bcprov-jdk18on-1.86.jar",
+      "status": 200,
+      "bytes": 7224011,
+      "sha256": "2af190b300cbb0b35e248ccf5f4a06b6072030aeb3da7a98ec73abe5b4cb371f"
+    },
+    {
+      "file": "bc-1.86.sources.jar",
+      "url": "https://repo.maven.apache.org/maven2/org/bouncycastle/bcprov-jdk18on/1.86/bcprov-jdk18on-1.86-sources.jar",
+      "status": 200,
+      "bytes": 4909869,
+      "sha256": "34a8b7dcb030a08ddd5356d3d5be962f9299ca5275e1460273186f8fdbe44c34"
+    },
+    {
+      "file": "bc15-1.86.pom",
+      "url": "https://repo.maven.apache.org/maven2/org/bouncycastle/bcprov-jdk15to18/1.86/bcprov-jdk15to18-1.86.pom",
+      "status": 200,
+      "bytes": 1164,
+      "sha256": "af3f44f2c8bd90d10d0ebbc3c2f26b5d9b54588543a57cd879465f3dc4f1eef0"
+    },
+    {
+      "file": "bc15-1.86.jar",
+      "url": "https://repo.maven.apache.org/maven2/org/bouncycastle/bcprov-jdk15to18/1.86/bcprov-jdk15to18-1.86.jar",
+      "status": 200,
+      "bytes": 7177698,
+      "sha256": "fc50334d4d87b4272e72fa95ca748ead05bdef02ef760a5b13f64ffee317cd81"
+    },
+    {
+      "file": "bc15-1.86.sources.jar",
+      "url": "https://repo.maven.apache.org/maven2/org/bouncycastle/bcprov-jdk15to18/1.86/bcprov-jdk15to18-1.86-sources.jar",
+      "status": 200,
+      "bytes": 4931294,
+      "sha256": "434b5d4b25811177d950fb66640133950d749d4121c8ca49c2d89e9ffc5314db"
+    }
+  ],
+  "important_boundary": "Tink raw Ed25519 verification assumes a suitable public key; acceptance of the synthetic identity key is not reported here as a Tink CVE. It shows that raw verify alone does not implement Corral strict JWK/public-point policy. Selected BC full public-key validation is part of the measured wrapper."
+}
