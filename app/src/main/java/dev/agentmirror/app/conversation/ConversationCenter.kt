@@ -417,14 +417,22 @@ class ConversationHub(
         }
     }
 
+    /**
+     * @contract Success requires the host's boolean confirmation AND a usable string identity.
+     * @post A correlated request settles once; malformed success is visibly unknown, never an empty mount.
+     * @inv No identity is synthesized and no creation is retried when the host may already have acted.
+     */
     private fun onCreated(payload: JsonObject) {
         val reqId = payload.long("req_id") ?: return
         val pending = pendingCreates.remove(reqId) ?: return
         pending.timeout.cancel(false)
-        val ok = payload.bool("ok") == true
-        val ref = payload.str("ref").ifBlank { null }
-        if (ok && ref != null) _refs.update { it + ref }
-        mainPost { pending.onResult(ok, ref, payload.str("reason").ifBlank { null }) }
+        val confirmed = payload["ok"] == JsonPrimitive(true)
+        val ref = (payload["ref"] as? JsonPrimitive)?.takeIf { it.isString }?.content?.takeIf { it.isNotBlank() }
+        val ok = confirmed && ref != null
+        val reason = if (confirmed && ref == null) "主机未返回有效新会话标识，创建结果未确认，请刷新核对"
+            else payload.str("reason").ifBlank { null }
+        if (confirmed && ref != null) _refs.update { it + ref }
+        mainPost { pending.onResult(ok, if (ok) ref else null, reason) }
     }
 
     private fun onResponse(s: ConversationSession, event: JsonObject): (() -> Unit)? {
