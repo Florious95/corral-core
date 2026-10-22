@@ -1,0 +1,18 @@
+{
+  "status": "PASS",
+  "scope": "Offline document, additive HTTP schema/examples and recorded isolated helper-control-flow scope only. M4 server/client/runtime/native/deployment/signing/upload/performance are NOT accepted.",
+  "statistics": {
+    "valid_examples": 3,
+    "schema_rejections": 7,
+    "semantic_rejections": 1,
+    "public_acceptance_obligations": 23,
+    "new_workspace_schemas": 1
+  },
+  "files": {
+    "blueprints/CURSOR-GUI-M4-WIRING-SPEC.md": "67cbd330b445a5417bfd17aa8747df168015dea10fdc7c3142dce949084d14db",
+    "schemas/m4/workspaces.schema.json": "117298dc57ae04e0fc9edf9e33a515841992b0820e98f81179460fc81be2113d",
+    "examples/cursor-m4-workspaces.json": "dd80566e37e3dd2adce955f54ad59dcafe9d7b7cf9e6c38fbe5dc7f9ac523320",
+    "blueprints/evidence/cursor/m4-preflight-boundaries.json": "85c893f92e22252f811c6ecc3ff8661937ae39ffa5cfc80be2f9ddd8829a04f7",
+    "tools/validate_m4.py": "0ca9d90c203b92e7fc6e0dca327414ab3fa14f507e0584b07634114158adce0e"
+  }
+}

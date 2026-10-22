@@ -1,0 +1,17 @@
+{
+  "source_commit": "b1a11eb147ecf84c2c25bd96a3e491871321b384",
+  "swap_script_sha256": "9871e73f57c5af57844547b79a08eba8264e30871716430e8775a35e0b9cfd10",
+  "scope": "Isolated no-listener control-flow probe. PATH lsof stub always exits 1; no host lsof, production process, network or credential was accessed. Script cwd and all writes were under project-local scratch.",
+  "command": "/bin/sh tools/swap-prod-daemon.sh --rollback (absolute script path, isolated cwd and PATH stub)",
+  "exit_code": 1,
+  "stdout": "FAIL :9900 上没有监听进程，没什么可换的",
+  "stderr": "",
+  "observed": "Rollback exits before selecting backup if the new daemon left no :9900 listener. Existing helper alone cannot recover this failure shape.",
+  "release_signing_source_fact": {
+    "path": "app/build.gradle.kts",
+    "current_release_signing_config": "releasePerfCompare",
+    "key": "Android SDK public debug keystore",
+    "source_comment": "local performance comparison only; distribution forbidden"
+  },
+  "runtime_acceptance": false
+}

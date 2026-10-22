@@ -1,0 +1,15 @@
+{
+  "notice": "Synthetic public contract examples only; no real workspace, path, identity or credential.",
+  "fixtures": [
+    {"name": "empty", "expect": "valid", "value": {"schema_version": 1, "items": [], "next_page_token": null}},
+    {"name": "cursor-launcher", "expect": "valid", "value": {"schema_version": 1, "items": [{"workspace_id": "workspace-01", "display_name": "Example project", "providers": ["cursor"]}], "next_page_token": null}},
+    {"name": "paged-no-launchers", "expect": "valid", "value": {"schema_version": 1, "items": [{"workspace_id": "workspace-02", "display_name": "Archived project", "providers": []}], "next_page_token": "page-next-01"}},
+    {"name": "unknown-field-path", "expect": "invalid", "value": {"schema_version": 1, "items": [{"workspace_id": "workspace-01", "display_name": "Example", "providers": ["cursor"], "cwd": "/synthetic/not-a-real-path"}], "next_page_token": null}},
+    {"name": "unknown-provider", "expect": "invalid", "value": {"schema_version": 1, "items": [{"workspace_id": "workspace-01", "display_name": "Example", "providers": ["unregistered-provider"]}], "next_page_token": null}},
+    {"name": "duplicate-provider", "expect": "invalid", "value": {"schema_version": 1, "items": [{"workspace_id": "workspace-01", "display_name": "Example", "providers": ["cursor", "cursor"]}], "next_page_token": null}},
+    {"name": "wrong-version", "expect": "invalid", "value": {"schema_version": 2, "items": [], "next_page_token": null}},
+    {"name": "missing-next-page-token", "expect": "invalid", "value": {"schema_version": 1, "items": []}},
+    {"name": "empty-display-name", "expect": "invalid", "value": {"schema_version": 1, "items": [{"workspace_id": "workspace-01", "display_name": "", "providers": []}], "next_page_token": null}},
+    {"name": "duplicate-workspace-id", "expect": "semantic-invalid", "value": {"schema_version": 1, "items": [{"workspace_id": "workspace-01", "display_name": "One", "providers": []}, {"workspace_id": "workspace-01", "display_name": "Two", "providers": []}], "next_page_token": null}}
+  ]
+}

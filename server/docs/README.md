@@ -22,6 +22,10 @@ Cursor、QuestionnaireCard、ThinkingCard、执行模式/配置动作已由Sol�
 
 [M2/M3 客户端架构与双轨任务书](blueprints/CURSOR-GUI-CLIENT-SPEC.md) 固定 HostFacade/1.1 窗口水合、Android Compose / 共享 Web–Tauri 卡片、CAS Action Dispatcher 与独立测试路径。Thinking 不造 Token；问卷仅广告选项，自由文本明确取消后走普通消息。M1 host-only 验收不代表网络/UI完成。CR-01裁定Android本轮不要求新Core制品：在app单owner下互斥legacy/common driver，复用公开transport接口，不把已运行legacy manager伪装1.1；服务端HostFacade仍在server。Desktop的common认证需要真实平台传输窄桥，普通浏览器能力不冒充原生能力。该任务书不改变冻结v1/1.1 wire，也不是客户端已验收声明。
 
+## Cursor M4 真实接线与交付入口
+
+[M4 网络接线任务书](blueprints/CURSOR-GUI-M4-WIRING-SPEC.md)承接已验M0/M1与离线M2/M3，定义同9900的legacy/common TLS隔离、主机实例/历史/操作门面、Android/Web–Tauri生产接线及双轨23场景。仅新增[工作区目录HTTP Schema](schemas/m4/workspaces.schema.json)，不改冻结v1/1.1 wire；[validate_m4.py](tools/validate_m4.py)核离线子集。现有swap helper在“无监听”下不能独立回滚、现有release为不可分发debug签名，任务书明确要求先补部署guard/分发授权；其它施工并行继续，不把这两项未过门冒充通过。
+
 ## 三端接入顺序
 
 1. 先读自己负责的REQ与矩阵；明确真实体验与SLO档位，再读关联CTR。

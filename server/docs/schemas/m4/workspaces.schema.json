@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://corral.dev/contracts/m4/workspaces.schema.json",
+  "title": "M4 additive workspace entry HTTP contract",
+  "description": "GET /v1/workspaces. Requires an authenticated corral_common_v1_1 connection with session_management_v1. Does not modify the v1 or v1.1 WS/profile/schema namespace.",
+  "$defs": {
+    "Workspace": {
+      "type": "object",
+      "properties": {
+        "workspace_id": { "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/OpaqueID" },
+        "display_name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "providers": {
+          "type": "array",
+          "items": { "enum": ["pi", "grok", "codex", "claude_code", "cursor"] },
+          "minItems": 0,
+          "maxItems": 5,
+          "uniqueItems": true
+        }
+      },
+      "required": ["workspace_id", "display_name", "providers"],
+      "additionalProperties": false
+    },
+    "WorkspaceList": {
+      "type": "object",
+      "properties": {
+        "schema_version": { "const": 1 },
+        "items": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/Workspace" },
+          "minItems": 0,
+          "maxItems": 100
+        },
+        "next_page_token": {
+          "anyOf": [
+            { "$ref": "https://corral.dev/contracts/v1.1/common.schema.json#/$defs/OpaqueID" },
+            { "type": "null" }
+          ]
+        }
+      },
+      "required": ["schema_version", "items", "next_page_token"],
+      "additionalProperties": false
+    }
+  },
+  "$ref": "#/$defs/WorkspaceList"
+}
