@@ -407,7 +407,7 @@ type header struct {
 		Type string `json:"type"`
 	} `json:"assistantMessageEvent"`
 	Data *struct {
-		Cancelled bool `json:"cancelled"`
+		Cancelled *bool `json:"cancelled"`
 	} `json:"data"`
 }
 
@@ -489,13 +489,20 @@ func (w *worker) ingest(raw []byte) {
 		case "get_available_models", "set_model":
 			data = projectModels(raw)
 		}
+		runningChanged := false
 		w.mu.Lock()
 		w.publish(data, entry{kind: h.Type}, false)
-		if h.Command == "new_session" && h.Success != nil && *h.Success && (h.Data == nil || !h.Data.Cancelled) {
+		// RPC success alone cannot retire the old transcript: native must prove a non-cancelled change.
+		if h.Command == "new_session" && h.Success != nil && *h.Success && h.Data != nil && h.Data.Cancelled != nil && !*h.Data.Cancelled {
+			runningChanged = w.running
+			w.running, w.compacting, w.queued = false, false, 0
 			w.resetHistory()
 			w.publish([]byte(`{"type":"session_reset"}`), entry{kind: "session_reset"}, true)
 		}
 		w.mu.Unlock()
+		if runningChanged {
+			w.onRunning(false)
+		}
 	case "tool_execution_update":
 		w.mu.Lock()
 		w.toolUpdate(raw, h.ToolCallID)
@@ -649,6 +656,7 @@ func (w *worker) resetHistory() {
 		delete(w.pending, key)
 	}
 	w.history = nil
+	w.lastTool = make(map[string]time.Time)
 	w.size = 0
 	w.truncatedThrough = w.seq
 	w.truncated = false

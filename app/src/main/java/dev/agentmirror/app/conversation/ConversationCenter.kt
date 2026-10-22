@@ -337,6 +337,7 @@ class ConversationHub(
         // Command callbacks run after the burst is reduced, so a caller sees the state its own
         // response produced (a confirmed model, a clamped thinking level), never the one before.
         val settled = ArrayList<() -> Unit>()
+        val metadataRefresh = LinkedHashSet<ConversationSession>()
         while (true) {
             val (from, text) = inbound.poll() ?: break
             if (from !== link) continue
@@ -349,8 +350,9 @@ class ConversationHub(
                     val event = payload.obj("event") ?: continue
                     if (event.str("type") == "response") onResponse(s, event)?.let(settled::add)
                     if (event.str("type") == "worker_mode") s.mutableMode.value = paneMode(event.str("mode"))
-                    // A new session or a resumed process: header facts come from Pi again.
-                    if (event.str("type") == "session_reset") settled += { internalCommand(s, "get_state") }
+                    // Native confirmation is authoritative even before/without the worker-only reset.
+                    // Coalesce both signals when they share a burst; header facts still come from Pi.
+                    if (event.isConfirmedNewSession() || event.str("type") == "session_reset") metadataRefresh += s
                     batches.getOrPut(s) { ArrayList() }.add(Triple(payload.long("seq") ?: 0, payload.long("ts") ?: 0, event))
                 }
                 "conversation_ready" -> {
@@ -365,6 +367,7 @@ class ConversationHub(
             }
         }
         batches.forEach { (s, events) -> flush(s, events) }
+        metadataRefresh.forEach { internalCommand(it, "get_state") }
         settled.forEach { it() }
     }
 
@@ -417,14 +420,22 @@ class ConversationHub(
         }
     }
 
+    /**
+     * @contract Success requires the host's boolean confirmation AND a usable string identity.
+     * @post A correlated request settles once; malformed success is visibly unknown, never an empty mount.
+     * @inv No identity is synthesized and no creation is retried when the host may already have acted.
+     */
     private fun onCreated(payload: JsonObject) {
         val reqId = payload.long("req_id") ?: return
         val pending = pendingCreates.remove(reqId) ?: return
         pending.timeout.cancel(false)
-        val ok = payload.bool("ok") == true
-        val ref = payload.str("ref").ifBlank { null }
-        if (ok && ref != null) _refs.update { it + ref }
-        mainPost { pending.onResult(ok, ref, payload.str("reason").ifBlank { null }) }
+        val confirmed = payload["ok"] == JsonPrimitive(true)
+        val ref = (payload["ref"] as? JsonPrimitive)?.takeIf { it.isString }?.content?.takeIf { it.isNotBlank() }
+        val ok = confirmed && ref != null
+        val reason = if (confirmed && ref == null) "主机未返回有效新会话标识，创建结果未确认，请刷新核对"
+            else payload.str("reason").ifBlank { null }
+        if (confirmed && ref != null) _refs.update { it + ref }
+        mainPost { pending.onResult(ok, if (ok) ref else null, reason) }
     }
 
     private fun onResponse(s: ConversationSession, event: JsonObject): (() -> Unit)? {
@@ -436,7 +447,26 @@ class ConversationHub(
             }
         }
         val pending = pendingCommands[id] ?: return null
-        return { finishCommand(pending, event.bool("success") == true, event.str("error").ifBlank { null }, settleEcho = false, data = event.obj("data")) }
+        val newSession = event.str("command") == "new_session"
+        val ok = if (newSession) event.isConfirmedNewSession() else event.bool("success") == true
+        val reason = when {
+            !newSession || ok -> event.str("error").ifBlank { null }
+            event["success"] == JsonPrimitive(true) && event.obj("data")?.get("cancelled") == JsonPrimitive(true) -> "原生取消了新会话，原会话已保留"
+            else -> event.str("error").ifBlank { "主机未确认新会话是否创建，请重新连接核对" }
+        }
+        val visibleItemsBefore = s.mutableState.value.items.size
+        return {
+            if (newSession) {
+                val cancelledEvidence = when (event.obj("data")?.get("cancelled")) {
+                    JsonPrimitive(true) -> "true"
+                    JsonPrimitive(false) -> "false"
+                    null -> "missing"
+                    else -> "invalid"
+                }
+                DiagLog.record("conversation", "new_session source=native_response ref_hash=${s.ref.hashCode()} request_hash=${id.hashCode()} expected_success=true actual_success=${event["success"] == JsonPrimitive(true)} expected_cancelled=false actual_cancelled=$cancelledEvidence confirmed=$ok visible_items_before=$visibleItemsBefore visible_items_after=${s.mutableState.value.items.size} phase=${s.mutablePhase.value}")
+            }
+            finishCommand(pending, ok, reason, settleEcho = false, data = event.obj("data"))
+        }
     }
 
     private fun finishCommand(pending: PendingCommand, ok: Boolean, reason: String?, settleEcho: Boolean = true, data: JsonObject? = null) {

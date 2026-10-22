@@ -219,19 +219,22 @@ data class ConversationState(
         "extension_error" -> notice(seq, NoticeTone.Error, "扩展出错", e.str("error").ifBlank { null })
         "session_info_changed" -> copy(sessionName = e.str("name").ifBlank { null })
         "thinking_level_changed" -> copy(thinkingLevel = e.str("level").ifBlank { null })
-        "session_reset" -> ConversationState(
-            items = items.filter { it is UserTurn && it.delivery != Delivery.Delivered },
-            model = model,
-            modelId = modelId,
-            modelProvider = modelProvider,
-            models = models,
-            thinkingLevels = thinkingLevels,
-            thinkingLevel = thinkingLevel,
-            stream = stream,
-        )
+        "session_reset" -> clearedSession()
         "response" -> response(e)
         else -> this
     }
+
+    /** Native confirmation and a later worker reset project the same idempotent empty session. */
+    private fun clearedSession(): ConversationState = ConversationState(
+        items = items.filter { it is UserTurn && it.delivery != Delivery.Delivered },
+        model = model,
+        modelId = modelId,
+        modelProvider = modelProvider,
+        models = models,
+        thinkingLevels = thinkingLevels,
+        thinkingLevel = thinkingLevel,
+        stream = stream,
+    )
 
     private fun settle(ts: Long): ConversationState = copy(
         running = false,
@@ -460,6 +463,7 @@ data class ConversationState(
         val ok = e.bool("success") == true
         val echo = localKey(id)
         return when (e.str("command")) {
+            "new_session" -> if (e.isConfirmedNewSession()) clearedSession() else this
             "get_state" -> {
                 val data = e.obj("data") ?: return this
                 val model = data.obj("model")
@@ -570,6 +574,11 @@ private fun clip(text: String): String =
     if (text.length <= ConversationState.MAX_TEXT) text else text.take(ConversationState.MAX_TEXT) + "\n…"
 
 private fun tokens(count: Long): String = if (count >= 1000) "${count / 1000}k" else count.toString()
+
+/** @contract RPC success alone is not a session change: Pi must explicitly report not cancelled. */
+internal fun JsonObject.isConfirmedNewSession(): Boolean = this["type"] == JsonPrimitive("response") &&
+    this["command"] == JsonPrimitive("new_session") && this["success"] == JsonPrimitive(true) &&
+    obj("data")?.get("cancelled") == JsonPrimitive(false)
 
 internal fun JsonObject.str(key: String): String = (this[key] as? JsonPrimitive)?.takeIf { it !is JsonNull }?.contentOrNull.orEmpty()
 internal fun JsonObject.obj(key: String): JsonObject? = this[key] as? JsonObject
