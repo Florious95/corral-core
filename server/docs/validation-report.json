@@ -5,7 +5,7 @@
     "contract_clauses": 40,
     "crypto_positive_checks": 6,
     "inline_schemas": 10,
-    "local_links": 506,
+    "local_links": 512,
     "negative_schema_fixtures": 36,
     "positive_schema_fixtures": 124,
     "requirements": 35,
@@ -18,13 +18,13 @@
     "wire_message_types": 34
   },
   "files": {
-    "README.md": "0bbc796c55655ee811a9a7b482032f2c8f9ffcf506f762957146673564dd8282",
+    "README.md": "0d7f6124f05ee90faa4d586f68bc641828f8bcd8da9b3c25ea6b27fc17a0f6e0",
     "TRACEABILITY-MATRIX.md": "0fdb4e1f59e4563fdc048949be2881358f11eeea144f38072e235e9ec629d01f",
     "blueprints/CURSOR-GUI-ADAPTATION-SPEC.md": "ac9b18c360ecd81c6cf9952ae757a95bd5ee7ab297b58124823ae6342de88d10",
-    "blueprints/CURSOR-GUI-ADAPTATION-VALIDATION.json": "e31fc0ad096978adea997f9c44c4a8bfcfdf2edd93b20b9e4e331890cb457710",
+    "blueprints/CURSOR-GUI-ADAPTATION-VALIDATION.json": "abd4bf22bfce9be7b06ebdf302c9aedf7b067f52f83757d5ddf0a3096e0c6a4c",
     "blueprints/CURSOR-GUI-CLIENT-SPEC.md": "80d67dca35f4390eb5091ab0fa75724cb50cebda66f4d9127f752d1cbd13c51c",
-    "blueprints/CURSOR-GUI-M4-VALIDATION.json": "ccd55cacced70b31ee43f1759556ac3104104f6870c032ef9e02c9bb9841d620",
-    "blueprints/CURSOR-GUI-M4-WIRING-SPEC.md": "5b921f971482b746e495178f1046396a7ed11494c05018a864615758ddcb8275",
+    "blueprints/CURSOR-GUI-M4-VALIDATION.json": "3ae07c79c099017f8ab097cf77d3b9656d958c8fe2c241475c54c219e3516d00",
+    "blueprints/CURSOR-GUI-M4-WIRING-SPEC.md": "8ef496f0b9b9d39813819bcea532d53d93c2e4c4579a1db9c6b89d7dff3e1f72",
     "blueprints/evidence/cursor/acp-live-probe.json": "8e00808a415ec3e63870f4ab1c8ae44477bca32eeaf84e7e71bf3bec69e8d9b7",
     "blueprints/evidence/cursor/acp-source-manifest.json": "f572c4fdd69a30cb25085aa086e37cc5ba5142aa6bfa89214040481171fb6d93",
     "blueprints/evidence/cursor/acp-tmux-raw-probe.json": "4789a17f00a2df762fa1a18a27d2336faa00c9234d78473db02cea47f1267232",
@@ -37,6 +37,7 @@
     "blueprints/evidence/cursor/editor-help.txt": "155b879e76cbfdba982e9f657de6d1528cdc8528bf32fd6e3e9d4f4c206ee12a",
     "blueprints/evidence/cursor/installed-public-code-evidence.json": "4039ea98c7e5014864884ccbefbe8b87003020314180d3aab6c32428db1afa73",
     "blueprints/evidence/cursor/m4-deploy-policy-ruling.json": "917f0311526554fed7c4df18f147f9e80864c007b27540ac500f682384bbd2f5",
+    "blueprints/evidence/cursor/m4-ingress-journal-ruling.json": "ebbc80a05683d363091f199d9913fa695d09b4dc560e517ee3baaca29c6ae642",
     "blueprints/evidence/cursor/m4-preflight-boundaries.json": "85c893f92e22252f811c6ecc3ff8661937ae39ffa5cfc80be2f9ddd8829a04f7",
     "blueprints/evidence/cursor/mcp-help.txt": "50c5fa14692569ce0a9d36729c005ce9798d84aca1804674f0691f28d9598d82",
     "blueprints/evidence/cursor/mechanism-probes.json": "24635e9137ea91c2e75ba83e894e790ef1dd099f2ec9a39a60a62af053cce07c",
@@ -53,6 +54,7 @@
     "blueprints/evidence/cursor/session-load-identity-ruling.json": "d75259e3b88e2fcc9d19a6c921e4b02ada37ca2ae92b3aa6d41b68c620ea67b0",
     "blueprints/verify_cursor_design.py": "9442fa432a8c9baf6df11e30dd5fbb01421ec4e45e770bd2bd145862d5eedd36",
     "contracts/ADR-M4-ANDROID-ED25519.md": "60aff86ea602f25d6bc33de9d56b45dadc8f0537a65c7d1acab0d6ef397711b9",
+    "contracts/ADR-M4-INGRESS-JOURNAL.md": "11a621b272f61790f055ba6e48775da4a378c5892fd81f51802302c8bf4fb098",
     "contracts/CTR-01-HOST-IDENTITY-AND-PAIRING.md": "e676eb57ae710283fa30c9c66e43e26b0ee2dc8805ce16c2f5df6862a1dd3a2c",
     "contracts/CTR-02-MULTI-PATH-RACING-ROUTER.md": "b1db2ec460714353bccc391ffdfc731b5371ed88ebac890a24d28cf536011a6f",
     "contracts/CTR-03-TRANSPORT-AND-FRAMING.md": "0754b79ea910d10e5d0a5ab7fb0d40b3fa1b4740c8ba6faadf5900123f8354b3",
@@ -104,7 +106,7 @@
     "tools/probe_tmux_scope.py": "8c49c6c76e989d79a49f6aa4c18e217dfd36758a73bd83927fd616a93e16782f",
     "tools/requirements.txt": "4ec23afac666e74079847dd45d02b6cd405e84198f97ff1dceac91963fdaa057",
     "tools/validate.py": "d866bc4003948bcb6a180b97183867612179863769673208cc560cbe14f78da7",
-    "tools/validate_m4.py": "7c82f4c8ea297f1b22dc15c25966d2772c0b8a8a9da63c58d927d1bdc0aea634",
+    "tools/validate_m4.py": "686cf6eed04d83e3e170ba9b36a992c8f4c75e36c51ec2ae2e6d34ed41d499a9",
     "tools/validate_v11.py": "2b2c535cfcb92b639ff65fcde2519320b0f2f1079fef35f83740d2a73c5900b0"
   }
 }

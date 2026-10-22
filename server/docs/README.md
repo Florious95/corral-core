@@ -30,6 +30,10 @@ Cursor、QuestionnaireCard、ThinkingCard、执行模式/配置动作已由Sol�
 
 [CRYPTO-26](contracts/ADR-M4-ANDROID-ED25519.md)批准app单项固定依赖`org.bouncycastle:bcprov-jdk15to18:1.86`（MIT、零传递依赖），只用完整公钥校验与low-level验签，不注册全局Provider，不改Core/minSdk。决议公开7,177,698字节JAR成本及与Tink/旧I2P的实测取舍；151公开Wycheproof项的JVM结果不冒充API26/最终APK或性能通过。
 
+## M4 Ingress Journal签署
+
+[IJ-01](contracts/ADR-M4-INGRESS-JOURNAL.md)批准有界durable-on-return交割、唯一顺序projector及A/D/P/固定F屏障；不改NF-01的3s和Client限制，不把page cache写入当持久化。公开Operation/Ready/决策与下一Prompt必须等真实投影，恢复幂等且不重发native动作。此为方案签署与参考判据，不是Journal红转绿或性能通过声明。
+
 ## 三端接入顺序
 
 1. 先读自己负责的REQ与矩阵；明确真实体验与SLO档位，再读关联CTR。

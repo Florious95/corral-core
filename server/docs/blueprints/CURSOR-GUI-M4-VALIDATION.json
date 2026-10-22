@@ -1,6 +1,6 @@
 {
   "status": "PASS",
-  "scope": "Offline document/schema/examples plus recorded isolated deployment and JVM crypto-reference receipts only. M4 server/client, Android API26/device, native, deployment, signing, upload, APK-size and performance are NOT accepted.",
+  "scope": "Offline document/schema/examples, reference prefix predicates and recorded failure/deployment/JVM crypto receipts only. Revised Journal/Guard, M4 runtime, Android API26/device, native, deployment, signing, upload, APK-size and performance are NOT accepted.",
   "statistics": {
     "valid_examples": 3,
     "schema_rejections": 7,
@@ -9,10 +9,11 @@
     "new_workspace_schemas": 1,
     "deployment_health_reference_cases": 8,
     "synthetic_argv_pipeline_cases": 10,
-    "recorded_bc_wycheproof_cases": 151
+    "recorded_bc_wycheproof_cases": 151,
+    "ingress_prefix_reference_cases": 8
   },
   "files": {
-    "blueprints/CURSOR-GUI-M4-WIRING-SPEC.md": "5b921f971482b746e495178f1046396a7ed11494c05018a864615758ddcb8275",
+    "blueprints/CURSOR-GUI-M4-WIRING-SPEC.md": "8ef496f0b9b9d39813819bcea532d53d93c2e4c4579a1db9c6b89d7dff3e1f72",
     "schemas/m4/workspaces.schema.json": "117298dc57ae04e0fc9edf9e33a515841992b0820e98f81179460fc81be2113d",
     "examples/cursor-m4-workspaces.json": "dd80566e37e3dd2adce955f54ad59dcafe9d7b7cf9e6c38fbe5dc7f9ac523320",
     "blueprints/evidence/cursor/m4-preflight-boundaries.json": "85c893f92e22252f811c6ecc3ff8661937ae39ffa5cfc80be2f9ddd8829a04f7",
@@ -20,6 +21,8 @@
     "blueprints/evidence/cursor/android-ed25519-dependency-ruling.json": "52c6e15bd73f08f9a7aa891ca7f8bc94410f59b77d69dbf2eb8b430d516106ed",
     "contracts/ADR-M4-ANDROID-ED25519.md": "60aff86ea602f25d6bc33de9d56b45dadc8f0537a65c7d1acab0d6ef397711b9",
     "licenses/bcprov-jdk15to18-1.86-LICENSE.txt": "585deb05dd0946d3e1669c1f98e1169fb7c2cf5d82fef24c9ccb0e0ef4bacd78",
-    "tools/validate_m4.py": "7c82f4c8ea297f1b22dc15c25966d2772c0b8a8a9da63c58d927d1bdc0aea634"
+    "blueprints/evidence/cursor/m4-ingress-journal-ruling.json": "ebbc80a05683d363091f199d9913fa695d09b4dc560e517ee3baaca29c6ae642",
+    "contracts/ADR-M4-INGRESS-JOURNAL.md": "11a621b272f61790f055ba6e48775da4a378c5892fd81f51802302c8bf4fb098",
+    "tools/validate_m4.py": "686cf6eed04d83e3e170ba9b36a992c8f4c75e36c51ec2ae2e6d34ed41d499a9"
   }
 }

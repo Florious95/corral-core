@@ -1,6 +1,6 @@
 # Cursor GUI M4：真实网络接线、生产切换与可用包闭环任务书
 
-> **Sol 架构正本 1.0.2，可派单。含DG-01/DG-02首次部署裁定及CRYPTO-26的API26 Ed25519依赖授权。不是 M4 已实现、生产已更新或 APK 已分发声明。** 调研锚点 `b1a11eb147ecf84c2c25bd96a3e491871321b384`。承接已独立验收的 M0/M1（PR #45）与 M2/M3（PR #88），不重开其既定验收；也不把内部/离线组件绿扩大成网络、主机认证、真机或生产绿。
+> **Sol 架构正本 1.0.3，可派单。含DG-01/DG-02、CRYPTO-26及IJ-01有界Ingress Journal/投影前缀屏障裁定。不是 M4 已实现、生产已更新或 APK 已分发声明。** 调研锚点 `b1a11eb147ecf84c2c25bd96a3e491871321b384`。承接已独立验收的 M0/M1（PR #45）与 M2/M3（PR #88），不重开其既定验收；也不把内部/离线组件绿扩大成网络、主机认证、真机或生产绿。
 >
 > 用户目标：**能完全可用之前不停在局部成果上。** M4 必须把“主机建立 Cursor GUI 会话 → 两端真实打开 → 发消息/收卡片/反向决定 → 断线恢复 → 部署/出包”接成一条链。阻塞某一门时继续其它可执行工作，但未过的门如实保留，不能通过改名或假数据消除。
 
@@ -130,6 +130,8 @@ M4需补充最小host-only binding持久移交：native new/load返回并校验I
 ### 3.3 内部事件到window：坐标与CAS不能直接透传
 
 HostFacade拥有一个adapter的唯一投影消费者，不受手机是否订阅影响；禁止每个viewer竞争读同一个Go channel。**startup接线不能晚：** 现有Start在返回前已同步投影replay，Events仅64槽，单纯Start返回后再drain不能被当作长历史接入方案。M4增加可选host-only `Options.EventSink`（类型`func(Event) error`），在Start之前装好，投影顺序与错误向上语义不变；配置sink时只向sink交付，不双投到无人读取的Events，未配置时保留原Events行为。sink不调用adapter的State/Close/Done等待制造重入锁循环；只能做受限、可判结果的投影移交/持久操作，不能等手机或网络。历史replay按§3.2 staging/去重，队列/临时磁盘/耗时有预算且失败可见，不能无界加内存。Tester须用超过64条的startup replay检验该接线；这属于M4新增宿主seam验收，不把原组件验收扩大解释。实例关闭等Done/消费者结束后才关Store。
+
+**IJ-01增量正式生效：** 合法50×1KiB突发已出现NF-01 deadline红测；[Ingress Journal签署](../contracts/ADR-M4-INGRESS-JOURNAL.md)允许EventSink只做有界、严格顺序的**durable-on-return**交割，再由唯一projector投影。A/D/P与固定F分开，公开Ready/Operation、HTTP/WS终态与下一Prompt均须过真实持久投影屏障；Host.Operation不得绕过它直接采信adapter terminal。File.Write/page cache不算交割，未另签durable fence前不授权buffered-success/group commit。Client队列/NF-01 3s与原红测不改，native Store在Sink前的I/O仍须测量；不能仅换异步就宣称修复。
 
 | 内部事实 | wire投影 | 必须持久的关联 |
 |---|---|---|

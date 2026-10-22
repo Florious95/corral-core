@@ -24,6 +24,8 @@ DEPLOY_POLICY = ROOT / 'blueprints/evidence/cursor/m4-deploy-policy-ruling.json'
 CRYPTO_POLICY = ROOT / 'blueprints/evidence/cursor/android-ed25519-dependency-ruling.json'
 CRYPTO_ADR = ROOT / 'contracts/ADR-M4-ANDROID-ED25519.md'
 CRYPTO_LICENSE = ROOT / 'licenses/bcprov-jdk15to18-1.86-LICENSE.txt'
+INGRESS_POLICY = ROOT / 'blueprints/evidence/cursor/m4-ingress-journal-ruling.json'
+INGRESS_ADR = ROOT / 'contracts/ADR-M4-INGRESS-JOURNAL.md'
 REPORT = ROOT / 'blueprints/CURSOR-GUI-M4-VALIDATION.json'
 
 
@@ -80,13 +82,23 @@ def main():
     require(observed['bc_wycheproof_valid'] == 88 and observed['bc_wycheproof_invalid_rejected'] == 63 and observed['bc_wycheproof_mismatches'] == 0, 'recorded crypto vectors')
     require(observed['jca_provider_registry_unchanged'] and crypto['license']['spdx'] == 'MIT', 'crypto provider/license boundary')
     require('CRYPTO-26' in spec and 'validatePublicKeyFull' in CRYPTO_ADR.read_text() and '2000-2026 The Legion' in CRYPTO_LICENSE.read_text(), 'crypto authority/notice missing')
-    paths = [SPEC, SCHEMA, FIXTURES, PROBE, DEPLOY_POLICY, CRYPTO_POLICY, CRYPTO_ADR, CRYPTO_LICENSE, Path(__file__).resolve()]
+    ingress = json.loads(INGRESS_POLICY.read_text())
+    prefix_cases = ingress['prefix_reference_cases']
+    require(not ingress['production_or_network_touched'] and not ingress['reported_red']['reexecuted_by_architect'], 'ingress evidence scope')
+    require('outcome=unknown adapter_cause=context deadline exceeded' in ingress['reported_red']['stdout'], 'reported ingress red missing')
+    require(len(prefix_cases) == 8, 'ingress reference case coverage')
+    for c in prefix_cases:
+        require(0 <= c['P'] <= c['D'] <= c['A'], 'invalid journal watermarks')
+        predicate = c['native_terminal_proven'] and c['nf_flush_succeeded'] and not c['relevant_projection_failure'] and c['D'] >= c['F'] and c['P'] >= c['F']
+        require(predicate == c['reference_public_terminal_gate'] == c['expected_public_terminal_gate'], 'ingress reference gate mismatch')
+    require('durable-on-return' in ingress['selected_mode'] and 'IJ-01' in spec and 'Host.Operation' in INGRESS_ADR.read_text(), 'ingress signed boundaries missing')
+    paths = [SPEC, SCHEMA, FIXTURES, PROBE, DEPLOY_POLICY, CRYPTO_POLICY, CRYPTO_ADR, CRYPTO_LICENSE, INGRESS_POLICY, INGRESS_ADR, Path(__file__).resolve()]
     report = {
         'status': 'PASS',
-        'scope': 'Offline document/schema/examples plus recorded isolated deployment and JVM crypto-reference receipts only. M4 server/client, Android API26/device, native, deployment, signing, upload, APK-size and performance are NOT accepted.',
+        'scope': 'Offline document/schema/examples, reference prefix predicates and recorded failure/deployment/JVM crypto receipts only. Revised Journal/Guard, M4 runtime, Android API26/device, native, deployment, signing, upload, APK-size and performance are NOT accepted.',
         'statistics': {**counts, 'public_acceptance_obligations': len(ids), 'new_workspace_schemas': 1,
                        'deployment_health_reference_cases': len(health_cases), 'synthetic_argv_pipeline_cases': len(argv_cases),
-                       'recorded_bc_wycheproof_cases': 151},
+                       'recorded_bc_wycheproof_cases': 151, 'ingress_prefix_reference_cases': len(prefix_cases)},
         'files': {str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest() for p in paths},
     }
     REPORT.write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n')

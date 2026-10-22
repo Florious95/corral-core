@@ -1,0 +1,135 @@
+{
+  "scope": "Architecture review only. Reads the Developer-provided red receipt and public production source; does not run the private red suite, a journal implementation, Go build, native model, production daemon or performance test. Prefix cases are a reference predicate, not implementation acceptance.",
+  "main_head": "132036b032bd4e38873ded985a2295c2abd6f6d2",
+  "developer_head": "16429fca6e1391ec676c20f8bbd06e9cc351b976",
+  "reported_red": {
+    "path": ".team/nodes/cursor-gui-m4-dev/evidence/go-legal-native-burst-direct-red-v2.txt",
+    "sha256": "2a18a89f6de18a4f06965db7dd40d9b6d6a1921859549f3c917882ffb587b53f",
+    "stdout": "=== RUN   TestLegalFiftyNotificationBurstCompletesWithoutAnyViewer\n    burst_test.go:54: legal native burst lost: outcome=unknown adapter_cause=context deadline exceeded\n--- FAIL: TestLegalFiftyNotificationBurstCompletesWithoutAnyViewer (4.20s)\nFAIL\nFAIL\tgithub.com/agentmirror/agentmirror/internal/hostfacade\t5.158s\nFAIL\n",
+    "reexecuted_by_architect": false
+  },
+  "reviewed_source_sha256": {
+    "server/internal/cursorprovider/adapter.go": "8ac68eadef63e0d562622a079ed861db1c0f489b77d1916b0339761e64bd4b3a",
+    "server/internal/cursorprovider/native_events.go": "5066d638d57f0baac318567eeda5a08b732a2177bfe63a394ec3de5ba338c649",
+    "server/internal/cursorprovider/store.go": "d93df58b43e72136432beb8337c541ce1243dfe0ccd2a7ee9910f3d5576c511f",
+    "server/internal/hostfacade/projection.go": "642bd99d0188a9abb1abf9c54e44f476e72cd43145261491f5e5bcc03330a5af",
+    "server/internal/hostfacade/text.go": "162deaac2e11a3ca167df48a5444caebedd2096866ce44d6c8d33a4590aa2cb8",
+    "server/internal/hostfacade/archive.go": "b5d3ad23a94729a90f75bc87b45317c21d45054eb68eac452d8c95aacc01ccf3",
+    "server/internal/hostfacade/blob.go": "ed4c3559e0de48d8530d314ca7c24478860b21da8ac62b529460930fa507bf80",
+    "server/internal/hostfacade/commands.go": "d053e618d4cf3800fae4af9510d4ea9b3ec448cc5091c1618d4db3166fe8ab71",
+    "server/internal/hostfacade/admission.go": "c368e0700138aa29329f2918b8dce62fef2c876dc85932771b2703ff16a417f2"
+  },
+  "confirmed_code_boundaries": [
+    "Adapter EventSink is called synchronously under emit serialization.",
+    "Host text/Blob/quota/archive persistence has multiple Sync sites in the callback path.",
+    "Adapter native Store archive/card persistence occurs before EventSink and is not removed by a host journal.",
+    "Host.Operation currently consults native Adapter.Operation while host intent is pending; asynchronous projection requires a common prefix gate on that shortcut."
+  ],
+  "prefix_reference_cases": [
+    {
+      "name": "durable_not_projected",
+      "A": 50,
+      "D": 50,
+      "P": 49,
+      "F": 50,
+      "native_terminal_proven": true,
+      "relevant_projection_failure": false,
+      "expected_public_terminal_gate": false,
+      "reference_public_terminal_gate": false,
+      "nf_flush_succeeded": true
+    },
+    {
+      "name": "appended_not_durable",
+      "A": 50,
+      "D": 49,
+      "P": 49,
+      "F": 50,
+      "native_terminal_proven": true,
+      "relevant_projection_failure": false,
+      "expected_public_terminal_gate": false,
+      "reference_public_terminal_gate": false,
+      "nf_flush_succeeded": true
+    },
+    {
+      "name": "complete_prefix",
+      "A": 50,
+      "D": 50,
+      "P": 50,
+      "F": 50,
+      "native_terminal_proven": true,
+      "relevant_projection_failure": false,
+      "expected_public_terminal_gate": true,
+      "reference_public_terminal_gate": true,
+      "nf_flush_succeeded": true
+    },
+    {
+      "name": "fixed_prefix_not_moving_tail",
+      "A": 75,
+      "D": 75,
+      "P": 50,
+      "F": 50,
+      "native_terminal_proven": true,
+      "relevant_projection_failure": false,
+      "expected_public_terminal_gate": true,
+      "reference_public_terminal_gate": true,
+      "nf_flush_succeeded": true
+    },
+    {
+      "name": "native_not_terminal",
+      "A": 50,
+      "D": 50,
+      "P": 50,
+      "F": 50,
+      "native_terminal_proven": false,
+      "relevant_projection_failure": false,
+      "expected_public_terminal_gate": false,
+      "reference_public_terminal_gate": false,
+      "nf_flush_succeeded": true
+    },
+    {
+      "name": "projection_failed",
+      "A": 50,
+      "D": 50,
+      "P": 49,
+      "F": 50,
+      "native_terminal_proven": true,
+      "relevant_projection_failure": true,
+      "expected_public_terminal_gate": false,
+      "reference_public_terminal_gate": false,
+      "nf_flush_succeeded": true
+    },
+    {
+      "name": "adapter_ready_without_host_projection",
+      "A": 50,
+      "D": 50,
+      "P": 48,
+      "F": 50,
+      "native_terminal_proven": true,
+      "relevant_projection_failure": false,
+      "expected_public_terminal_gate": false,
+      "reference_public_terminal_gate": false,
+      "nf_flush_succeeded": true
+    },
+    {
+      "name": "nf_failure_cannot_be_hidden_by_projected_prefix",
+      "A": 50,
+      "D": 50,
+      "P": 50,
+      "F": 50,
+      "native_terminal_proven": true,
+      "nf_flush_succeeded": false,
+      "relevant_projection_failure": false,
+      "expected_public_terminal_gate": false,
+      "reference_public_terminal_gate": false
+    }
+  ],
+  "selected_mode": "durable-on-return; buffered-success/group-commit is not authorized by this ruling",
+  "unchanged_constraints": [
+    "Client queue/frame limits",
+    "NF-01 3s deadline",
+    "original legal-burst assertions and measurement endpoints",
+    "frozen v1/v1.1 wire"
+  ],
+  "production_or_network_touched": false,
+  "predicate_scope": "Reference prefix/terminal gate assumes correct identity, instance, authorization and durable source-to-wire mapping; it does not implement those prerequisites."
+}
