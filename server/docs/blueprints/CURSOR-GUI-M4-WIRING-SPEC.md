@@ -1,6 +1,6 @@
 # Cursor GUI M4：真实网络接线、生产切换与可用包闭环任务书
 
-> **Sol 架构正本 1.0.4，可派单。含DG-01/DG-02、CRYPTO-26、IJ-01及DP-01公开归一化事件/安全Fallback裁定。不是 M4 已实现、生产已更新或 APK 已分发声明。** 调研锚点 `b1a11eb147ecf84c2c25bd96a3e491871321b384`。承接已独立验收的 M0/M1（PR #45）与 M2/M3（PR #88），不重开其既定验收；也不把内部/离线组件绿扩大成网络、主机认证、真机或生产绿。
+> **Sol 架构正本 1.0.5，可派单。含DG-01/DG-02、CRYPTO-26、IJ-01、DP-01及DR-01会话路由/受控兼容槽裁定。不是 M4 已实现、生产已更新或 APK 已分发声明。** 调研锚点 `b1a11eb147ecf84c2c25bd96a3e491871321b384`。承接已独立验收的 M0/M1（PR #45）与 M2/M3（PR #88），不重开其既定验收；也不把内部/离线组件绿扩大成网络、主机认证、真机或生产绿。
 >
 > 用户目标：**能完全可用之前不停在局部成果上。** M4 必须把“主机建立 Cursor GUI 会话 → 两端真实打开 → 发消息/收卡片/反向决定 → 断线恢复 → 部署/出包”接成一条链。阻塞某一门时继续其它可执行工作，但未过的门如实保留，不能通过改名或假数据消除。
 
@@ -13,7 +13,7 @@
 1. **服务端 HostFacade 属于 daemon，不属于手机。** 它拥有授权实例注册表、持久窗口历史、Blob、操作结果与客户端能力投影。`cursorprovider` 继续只懂 native ACP/内部投影；不将 HTTP、手机订阅或 Bearer 塞回适配器。[DP-01](../contracts/ADR-M4-CURSOR-DISCLOSURE.md)已固定P9/D3/S1归一化公开集合与来源证明：session/update是外层分派，不是整份raw公开权限；未知布局/rpc_error/stop_reason只走安全摘要，不用cursor.*或任意method字符串兜底。
 2. **同一9900入口，协议分层隔离。** 既有明文HTTP/legacy WS保持原样；新增common仅经TLS。用受限的一次性TLS/明文listener分类器接入现有LAN/tailnet listener，按连接分到两个独立HTTP handler，不把9900整体改TLS-only、不新增用户必须转发的9901端口、不做每消息嗅探。
 3. **完整1.1，不借旧auth伪装。** common `/ws` 的首帧是profile_hello，真正使用CTR-01短期Bearer、TLS pin与客户端持钥认证；不将legacy配对token当新能力证明。旧入口永远不返回假common ready。
-4. **CR-01继续有效：不要求发新Core。** Android app内单owner互斥legacy/common driver；复用公开transport接口与app选路。已运行legacy ConnectionManager不能承载完整1.1，见 [实际jar探针](evidence/cursor/client-core-seam-ruling.json)。Desktop共享Web业务、Tauri窄网络桥，普通浏览器的能力限制不被隐瞒。
+4. **不要求发新Core，DR-01修订单物理WS前置。** [会话定向路由与兼容槽](../contracts/ADR-M4-DRIVER-COMPAT-ROUTING.md)授权一个host owner管理原Legacy≤1与Cursor Common≤1两个明确槽，旧Pi/Grok/TUI保持Legacy，不全局切Common、不等全桥。exclusive原单槽规则保留，不许第三根/每会话WS。旧ConnectionManager不能承载完整1.1的[实际jar事实](evidence/cursor/client-core-seam-ruling.json)不变；Desktop同义，Tauri安全边界不变。
 5. **GUI新建/恢复不等于劫持TUI。** `NewTmuxTransport`只创建显式新ACP pane，不能原地把任意正在运行的Cursor TUI变RPC。入口提供“新建Cursor GUI”及“恢复已登记GUI”；原TUI仍是TUI。无原生ID/授权/已验证导入路径，不宣称导入了旧聊天。
 6. **无模型网络E2E与真实Cursor分账。** 前者必须真TLS/HTTP/WS/主机进程/native fixture全链路，后者必须官方可执行程序/已有登录/真实最小prompt；不能用fixture替代实际可用凭证。
 7. **生产只由Leader/授权Operator操作。** 执行席不得触碰生产daemon或用户tmux。当前swap helper不是零中断HA且不能独立恢复“新进程未监听”形状；§8给出已复现的安全补门，不假称脚本一响就安全。
@@ -173,13 +173,13 @@ CommonHandler先停止新意图、fence写者并给未决有限结果，再停�
 
 ### 4.1 单owner与导航入口
 
-在`ServiceWire`边界落实CR-01 `HostConnectionOwner`：LegacyDriver继续用原Core manager，CommonHostDriver真走TLS/auth/profile/prepare/commit，所有start/resume/pause/network/reconnect/release只驱动当前分支。现有manager getter、前台service pump、fallback pump、Notification/Conversation decorators都不能在common时懒创建旧manager或窃取消息。复用app OkHttp/tsnet拨号，但扩展可信Request上下文与TLS pin；保持现有Maven pin和legacy默认行为。
+在ServiceWire边界落实CR-01/DR-01唯一HostConnectionOwner：LegacyDriver复用原Core manager，CommonHostDriver真走TLS/auth/profile/prepare/commit；exclusive仍互斥，显式COMPAT_DUAL各槽≤1且独立lease/代次/凭据/端点/状态。service/network/退出由同一owner分派，切tab不互断连接。现有getter/pump/decorator不能创建第二legacy manager、抢listener或把common状态写进旧config/uploadBase；保持Maven pin与legacy默认。
 
 导航区分本地`LegacyRef`与`CommonSessionKey(host_id,session_id)`，不将UUID拼成假的tmux ref。工作区入口从授权目录取ID，创建按钮调用SessionCreate后轮询同Operation并打开Session；结果unknown只对账，不自动再次create。已登记GUI从SessionList打开；恢复按钮调用SessionResume，不在页面首次组合中偷偷启动模型。
 
 **SessionRoute.kt最前面的分支规则：** 在任何`ConversationCenter.hub.session(ref)`、`ensureSessionConnection`、`createSessionViewModel`及ServiceWire.manager副作用之前，用可信导航/Session/Manifest选择common。只有profile=1.1且有read权限，Session.provider=cursor、Manifest.native_protocol=acp且绑定有效时进入新`CommonConversationRoute`；metadata加载中显示缓存/明确loading，不先建TUI“兜底”。provider=cursor本身不足以证明ACP：普通Cursor TUI仍走terminal。曾证明RPC的会话断线不自动改raw输入到ACP pane。
 
-已有`SessionViewModel`保留legacy终端职责。新增app级`CommonConversationViewModel`组合已有CommonConversationSession/ViewportReducer/ActionDispatcher，不将整个终端VM改造成Cursor解析器。common主机若打开终端页，用窄transport port把terminal_stream_v2接已有emulator/presenter，保持原尺寸/鼠标/快照/输入语义；不能让它调用未运行的旧manager。Provider/terminal兼容见§6。
+已有SessionViewModel保持Legacy终端职责；新增CommonConversationViewModel组合已有surface组件，不把终端VM改成Cursor解析器。本轮Pi/传统终端继续走自己真实运行的Legacy槽；只有以后完整bridge并明确选择common-only的会话才用terminal_stream_v2/Pi规范化port。host有common能力不是迁移所有会话的依据，见§6/DR-01。
 
 ### 4.2 真实port对照（使用现有接口，不重写离线库）
 
@@ -213,7 +213,7 @@ CommonHandler先停止新意图、fence写者并给未决有限结果，再停�
 
 RichCard实例按card_id复用，revision时`update`，离开/删除时`destroy`；text/resource/unknown分别处理。DOM只用textContent/createTextNode；按钮意图交Dispatcher；窗口虚拟化/锚点补偿与Android同义。WS/HTTP/Manifest刷新与Node单测使用同一ports，不将fetch藏在卡片里。
 
-common生产平台用Tauri窄桥：系统安全存储中的client key生成/签名、配对验签/信任上下文，及仅已配对host句柄/允许路径的TLS pin、Bearer、受限WS/HTTP send/read/close/cancel；Rust内无卡片/Provider业务。授权材料不进URL/日志/DOM。共享JS client单owner选择legacy/common；桥与JS两侧都有队列/字节预算、epoch fence及终结回调，不因IPC无限缓存。
+common生产平台用Tauri窄桥：系统安全存储中的client key生成/签名、配对验签/信任上下文，及仅已配对host句柄/允许路径的TLS pin、Bearer、受限WS/HTTP send/read/close/cancel；Rust内无卡片/Provider业务。授权材料不进URL/日志/DOM。共享HostController按DR-01管理legacy/common明确槽并按SessionAddress选路，不为每tab new连接；桥与JS两侧有队列/字节预算、epoch fence及终结回调，不因IPC无限缓存。
 
 **纯浏览器边界：** 标准WebSocket不能设置Authorization，普通JS不能读取TLS SPKI。M4不悄悄加cookie票据、query token、伪auth首帧或关闭TLS校验；浏览器用注入fixture transport验证共享业务，真正Desktop用Tauri桥验证生产认证。若用户另要求纯浏览器也生产直连，必须独立正式认证增量，不能把那项未实现冒充本轮Desktop失败或假成功。Tauri构建走CI/授权远端，不在Mac执行Cargo。
 
@@ -225,12 +225,12 @@ common生产平台用Tauri窄桥：系统安全存储中的client key生成/签�
 |---|---|
 | 老Android/Web+Pi/Grok/Cursor TUI | auth/list/subscribe/input/resize/二进制/通知/conversation_v1完全走旧支；不开common实例 |
 | 新common+Cursor ACP | 真1.1 Session/Manifest/window/rich/action；不碰Pi gui-worker |
-| 新common+传统TUI（含Cursor TUI/Grok） | terminal_stream_v2显式适配现有bridge/emulator；未知字节不塞SurfaceCodec；原尺寸哲学与背压不变 |
-| 新common+已支持Pi结构化会话 | 复用既有Pi backend，显式规范化到common item/能力；不把Pi event原样当card。未具备时不能切该host默认profile使现有Pi功能消失 |
+| 新客户端同时用传统TUI（含Cursor TUI/Grok） | 当前走原Legacy槽；未来完整bridge才可common terminal_stream_v2，不把未知字节塞SurfaceCodec |
+| 新客户端同时用Pi结构化会话 | 当前走原Legacy conversation_v1/guirpc；未来完整规范化桥后才能迁移，绝不把Pi raw event当common Card |
 | v1 common viewer+1.1交互 | cursor/new卡按既定read-only fallback；旧端看消息不取消有资格的新端问卷 |
 | 双端1.1 | 每client/host各自唯一writer；共享交互CAS一胜一冲突，非主机全局只允许一台手机 |
 
-Android同一host不可保留legacy WS处理Pi，又开第二根common WS处理Cursor。要以common作为默认host driver，必须先补齐该host实际使用的terminal/Pi兼容ports；在此之前可用明确测试配置验证新链路，但不能宣布“默认已完全可用”。后台tab/切换/输入/通知/尺寸与首帧均在混合场景核验。
+**DR-01正式授权限定COMPAT_DUAL：** 同host唯一owner可保留原legacy连接处理旧Pi/Grok/TUI，并管理一根common处理Cursor GUI，稳态各≤1/合计≤2；不是私开自治旁路。完整legacy桥不再是当前Cursor可用前置。仅未来关闭legacy槽/全局common-only仍须全桥门；受控兼容模式通过安全/混合场景/后台通知与真实性能门后可作为正式M4交付。private ACP pane必须由服务端guard禁止legacy raw控制。
 
 ## 7. 无模型真实网络回归与实机验收
 
@@ -262,7 +262,7 @@ Developer只读本正本、公共Schema/fixtures与既有公开生产API，不�
 | M4-14 | 空闲managed lease退租后私有daemon重启/GUI恢复；另测busy旧pane仍活、load无sessionId回显 | 空闲真恢复原native ID/历史；CL-01合法；busy不误杀/duplicate，旧turn未知不假完成；恢复边界可见 |
 | M4-15 | 超过64条startup/load replay与live交错，旧archive已有同消息 | Start期间sink已可用、无无人消费的队列溢出；replay不重复追加/不串下一turn，staging有界；外部历史无证明则标不完整 |
 | M4-16 | 100万索引历史/超1MiB正文、容量/磁盘故障、内部安全退休 | 不读全库；真保留边界/资源引用；满盘失败不静默丢记录 |
-| M4-17 | SessionRoute进入Cursor GUI时触发service/network/manager getter | common分支先于legacy副作用；单owner无双WS/假READY；原Core hash不变 |
+| M4-17 | SessionRoute进入Cursor GUI时触发service/network/manager getter | 来源路由先于错误副作用；exclusive原单槽不变，DR-01 compat各槽≤1/合计≤2，不伪READY；Core hash不变 |
 | M4-18 | UI实际发送prompt→native fixture推卡→问卷/审批→结束 | Android screenshot/视频及Desktop真实WebView；host/operation关联，无仅fixture直喂UI |
 | M4-19 | Reading流式、分页、资源/折叠、后台重进与旋转 | 原锚点≤1dp、草稿/展开保留；不白屏/不抢尾，后台无ticker/永久轮询 |
 | M4-20 | 混合Pi/Grok/TUI/通知/多tab+新Cursor | §6全部适用行通过；新profile不破坏原首帧/鼠标/尺寸/快捷输入 |
@@ -427,7 +427,7 @@ cmp "$APK" "$OUT/115-roundtrip.apk"
 |---|---|---|---|
 | M4-A 网络根 | common身份/TLS/portmux/profile/auth；main/api组合接线 | 私有daemon同端口legacy/common真握手，不启动模型 | M4-01～04；legacy回归；不等UI |
 | M4-B HostFacade | workspace/session注册、Cursor工厂、binding/replay、历史/Blob/operation/CAS映射 | TLS客户端真创建并window/subscribe/decision，无手写假handler | M4-05～16；与A接口公开冻结，Tester不看开发实现猜判据 |
-| M4-C Android接线 | owner/ports、导航优先分支、Common VM/Route/composer/资源/动作 | 真实测试host点开并双向交互，旧Core hash不变 | M4-17～20；同app模块一个开发席施工 |
+| M4-C Android接线 | DR-01 owner/兼容槽、会话来源导航、Common VM/Route/composer/资源/动作 | 真实测试host点开并双向交互，旧Core hash不变 | M4-17～20；同app模块一个开发席施工 |
 | M4-D Desktop接线 | 共用Web owner/page/port、Tauri网络窄桥 | 实际WebView真TLS会话与动作 | M4-10/18/20；Rust CI/远端构建 |
 | M4-E 验收/原生探针 | Tester并行私有红测、fixture-native、真实官方Cursor、性能 | 每条有原始值/结果、red→green、新构建截图/录屏 | 不用单测代替设备/真实native |
 | M4-F 发布闭环 | deploy guard、状态兼容、G-SIGN、最终APK、115与真机说明 | 私有故障恢复先绿，再Leader部署；最终文件回读一致 | M4-21～23；Operator权限，不交施工席操作生产 |

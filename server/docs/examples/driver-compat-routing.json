@@ -1,0 +1,25 @@
+{
+  "notice": "Architecture reference fixtures only. Credential/binding/coverage booleans represent already verified internal premises, never flags trusted from native or client JSON. They do not accept an implementation.",
+  "routing_cases": [
+    {"name": "pi-stays-legacy-with-v11-host", "backend": "legacy_pi_rpc", "legacy_authorized": true, "common_authorized": true, "common_only_requested": false, "bridge_fully_covered": false, "expected_route": "legacy", "expected_common_only_accepted": false},
+    {"name": "grok-terminal-stays-legacy", "backend": "legacy_terminal", "legacy_authorized": true, "common_authorized": true, "common_only_requested": false, "bridge_fully_covered": false, "expected_route": "legacy", "expected_common_only_accepted": false},
+    {"name": "ordinary-cursor-tui-is-not-acp", "backend": "legacy_cursor_tui", "legacy_authorized": true, "common_authorized": true, "common_only_requested": false, "bridge_fully_covered": false, "expected_route": "legacy", "expected_common_only_accepted": false},
+    {"name": "verified-managed-cursor-gui", "backend": "managed_cursor_acp", "legacy_authorized": true, "common_authorized": true, "common_only_requested": false, "bridge_fully_covered": false, "expected_route": "common", "expected_common_only_accepted": false},
+    {"name": "gui-without-common-credential-never-falls-back", "backend": "managed_cursor_acp", "legacy_authorized": true, "common_authorized": false, "common_only_requested": false, "bridge_fully_covered": false, "expected_route": "common_pairing_required", "expected_common_only_accepted": false},
+    {"name": "pi-with-only-common-grant-does-not-escalate", "backend": "legacy_pi_rpc", "legacy_authorized": false, "common_authorized": true, "common_only_requested": false, "bridge_fully_covered": false, "expected_route": "legacy_pairing_required", "expected_common_only_accepted": false},
+    {"name": "provider-name-alone-is-not-binding", "backend": "provider_cursor_without_binding", "legacy_authorized": true, "common_authorized": true, "common_only_requested": false, "bridge_fully_covered": false, "expected_route": "metadata_required", "expected_common_only_accepted": false},
+    {"name": "partial-bridge-cannot-enable-common-only", "backend": "legacy_pi_rpc", "legacy_authorized": true, "common_authorized": true, "common_only_requested": true, "bridge_fully_covered": false, "expected_route": "legacy", "expected_common_only_accepted": false},
+    {"name": "proven-full-bridge-and-explicit-policy", "backend": "legacy_pi_rpc", "legacy_authorized": true, "common_authorized": true, "common_only_requested": true, "bridge_fully_covered": true, "expected_route": "common_legacy_bridge", "expected_common_only_accepted": true},
+    {"name": "full-bridge-does-not-silently-migrate", "backend": "legacy_terminal", "legacy_authorized": true, "common_authorized": true, "common_only_requested": false, "bridge_fully_covered": true, "expected_route": "legacy", "expected_common_only_accepted": false}
+  ],
+  "steady_slot_cases": [
+    {"mode": "LEGACY_ONLY", "legacy": 1, "common": 0, "expected": true},
+    {"mode": "LEGACY_ONLY", "legacy": 1, "common": 1, "expected": false},
+    {"mode": "COMMON_ONLY", "legacy": 0, "common": 1, "expected": true},
+    {"mode": "COMMON_ONLY", "legacy": 1, "common": 1, "expected": false},
+    {"mode": "COMPAT_DUAL", "legacy": 1, "common": 1, "expected": true},
+    {"mode": "COMPAT_DUAL", "legacy": 2, "common": 0, "expected": false},
+    {"mode": "COMPAT_DUAL", "legacy": 0, "common": 2, "expected": false},
+    {"mode": "COMPAT_DUAL", "legacy": 1, "common": 0, "expected": true}
+  ]
+}

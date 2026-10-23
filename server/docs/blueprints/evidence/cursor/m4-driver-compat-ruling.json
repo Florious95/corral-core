@@ -1,0 +1,142 @@
+{
+  "scope": "Architecture reference and public-source inspection only. No client socket, daemon, native model, private Tester suite, Core modification or performance test runs. The new compat mode is explicitly authorized, not claimed as implemented.",
+  "main_head": "f2a16236aa03de7af8484196a658de66788ae387",
+  "developer_head": "872d76792d993ab872054a2755cd5e8dfa3f8661",
+  "source_facts": {
+    "cursor_only_persisted_record_validation": true,
+    "cursor_only_create": true,
+    "implemented_common_capability_literals": [
+      "control_plane_v1",
+      "host_identity_v2",
+      "path_migration_v1",
+      "corral_common_v1_1",
+      "conversation_window_v1",
+      "provider_spi_v1",
+      "rich_surface_v1",
+      "provider_cursor_acp_v1",
+      "questionnaire_v1",
+      "thinking_v1",
+      "session_management_v1"
+    ],
+    "terminal_stream_v2_advertised_in_reviewed_implementation": false,
+    "legacy_allowed_only_in_exclusive_legacy_mode": true,
+    "exclusive_select_force_closes_tracked": true,
+    "provider_router_globally_requires_cursor_acp": true
+  },
+  "reviewed_source_sha256": {
+    "app/src/main/java/dev/agentmirror/app/service/ServiceWire.kt": "b879d42a6e77415168c104b264c825ebfed17c59afd77d7bcf852ea82c50a505",
+    "app/src/main/java/dev/agentmirror/app/conversation/surface/CommonHostDriver.kt": "f6c498cf5e32a45a6b194561e117c56ac6a689bc480a1bbdef00eb5d8550a36f",
+    "server/internal/hostfacade/host.go": "0d1edaba17bf5bafc6d5c4c5df56c6b6fde6219e016fd2919990ea3ff57dd20a",
+    "server/internal/hostfacade/admission.go": "93e718c82d5f1f0f336fb1c7c5bdfc9b973819b56ba1e1b5ba1e9d60b48a5e14",
+    "server/internal/commonapi/server.go": "aef5b87a763a14de524b646959f2488456f28accf9d60d95613cacd7bafc2399",
+    "server/internal/commonapi/provider.go": "5db959b255235024ca77a6b783d712c53f3e88716dc28b93b55637d1829a52ea",
+    "server/internal/api/session.go": "faa5f45fa28bf33446ac301ee111e9cb67ebd93286b8366f36c8919facebff22",
+    "server/internal/api/conversation.go": "9e3c911ac0fcd1753196e6174f37d6a227f581c09e713e08c1f86e3ed28b67b8"
+  },
+  "routing_reference_cases": [
+    {
+      "name": "pi-stays-legacy-with-v11-host",
+      "reference_route": "legacy",
+      "reference_common_only_accepted": false
+    },
+    {
+      "name": "grok-terminal-stays-legacy",
+      "reference_route": "legacy",
+      "reference_common_only_accepted": false
+    },
+    {
+      "name": "ordinary-cursor-tui-is-not-acp",
+      "reference_route": "legacy",
+      "reference_common_only_accepted": false
+    },
+    {
+      "name": "verified-managed-cursor-gui",
+      "reference_route": "common",
+      "reference_common_only_accepted": false
+    },
+    {
+      "name": "gui-without-common-credential-never-falls-back",
+      "reference_route": "common_pairing_required",
+      "reference_common_only_accepted": false
+    },
+    {
+      "name": "pi-with-only-common-grant-does-not-escalate",
+      "reference_route": "legacy_pairing_required",
+      "reference_common_only_accepted": false
+    },
+    {
+      "name": "provider-name-alone-is-not-binding",
+      "reference_route": "metadata_required",
+      "reference_common_only_accepted": false
+    },
+    {
+      "name": "partial-bridge-cannot-enable-common-only",
+      "reference_route": "legacy",
+      "reference_common_only_accepted": false
+    },
+    {
+      "name": "proven-full-bridge-and-explicit-policy",
+      "reference_route": "common_legacy_bridge",
+      "reference_common_only_accepted": true
+    },
+    {
+      "name": "full-bridge-does-not-silently-migrate",
+      "reference_route": "legacy",
+      "reference_common_only_accepted": false
+    }
+  ],
+  "steady_slot_reference_cases": [
+    {
+      "mode": "LEGACY_ONLY",
+      "legacy": 1,
+      "common": 0,
+      "reference_accept": true
+    },
+    {
+      "mode": "LEGACY_ONLY",
+      "legacy": 1,
+      "common": 1,
+      "reference_accept": false
+    },
+    {
+      "mode": "COMMON_ONLY",
+      "legacy": 0,
+      "common": 1,
+      "reference_accept": true
+    },
+    {
+      "mode": "COMMON_ONLY",
+      "legacy": 1,
+      "common": 1,
+      "reference_accept": false
+    },
+    {
+      "mode": "COMPAT_DUAL",
+      "legacy": 1,
+      "common": 1,
+      "reference_accept": true
+    },
+    {
+      "mode": "COMPAT_DUAL",
+      "legacy": 2,
+      "common": 0,
+      "reference_accept": false
+    },
+    {
+      "mode": "COMPAT_DUAL",
+      "legacy": 0,
+      "common": 2,
+      "reference_accept": false
+    },
+    {
+      "mode": "COMPAT_DUAL",
+      "legacy": 1,
+      "common": 0,
+      "reference_accept": true
+    }
+  ],
+  "supersession": "CR-01 one-owner remains. Its blanket single-physical-WS restriction is replaced only in the explicitly authorized same-host COMPAT_DUAL mode (one existing legacy slot and one common slot). Exclusive-mode limits/tests remain.",
+  "frozen_wire_modified": false,
+  "implementation_accepted": false,
+  "production_or_network_touched": false
+}

@@ -30,6 +30,9 @@ DISCLOSURE_ADR = ROOT / 'contracts/ADR-M4-CURSOR-DISCLOSURE.md'
 DISCLOSURE_POLICY = ROOT / 'blueprints/evidence/cursor/m4-cursor-disclosure-ruling.json'
 DISCLOSURE_EXAMPLES = ROOT / 'examples/cursor-disclosure-policy.json'
 SAFE_FALLBACK_SCHEMA = ROOT / 'schemas/m4/safe-fallback.schema.json'
+DRIVER_ADR = ROOT / 'contracts/ADR-M4-DRIVER-COMPAT-ROUTING.md'
+DRIVER_POLICY = ROOT / 'blueprints/evidence/cursor/m4-driver-compat-ruling.json'
+DRIVER_EXAMPLES = ROOT / 'examples/driver-compat-routing.json'
 REPORT = ROOT / 'blueprints/CURSOR-GUI-M4-VALIDATION.json'
 
 
@@ -117,14 +120,34 @@ def main():
         else:
             safe_negative += 1
     require('DP-01' in spec and safe_positive == 3 and safe_negative == 10, 'disclosure coverage')
-    paths = [SPEC, SCHEMA, FIXTURES, PROBE, DEPLOY_POLICY, CRYPTO_POLICY, CRYPTO_ADR, CRYPTO_LICENSE, INGRESS_POLICY, INGRESS_ADR, DISCLOSURE_ADR, DISCLOSURE_POLICY, DISCLOSURE_EXAMPLES, SAFE_FALLBACK_SCHEMA, Path(__file__).resolve()]
+    driver = json.loads(DRIVER_EXAMPLES.read_text())
+    driver_receipt = json.loads(DRIVER_POLICY.read_text())
+    require(not driver_receipt['production_or_network_touched'] and not driver_receipt['implementation_accepted'] and not driver_receipt['frozen_wire_modified'], 'driver reference scope')
+    require(len(driver['routing_cases']) == len(driver_receipt['routing_reference_cases']) == 10, 'driver routing reference coverage')
+    for c, observed_route in zip(driver['routing_cases'], driver_receipt['routing_reference_cases']):
+        accepted = False
+        if c['backend'] == 'managed_cursor_acp':
+            route = 'common' if c['common_authorized'] else 'common_pairing_required'
+        elif c['backend'] in ('legacy_pi_rpc', 'legacy_terminal', 'legacy_cursor_tui'):
+            accepted = c['common_only_requested'] and c['bridge_fully_covered'] and c['common_authorized']
+            route = 'common_legacy_bridge' if accepted else ('legacy' if c['legacy_authorized'] else 'legacy_pairing_required')
+        else:
+            route = 'metadata_required'
+        require(c['name'] == observed_route['name'] and route == c['expected_route'] == observed_route['reference_route'] and accepted == c['expected_common_only_accepted'] == observed_route['reference_common_only_accepted'], 'driver reference route')
+    require(len(driver['steady_slot_cases']) == len(driver_receipt['steady_slot_reference_cases']) == 8, 'driver slot reference coverage')
+    for c in driver['steady_slot_cases']:
+        limits = {'LEGACY_ONLY': (1, 0), 'COMMON_ONLY': (0, 1), 'COMPAT_DUAL': (1, 1)}[c['mode']]
+        require((0 <= c['legacy'] <= limits[0] and 0 <= c['common'] <= limits[1]) == c['expected'], 'steady driver slot bound')
+    require('DR-01' in spec and 'COMPAT_DUAL' in DRIVER_ADR.read_text() and 'internal/api' in DRIVER_ADR.read_text(), 'driver authority/write scope missing')
+    paths = [SPEC, SCHEMA, FIXTURES, PROBE, DEPLOY_POLICY, CRYPTO_POLICY, CRYPTO_ADR, CRYPTO_LICENSE, INGRESS_POLICY, INGRESS_ADR, DISCLOSURE_ADR, DISCLOSURE_POLICY, DISCLOSURE_EXAMPLES, SAFE_FALLBACK_SCHEMA, DRIVER_ADR, DRIVER_POLICY, DRIVER_EXAMPLES, Path(__file__).resolve()]
     report = {
         'status': 'PASS',
-        'scope': 'Offline document/schema/examples, prefix/closed-disclosure predicates and recorded source/failure/deployment/JVM crypto receipts only. Revised production Disclosure/Journal/Guard, M4 runtime/device/native/deployment/signing/upload/APK-size/performance are NOT accepted.',
+        'scope': 'Offline document/schema/examples, prefix/disclosure/driver reference predicates and recorded source/failure/deployment/JVM crypto receipts only. Revised compat routing, production Disclosure/Journal/Guard and M4 runtime/device/native/deployment/signing/upload/APK-size/performance are NOT accepted.',
         'statistics': {**counts, 'public_acceptance_obligations': len(ids), 'new_workspace_schemas': 1,
                        'deployment_health_reference_cases': len(health_cases), 'synthetic_argv_pipeline_cases': len(argv_cases),
                        'recorded_bc_wycheproof_cases': 151, 'ingress_prefix_reference_cases': len(prefix_cases),
-                       'disclosure_kinds': len(kinds), 'safe_fallback_positive_examples': safe_positive, 'safe_fallback_rejection_examples': safe_negative},
+                       'disclosure_kinds': len(kinds), 'safe_fallback_positive_examples': safe_positive, 'safe_fallback_rejection_examples': safe_negative,
+                       'driver_routing_reference_cases': 10, 'driver_steady_slot_reference_cases': 8},
         'files': {str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest() for p in paths},
     }
     REPORT.write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n')

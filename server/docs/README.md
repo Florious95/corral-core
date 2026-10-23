@@ -20,7 +20,7 @@ Cursor、QuestionnaireCard、ThinkingCard、执行模式/配置动作已由Sol�
 
 ## Cursor Android / Desktop 客户端施工入口
 
-[M2/M3 客户端架构与双轨任务书](blueprints/CURSOR-GUI-CLIENT-SPEC.md) 固定 HostFacade/1.1 窗口水合、Android Compose / 共享 Web–Tauri 卡片、CAS Action Dispatcher 与独立测试路径。Thinking 不造 Token；问卷仅广告选项，自由文本明确取消后走普通消息。M1 host-only 验收不代表网络/UI完成。CR-01裁定Android本轮不要求新Core制品：在app单owner下互斥legacy/common driver，复用公开transport接口，不把已运行legacy manager伪装1.1；服务端HostFacade仍在server。Desktop的common认证需要真实平台传输窄桥，普通浏览器能力不冒充原生能力。该任务书不改变冻结v1/1.1 wire，也不是客户端已验收声明。
+[M2/M3 客户端架构与双轨任务书](blueprints/CURSOR-GUI-CLIENT-SPEC.md) 固定 HostFacade/1.1 窗口水合、Android Compose / 共享 Web–Tauri 卡片、CAS Action Dispatcher 与独立测试路径。Thinking 不造 Token；问卷仅广告选项，自由文本明确取消后走普通消息。M1 host-only 验收不代表网络/UI完成。CR-01不要求新Core制品；后续DR-01在单owner下正式授权限定compat双槽（原legacy≤1/common≤1），保留exclusive模式原单槽，不把旧manager伪装1.1；服务端HostFacade仍在server。Desktop的common认证需要真实平台传输窄桥，普通浏览器能力不冒充原生能力。该任务书不改变冻结v1/1.1 wire，也不是客户端已验收声明。
 
 ## Cursor M4 真实接线与交付入口
 
@@ -37,6 +37,10 @@ Cursor、QuestionnaireCard、ThinkingCard、执行模式/配置动作已由Sol�
 ## Cursor披露命名空间与安全Fallback
 
 [DP-01](contracts/ADR-M4-CURSOR-DISCLOSURE.md)固定P9/D3/S1共13个内部公开类型及来源/方向/内容证明，禁止cursor.*和远端method冒充内部类型。未知公开布局、prompt错误与未知stop reason只生成[封闭安全摘要](schemas/m4/safe-fallback.schema.json)，不归档原始秘密/未知字段，不把脱敏副本谎称完整原文；同一生产策略必须进入fixture网络验收。
+
+## M4会话路由与受控兼容槽
+
+[DR-01](contracts/ADR-M4-DRIVER-COMPAT-ROUTING.md)正式修订全局单物理WS前置：默认旧Pi/Grok/TUI继续Legacy，已登记Cursor GUI走Common；同host唯一owner在限定COMPAT_DUAL下管理原legacy一根+common一根，凭据/端点/状态与会话来源隔离。只增加Cursor不再等待全量旧桥；common-only以后仍需完整桥门。文内明确internal/api最小private-pane guard/端口scope及后续权威UUID/incarnation映射，未声称新模式已实测通过。
 
 ## 三端接入顺序
 
