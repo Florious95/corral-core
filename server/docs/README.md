@@ -32,6 +32,8 @@ Cursor、QuestionnaireCard、ThinkingCard、执行模式/配置动作已由Sol�
 
 ## M4 Ingress Journal签署
 
+[CRYPTO-GO-01](contracts/ADR-M4-GO-ED25519.md)批准复用已有`filippo.io/edwards25519 v1.2.0`并提升direct（BSD-3-Clause、零外部运行依赖），只作canonical/非identity/素数阶子群公钥门，仍由Go标准库验签；不手写曲线/点黑名单。独立复现identity伪签名、151公开向量及上游两包无缓存测试有收据，不冒充产品pair/auth/BS已修；[离线核验](tools/validate_server_ed25519.py)同时锁参考代码/许可/hash。
+
 [IJ-01](contracts/ADR-M4-INGRESS-JOURNAL.md)批准有界durable-on-return交割、唯一顺序projector及A/D/P/固定F屏障；不改NF-01的3s和Client限制，不把page cache写入当持久化。公开Operation/Ready/决策与下一Prompt必须等真实投影，恢复幂等且不重发native动作。此为方案签署与参考判据，不是Journal红转绿或性能通过声明。
 
 ## Cursor披露命名空间与安全Fallback

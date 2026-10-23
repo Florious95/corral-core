@@ -18,7 +18,7 @@
     "driver_steady_slot_reference_cases": 8
   },
   "files": {
-    "blueprints/CURSOR-GUI-M4-WIRING-SPEC.md": "11774333c5633e09b78b5621214377bd9ec17102c35564e14921614afc5d7380",
+    "blueprints/CURSOR-GUI-M4-WIRING-SPEC.md": "98b70dfe72441a14ff225b25373c6581ed8e400c4dfa40e3d7c13309690bc384",
     "schemas/m4/workspaces.schema.json": "117298dc57ae04e0fc9edf9e33a515841992b0820e98f81179460fc81be2113d",
     "examples/cursor-m4-workspaces.json": "dd80566e37e3dd2adce955f54ad59dcafe9d7b7cf9e6c38fbe5dc7f9ac523320",
     "blueprints/evidence/cursor/m4-preflight-boundaries.json": "85c893f92e22252f811c6ecc3ff8661937ae39ffa5cfc80be2f9ddd8829a04f7",

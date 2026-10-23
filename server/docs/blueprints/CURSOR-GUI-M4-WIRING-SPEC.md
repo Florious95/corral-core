@@ -1,6 +1,6 @@
 # Cursor GUI M4：真实网络接线、生产切换与可用包闭环任务书
 
-> **Sol 架构正本 1.0.6，可派单。含DG-01/DG-02、CRYPTO-26、IJ-01、DP-01、DR-01及PG-01原生创建预约/BS-01冷启候选恢复裁定。不是 M4 已实现、生产已更新或 APK 已分发声明。** 调研锚点 `b1a11eb147ecf84c2c25bd96a3e491871321b384`。承接已独立验收的 M0/M1（PR #45）与 M2/M3（PR #88），不重开其既定验收；也不把内部/离线组件绿扩大成网络、主机认证、真机或生产绿。
+> **Sol 架构正本 1.0.7，可派单。含DG-01/DG-02、CRYPTO-26、CRYPTO-GO-01、IJ-01、DP-01、DR-01及PG-01原生创建预约/BS-01冷启候选恢复裁定。不是 M4 已实现、生产已更新或 APK 已分发声明。** 调研锚点 `b1a11eb147ecf84c2c25bd96a3e491871321b384`。承接已独立验收的 M0/M1（PR #45）与 M2/M3（PR #88），不重开其既定验收；也不把内部/离线组件绿扩大成网络、主机认证、真机或生产绿。
 >
 > 用户目标：**能完全可用之前不停在局部成果上。** M4 必须把“主机建立 Cursor GUI 会话 → 两端真实打开 → 发消息/收卡片/反向决定 → 断线恢复 → 部署/出包”接成一条链。阻塞某一门时继续其它可执行工作，但未过的门如实保留，不能通过改名或假数据消除。
 
@@ -54,6 +54,8 @@
 4. 建HostFacade及CommonHandler，向`api.NewServer`注入；同一daemon stateDir一个实例注册表，不每个WS new adapter。
 5. 将现有LAN与稍后可用的tailnet listener接入同一个portmux，再供legacy/common两个HTTP server。保持“LAN先可用、TS失败不拖LAN”原序；分类器是连接级，不等待TS入网后才Serve。
 6. 可见发布legacy与common各自就绪事实；仅common身份/TLS/auth/router全部可用才发v2候选。QR秘密仍不进日志或本次证据；证据只留QR v2结构检查、host_id、pin公有指纹与候选是否可达。
+
+**CRYPTO-GO-01验签前公钥门生效：** [Go依赖裁定](../contracts/ADR-M4-GO-ED25519.md)批准将已存在的`filippo.io/edwards25519 v1.2.0`由indirect提升direct，固定版本不升级；先canonical/非identity/素数阶子群完整检查，再调用标准库Verify，覆盖pair/auth/BS/持久化重载统一入口。不写曲线数学或坏点黑名单；完整可编译参考及8项产品义务在ADR。独立151向量与库自身测试通过不是产品HTTP通过。
 
 **BS-01冷启恢复增量生效：** [identity_bootstrap_v1](../contracts/ADR-M4-IDENTITY-BOOTSTRAP.md)新增精确的免Bearer `POST /v1/identity/bootstrap`，以已钉扎TLS及已登记client签名获取真实当前CandidateSet；[完整Schema](../schemas/m4/bootstrap.schema.json)不改冻结v1/1.1。新鲜发现提示只能bootstrap-only拨号，不能使用过期Candidate冒充新提示；请求无需candidate_id，结果绑定nonce/origin/pin/双哈希与host签名，随后仍完整走原challenge/complete。旧authenticated candidates仍需Bearer；无新发现/无可信钥轮换明确失败，不放宽认证。
 

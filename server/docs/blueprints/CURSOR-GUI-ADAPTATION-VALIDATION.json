@@ -14,8 +14,8 @@
   "files": {
     "CURSOR-GUI-ADAPTATION-SPEC.md": "ac9b18c360ecd81c6cf9952ae757a95bd5ee7ab297b58124823ae6342de88d10",
     "CURSOR-GUI-CLIENT-SPEC.md": "716c348becf448d5203fe85a0ea04ad9a1d810b783a1212798de3a8ca6475340",
-    "CURSOR-GUI-M4-VALIDATION.json": "249db30927867610b46aee46a72e95d9f3656eb0205cd2ae3108e3fa350da832",
-    "CURSOR-GUI-M4-WIRING-SPEC.md": "11774333c5633e09b78b5621214377bd9ec17102c35564e14921614afc5d7380",
+    "CURSOR-GUI-M4-VALIDATION.json": "36e0033c80fb08c513e8902b6b358bccece21e050802cfadf011c9225765e4e7",
+    "CURSOR-GUI-M4-WIRING-SPEC.md": "98b70dfe72441a14ff225b25373c6581ed8e400c4dfa40e3d7c13309690bc384",
     "evidence/cursor/acp-live-probe.json": "8e00808a415ec3e63870f4ab1c8ae44477bca32eeaf84e7e71bf3bec69e8d9b7",
     "evidence/cursor/acp-source-manifest.json": "f572c4fdd69a30cb25085aa086e37cc5ba5142aa6bfa89214040481171fb6d93",
     "evidence/cursor/acp-tmux-raw-probe.json": "4789a17f00a2df762fa1a18a27d2336faa00c9234d78473db02cea47f1267232",
@@ -27,7 +27,7 @@
     "evidence/cursor/cursor-acp-source-details.json": "16b8f9359836785eee0b1f85406c66ee0a5c91ba27ef8cb5d6023a2dc7108473",
     "evidence/cursor/editor-help.txt": "155b879e76cbfdba982e9f657de6d1528cdc8528bf32fd6e3e9d4f4c206ee12a",
     "evidence/cursor/installed-public-code-evidence.json": "4039ea98c7e5014864884ccbefbe8b87003020314180d3aab6c32428db1afa73",
-    "evidence/cursor/m4-bootstrap-reference.json": "794239aea7ac78547ac264a635d90b20a3722bbd5828d024c9317f4edb1c2289",
+    "evidence/cursor/m4-bootstrap-reference.json": "fa2242a7d1880fa6c0b8af9724209499aa891e38248f4863eaf6968d7c880e3e",
     "evidence/cursor/m4-cursor-disclosure-ruling.json": "a1c3f69522d36788d0ecbfe1d17a257df7f4272d03a35518723b10e6522b069a",
     "evidence/cursor/m4-deploy-policy-ruling.json": "917f0311526554fed7c4df18f147f9e80864c007b27540ac500f682384bbd2f5",
     "evidence/cursor/m4-driver-compat-ruling.json": "ba0c3e3f4cd8db5511594bc306b9028e9026d81db8cf4a6521028f20f2bdae11",
@@ -46,6 +46,7 @@
     "evidence/cursor/probe-mode-agent.txt": "54a51544f2768042fd55df2fffcba24d86008c52627ce75fe477da4cf8849a00",
     "evidence/cursor/probe-mode-rpc.txt": "cf1e88d09a6b663282b2726f0822e5f0d0a01139601d2b17aa4bd38e0288426b",
     "evidence/cursor/resource-cleanup.json": "a5e169c45175eb79fa3d0998e6efd50492a8570f4abb199eb33fe01852bf5e72",
+    "evidence/cursor/server-ed25519-dependency-ruling.json": "9691926b70237fa4be2228967f5e0d153e97b639ddf5116d7c338042b787b5de",
     "evidence/cursor/session-load-identity-ruling.json": "d75259e3b88e2fcc9d19a6c921e4b02ada37ca2ae92b3aa6d41b68c620ea67b0",
     "verify_cursor_design.py": "9442fa432a8c9baf6df11e30dd5fbb01421ec4e45e770bd2bd145862d5eedd36"
   }

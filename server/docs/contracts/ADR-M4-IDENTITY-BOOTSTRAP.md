@@ -55,6 +55,8 @@ Schema已穷举字段，全部必需，无`candidate_id`和Bearer：
 
 ClientHeader：`alg`仅EdDSA(Ed25519)/ES256(P-256)，必须匹配已登记key类型；`kid`为该key按CTR-01的RFC7638 thumbprint；`typ`固定`corral-bootstrap-client+jws`。签名输入、ES256原始64字节R||S及曲线阶内r/s、Ed25519严格公钥/签名验证完全沿用CTR-01/CRYPTO-26，不接受DER签名、`none`、远程jku/x5u、新key自签或算法回退。
 
+Go服务端的完整公钥门按[CRYPTO-GO-01](ADR-M4-GO-ED25519.md)实施：固定复用`filippo.io/edwards25519 v1.2.0`，完整canonical/非identity/素数阶子群校验后才调用标准库Verify；普通pair/auth与持久化旧key不能绕过，不只在BS检查。
+
 server必须在验签通过后原子消费 `(client_id, client_nonce)`，同一nonce重复返回409；断线/响应丢失由client生成新nonce重试，不重放旧请求。nonce cache最多4096项，保留到其请求expires_at，未过期项不能为新请求逐出；满则429。未验签客户端不能占用nonce槽。重启可清除此短期cache，但每次响应仍绑定新client请求且**本接口不授予业务权限**；需要跨重启防重放时可复用现有持久nonce实现，不能把cache清除当作重新授权配对。
 
 ### 3.3 Response与绑定

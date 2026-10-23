@@ -1,0 +1,112 @@
+{
+  "scope": "Go dependency architecture authorization and isolated helper/library tests only; product commonapi, bootstrap HTTP, devices, production and performance are NOT accepted.",
+  "reviewed_at_utc": "2026-10-23T09:20:49.936473+00:00",
+  "selected": {
+    "coordinate": "filippo.io/edwards25519 v1.2.0",
+    "already_indirect_in_server_go_mod": true,
+    "sum": "h1:crnVqOiS4jqYleHd9vaKZ+HKtHfllngJIiOpNpoJsjo=",
+    "go_mod_sum": "h1:xzAOLCNug/yB62zG1bQ8uziwrIqIuxhctzJT18Q77mc=",
+    "minimum_go": "1.24.0",
+    "license_spdx": "BSD-3-Clause",
+    "module_runtime_dependencies": []
+  },
+  "module_files": {
+    "README.md": {
+      "bytes": 1378,
+      "sha256": "39760d8b144d127d4b3be241cf93f7c12fbc1d0b6d3ac4e2da8f0ba68a3b1532"
+    },
+    "LICENSE": {
+      "bytes": 1479,
+      "sha256": "2d36597f7117c38b006835ae7f537487207d8ec407aa9d9980794b2030cbc067"
+    },
+    "go.mod": {
+      "bytes": 42,
+      "sha256": "7492c767dc361b86e96933ca1790d492c2f7c368c3ec0e00e1050eddad7baa7d"
+    },
+    "edwards25519.go": {
+      "bytes": 10523,
+      "sha256": "cd82641c426a8c294e2b80d746116eb1b1707bfb980199599ef4cbb94cbb25b3"
+    },
+    "extra.go": {
+      "bytes": 11765,
+      "sha256": "e646542ebc4c8f751de2ca30d98d66a6289d5885b91ed3a3f44327b1d937dd24"
+    },
+    "scalar.go": {
+      "bytes": 11611,
+      "sha256": "e4aebdd46ca174b66c9bb782aae062020f6984a20434c9f119ce271a6f30abce"
+    },
+    "scalarmult.go": {
+      "bytes": 6444,
+      "sha256": "11f525c854f8e9738a5779adf61d8b3cb39067bd9ccad6a908355811242ecc1f"
+    },
+    "v1.2.0.zip": {
+      "bytes": 56057,
+      "sha256": "98f2d3ca9b88daa031b0fb2fb521b7ea386af1fed61b6f445a20bef7fa381c17"
+    },
+    "v1.2.0.info": {
+      "bytes": 200,
+      "sha256": "73c137b2997bc44d976e01eb56251e5191e92cb22457550ecc3427b95191fc14"
+    },
+    "v1.2.0.mod": {
+      "bytes": 42,
+      "sha256": "7492c767dc361b86e96933ca1790d492c2f7c368c3ec0e00e1050eddad7baa7d"
+    }
+  },
+  "osv": {
+    "status": 200,
+    "url": "https://api.osv.dev/v1/query",
+    "exact_coordinate_response": {},
+    "response_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+    "scope": "Empty exact-version response is not a proof of absence of vulnerabilities."
+  },
+  "independently_observed": {
+    "counts": {
+      "generated_bad_signatures_rejected": 192,
+      "generated_valid_key_signatures": 64,
+      "identity_forgery_rejected": 1,
+      "malformed_keys_rejected": 3,
+      "mixed_torsion_keys_rejected_despite_nonzero_cofactor": 7,
+      "noncanonical_aliases_rejected": 1,
+      "pure_torsion_keys_rejected": 8,
+      "wrong_messages_rejected": 64,
+      "wycheproof_invalid_rejected": 63,
+      "wycheproof_valid_accepted": 88
+    },
+    "go_version": "go1.27.1",
+    "product_or_network_accepted": false,
+    "standard_identity_forgery_accepted": true,
+    "strict_identity_forgery_accepted": false
+  },
+  "go_standard_source_correction": "Go 1.27.1 newPublicKey checks on-curve with SetBytes, not only length. The missing application policy is canonical/nonidentity/prime-subgroup key admission.",
+  "reference_source_path": ".team/nodes/server-ed25519/tmp/probe/strict.go",
+  "reference_source_sha256": "6bb985bd9fcfcde57dacd50b818a851c8bedd5b9bcccb9c3f2bff6c872bd02f9",
+  "upstream_tests": {
+    "command": "GOWORK=off GOPROXY=off go test -count=1 filippo.io/edwards25519/...",
+    "exit_code": 0,
+    "packages_passed": [
+      "filippo.io/edwards25519",
+      "filippo.io/edwards25519/field"
+    ],
+    "cache_used_as_result": false
+  },
+  "wycheproof": {
+    "commit": "5722833ca004983abd1a91bcb6c24596d50ac0f9",
+    "json_sha256": "752d2ea7d7c6cf4736381b6cbacb61f8182b126ab7cd9b058f00c50084975536",
+    "tsv_sha256": "082110803ba131ddda60568fe310772d88953581caef014439536d3e7f60b5f1",
+    "cases": 151
+  },
+  "logs": {
+    ".team/nodes/server-ed25519/evidence/standard-identity-red.txt": {
+      "sha256": "b051fefc27c6c67ecfad84cebf01f32a45e967c73f3264d233eae8c440392ed5"
+    },
+    ".team/nodes/server-ed25519/evidence/strict-reference.txt": {
+      "sha256": "2aa6d5fba687e376e8e3eb4d41943c43d6455376ef54acebaaa4b6806b483edc"
+    },
+    ".team/nodes/server-ed25519/evidence/module-review.txt": {
+      "sha256": "819723e4fb8bafdb1f44fba5aba0ea336e46c50afcb1602045cbb195509c8c3b"
+    }
+  },
+  "production_go_mod_edited_by_architect": false,
+  "server_go_mod_at_review_sha256": "25390d21b074a3fc212231b2bdac6b178306b9744c6039a15fbd12bad277f409",
+  "frozen_wire_modified": false
+}
