@@ -1,6 +1,6 @@
 # Cursor GUI M4：真实网络接线、生产切换与可用包闭环任务书
 
-> **Sol 架构正本 1.0.5，可派单。含DG-01/DG-02、CRYPTO-26、IJ-01、DP-01及DR-01会话路由/受控兼容槽裁定。不是 M4 已实现、生产已更新或 APK 已分发声明。** 调研锚点 `b1a11eb147ecf84c2c25bd96a3e491871321b384`。承接已独立验收的 M0/M1（PR #45）与 M2/M3（PR #88），不重开其既定验收；也不把内部/离线组件绿扩大成网络、主机认证、真机或生产绿。
+> **Sol 架构正本 1.0.6，可派单。含DG-01/DG-02、CRYPTO-26、IJ-01、DP-01、DR-01及PG-01原生创建预约/BS-01冷启候选恢复裁定。不是 M4 已实现、生产已更新或 APK 已分发声明。** 调研锚点 `b1a11eb147ecf84c2c25bd96a3e491871321b384`。承接已独立验收的 M0/M1（PR #45）与 M2/M3（PR #88），不重开其既定验收；也不把内部/离线组件绿扩大成网络、主机认证、真机或生产绿。
 >
 > 用户目标：**能完全可用之前不停在局部成果上。** M4 必须把“主机建立 Cursor GUI 会话 → 两端真实打开 → 发消息/收卡片/反向决定 → 断线恢复 → 部署/出包”接成一条链。阻塞某一门时继续其它可执行工作，但未过的门如实保留，不能通过改名或假数据消除。
 
@@ -55,6 +55,8 @@
 5. 将现有LAN与稍后可用的tailnet listener接入同一个portmux，再供legacy/common两个HTTP server。保持“LAN先可用、TS失败不拖LAN”原序；分类器是连接级，不等待TS入网后才Serve。
 6. 可见发布legacy与common各自就绪事实；仅common身份/TLS/auth/router全部可用才发v2候选。QR秘密仍不进日志或本次证据；证据只留QR v2结构检查、host_id、pin公有指纹与候选是否可达。
 
+**BS-01冷启恢复增量生效：** [identity_bootstrap_v1](../contracts/ADR-M4-IDENTITY-BOOTSTRAP.md)新增精确的免Bearer `POST /v1/identity/bootstrap`，以已钉扎TLS及已登记client签名获取真实当前CandidateSet；[完整Schema](../schemas/m4/bootstrap.schema.json)不改冻结v1/1.1。新鲜发现提示只能bootstrap-only拨号，不能使用过期Candidate冒充新提示；请求无需candidate_id，结果绑定nonce/origin/pin/双哈希与host签名，随后仍完整走原challenge/complete。旧authenticated candidates仍需Bearer；无新发现/无可信钥轮换明确失败，不放宽认证。
+
 common首次物理认领入口也必须真的可用：新增Operator本地`agentmirrord pair-v2`管理命令，通过stateDir内0700目录/0600 Unix socket向在跑daemon请求一次PairQR；本地IPC为POST `/pairing/claims`、正文恰好空JSON对象、响应为既定`identity.PairQR`，≤1s，拒绝额外字段/非本机授权UID，不挂公网Handler。daemon生成并登记单次pair_id/secret，CLI只在用户明确打开的本机交互TTY绘制QR，不能把完整QR/secret写日志、证据或本次Agent工具输出。无TTY有限失败并说明需本机物理认领，不输出秘密当错误。用户扫码后Android/Tauri按既定challenge/complete认证；仅打印legacy启动QR或让Operator从生产日志找token不算M4可用。私有fixture可以用合成PairQR走同一流程，不冒充现场扫码。
 
 ### 2.2 同9900的TLS/明文隔离
@@ -105,6 +107,8 @@ HTTP结构化端点全部核Bearer、`Corral-Profile`、`Corral-Connection-Epoch
 用户显式创建后：持久create意图/operation_id与Corral session_id → `OpenStore` → `NewTmuxTransport` → `cursorprovider.Start(NewSession=true)` → 绑定native session ID/instance与pane所有权 → 持久Session/Operation并发布Ready。3s内返pending，startup≤15s后给可见成功/失败/unknown。手机断开不取消这个事务，也不再次session/new；崩溃发生在native创建后/身份持久前必须标unknown，不能当“没创建”再spawn。
 
 M4需补充最小host-only binding持久移交：native new/load返回并校验ID之后、Ready发布/允许prompt之前，由新增可选`Options.OnNativeBinding`回调将真实Corral/native/instance绑定交HostFacade持久提交；回调返回error则startup失败且保留unknown边界。transport另提供只读pane/binding/PID所有权快照，不读私有Go字段、不从窗口标题猜。nil回调保留已验离线调用行为；这些新增host API独立测试，不直接marshal为wire。两端以授权Corral ID操作，不接收native可执行路径/CLI参数，也不把TUI的force/yolo选项搬进GUI。
+
+**PG-01创建顺序增量生效：** [Native pane预约与启动门](../contracts/ADR-M4-NATIVE-PANE-RESERVATION.md)要求host先fsync预约并发布全入口guard fence，才可CreateWindow；首次进程只能等待私有permit，pane/binding/PID-birth/I/O持久绑定后记录ReleaseIntent，再且仅再释放一次native启动许可。不能等NewTmuxTransport返回Lease才登记，不能先启动agent再打marker，也不能用SIGSTOP/延时冒充授权门。恢复按阶段及socket/server incarnation处理，ReleaseIntent后不确定即unknown/RecoveryRequired；热路径每键零tmux fork。PG-01/BS-01各自公开12项附加验收义务，原23项不被替代。
 
 本轮显式SessionCreate建立的ACP pane登记为host-managed lease，UI说明其寿命由主机管理；任意既有TUI/用户外建进程不属该lease。计划退出时HostFacade可在**已证实空闲、无未决交互、native ID/历史已持久**后，按socket/pane/binding/PID逐项相等执行独立StopOwnedNative并等待真实退出，记录Stopped，再释放transport/store。不要改M1 `Transport.Close`的“保留native”语义或让手机离页触发kill。空闲退租使下一次daemon启动能以已知ID新建ACP进程并load；在飞/身份不符时不擅杀、不并行spawn，走下表RecoveryRequired。
 

@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://corral.dev/contracts/m4/bootstrap.schema.json",
+  "title": "BS-01 identity_bootstrap_v1: paired-client signed, bearer-independent candidate recovery",
+  "description": "Validate each decoded JWS header/payload separately against its named definition, then verify signatures and ADR semantic assertions. The root is an HTTP BootstrapResponse, not automatic message-type detection.",
+  "$defs": {
+    "ClientHeader": {
+      "type": "object",
+      "properties": {
+        "alg": {"enum": ["EdDSA", "ES256"]},
+        "kid": {"$ref": "https://corral.dev/contracts/v1/common.schema.json#/$defs/B64URL32"},
+        "typ": {"const": "corral-bootstrap-client+jws"}
+      },
+      "required": ["alg", "kid", "typ"],
+      "additionalProperties": false
+    },
+    "HostHeader": {
+      "type": "object",
+      "properties": {
+        "alg": {"enum": ["EdDSA", "ES256"]},
+        "kid": {"$ref": "https://corral.dev/contracts/v1/common.schema.json#/$defs/B64URL32"},
+        "typ": {"const": "corral-bootstrap-host+jws"}
+      },
+      "required": ["alg", "kid", "typ"],
+      "additionalProperties": false
+    },
+    "ClientClaims": {
+      "type": "object",
+      "properties": {
+        "schema_version": {"const": 1},
+        "purpose": {"const": "candidate_bootstrap"},
+        "host_id": {"$ref": "https://corral.dev/contracts/v1/common.schema.json#/$defs/HostID"},
+        "client_id": {"$ref": "https://corral.dev/contracts/v1/common.schema.json#/$defs/UUID"},
+        "client_nonce": {"$ref": "https://corral.dev/contracts/v1/common.schema.json#/$defs/B64URL32"},
+        "request_origin": {"$ref": "https://corral.dev/contracts/v1/router.schema.json#/$defs/Candidate/properties/origin"},
+        "tls_spki_sha256": {"$ref": "https://corral.dev/contracts/v1/common.schema.json#/$defs/B64URL32"},
+        "issued_at": {"$ref": "https://corral.dev/contracts/v1/common.schema.json#/$defs/Timestamp"},
+        "expires_at": {"$ref": "https://corral.dev/contracts/v1/common.schema.json#/$defs/Timestamp"}
+      },
+      "required": ["schema_version", "purpose", "host_id", "client_id", "client_nonce", "request_origin", "tls_spki_sha256", "issued_at", "expires_at"],
+      "additionalProperties": false
+    },
+    "HostClaims": {
+      "type": "object",
+      "properties": {
+        "schema_version": {"const": 1},
+        "purpose": {"const": "candidate_bootstrap_result"},
+        "host_id": {"$ref": "https://corral.dev/contracts/v1/common.schema.json#/$defs/HostID"},
+        "client_id": {"$ref": "https://corral.dev/contracts/v1/common.schema.json#/$defs/UUID"},
+        "client_nonce": {"$ref": "https://corral.dev/contracts/v1/common.schema.json#/$defs/B64URL32"},
+        "request_origin": {"$ref": "https://corral.dev/contracts/v1/router.schema.json#/$defs/Candidate/properties/origin"},
+        "tls_spki_sha256": {"$ref": "https://corral.dev/contracts/v1/common.schema.json#/$defs/B64URL32"},
+        "request_sha256": {"$ref": "https://corral.dev/contracts/v1/common.schema.json#/$defs/B64URL32"},
+        "candidate_claims_sha256": {"$ref": "https://corral.dev/contracts/v1/common.schema.json#/$defs/B64URL32"},
+        "issued_at": {"$ref": "https://corral.dev/contracts/v1/common.schema.json#/$defs/Timestamp"},
+        "expires_at": {"$ref": "https://corral.dev/contracts/v1/common.schema.json#/$defs/Timestamp"}
+      },
+      "required": ["schema_version", "purpose", "host_id", "client_id", "client_nonce", "request_origin", "tls_spki_sha256", "request_sha256", "candidate_claims_sha256", "issued_at", "expires_at"],
+      "additionalProperties": false
+    },
+    "BootstrapRequest": {
+      "type": "object",
+      "properties": {"proof": {"$ref": "https://corral.dev/contracts/v1/identity.schema.json#/$defs/JWS"}},
+      "required": ["proof"],
+      "additionalProperties": false
+    },
+    "BootstrapResponse": {
+      "type": "object",
+      "properties": {
+        "candidate_set": {"$ref": "https://corral.dev/contracts/v1/router.schema.json#/$defs/CandidateSet"},
+        "bootstrap_proof": {"$ref": "https://corral.dev/contracts/v1/identity.schema.json#/$defs/JWS"}
+      },
+      "required": ["candidate_set", "bootstrap_proof"],
+      "additionalProperties": false
+    },
+    "BootstrapError": {
+      "allOf": [
+        {"$ref": "https://corral.dev/contracts/v1/common.schema.json#/$defs/Error"},
+        {"properties": {
+          "code": {"enum": ["BAD_REQUEST", "UNAUTHORIZED", "CHALLENGE_REPLAY", "RATE_LIMITED", "PATH_UNAVAILABLE", "UNSUPPORTED_CAPABILITY", "NOT_FOUND"]},
+          "outcome": {"const": "not_applied"}
+        }}
+      ]
+    }
+  },
+  "$ref": "#/$defs/BootstrapResponse"
+}

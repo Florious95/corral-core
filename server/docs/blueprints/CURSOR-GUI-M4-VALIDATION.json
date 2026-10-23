@@ -18,7 +18,7 @@
     "driver_steady_slot_reference_cases": 8
   },
   "files": {
-    "blueprints/CURSOR-GUI-M4-WIRING-SPEC.md": "96753aa4c5d5f8ae67d17dad19cd1817b17e8d51c91ce1726f5cb7b58313209f",
+    "blueprints/CURSOR-GUI-M4-WIRING-SPEC.md": "11774333c5633e09b78b5621214377bd9ec17102c35564e14921614afc5d7380",
     "schemas/m4/workspaces.schema.json": "117298dc57ae04e0fc9edf9e33a515841992b0820e98f81179460fc81be2113d",
     "examples/cursor-m4-workspaces.json": "dd80566e37e3dd2adce955f54ad59dcafe9d7b7cf9e6c38fbe5dc7f9ac523320",
     "blueprints/evidence/cursor/m4-preflight-boundaries.json": "85c893f92e22252f811c6ecc3ff8661937ae39ffa5cfc80be2f9ddd8829a04f7",
@@ -32,7 +32,7 @@
     "blueprints/evidence/cursor/m4-cursor-disclosure-ruling.json": "a1c3f69522d36788d0ecbfe1d17a257df7f4272d03a35518723b10e6522b069a",
     "examples/cursor-disclosure-policy.json": "d03f024ae4af6bda351a1a5c77b1f28a7dfbc48460c311d3a3481209bcfcd2f0",
     "schemas/m4/safe-fallback.schema.json": "1f796b3ae56fffa11682592a86d2a5d5886d2fc6e88365ef5be95538bc7a9d78",
-    "contracts/ADR-M4-DRIVER-COMPAT-ROUTING.md": "42442f4f4992b9528c6b754c4c826742b8bf6e25eed8d61176998c624f8da23e",
+    "contracts/ADR-M4-DRIVER-COMPAT-ROUTING.md": "0f803522669d4c6437d981f1d9c9fffab52b98269a977ec3ef102533e324d82c",
     "blueprints/evidence/cursor/m4-driver-compat-ruling.json": "ba0c3e3f4cd8db5511594bc306b9028e9026d81db8cf4a6521028f20f2bdae11",
     "examples/driver-compat-routing.json": "7617865ae58cef8b1fb30c3d2a07dbee6eec7a28896541a9a6d17afeaac38f76",
     "tools/validate_m4.py": "e87c3d75aa1b9d145b987924811ae13a490c87aa6f58e7005f7229cbc5bffb59"

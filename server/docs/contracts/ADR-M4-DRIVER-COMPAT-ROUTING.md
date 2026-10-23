@@ -58,6 +58,8 @@ common认证/撤销失败不能自动把同一Cursor GUI资源改送legacy。独
 
 ## 3. 当下最低服务端安全补线（不是全量legacy桥）
 
+创建/注册的严格时序、host-only SPI与故障恢复已由[PG-01](ADR-M4-NATIVE-PANE-RESERVATION.md)正式细化：必须before-create durable预约及共同guard fence，native执行前完成持久绑定和单次启动许可，不能用事后marker缩小竞态。该增量授权native reserved-create窄seam，原普通pane创建语义不变。
+
 两槽兼容不要求先将所有legacy ref注册到HostFacade。旧目录/会话继续来自原legacy源，GUI目录来自common；UI用host+source-kind+源ID隔离缓存与tab，不能按title/cwd猜同一会话。
 
 **必须同时保护private协议pane：** common创建的ACP控制pane不能作为普通legacy terminal提供raw输入/resize/close/附件/滚轮/pipe订阅。所有权由创建时登记的reservation/live lease及验证的socket/pane/binding/PID事实判定，不靠窗口标题、客户端provider标志或只从列表隐藏。

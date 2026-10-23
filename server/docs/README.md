@@ -24,7 +24,7 @@ Cursor、QuestionnaireCard、ThinkingCard、执行模式/配置动作已由Sol�
 
 ## Cursor M4 真实接线与交付入口
 
-[M4 网络接线任务书](blueprints/CURSOR-GUI-M4-WIRING-SPEC.md)承接已验M0/M1与离线M2/M3，定义同9900的legacy/common TLS隔离、主机实例/历史/操作门面、Android/Web–Tauri生产接线及双轨23场景。仅新增[工作区目录HTTP Schema](schemas/m4/workspaces.schema.json)，不改冻结v1/1.1 wire；[validate_m4.py](tools/validate_m4.py)核离线子集。现有swap helper在“无监听”下不能独立回滚、现有release为不可分发debug签名，任务书明确要求先补部署guard/分发授权；其它施工并行继续，不把这两项未过门冒充通过。DG-01允许经版本/SHA认领的首次旧基线只要求legacy健康，但候选必须legacy+common1.1，回滚恢复旧能力集；DG-02批准OS原始argv对固定helper完整流水线做逐字节round-trip，不可证则替换前拒绝，不有损重启。
+[M4 网络接线任务书](blueprints/CURSOR-GUI-M4-WIRING-SPEC.md)承接已验M0/M1与离线M2/M3，定义同9900的legacy/common TLS隔离、主机实例/历史/操作门面、Android/Web–Tauri生产接线及双轨23场景。以独立[工作区目录HTTP Schema](schemas/m4/workspaces.schema.json)补目录入口，后续扩展亦单独版本化，不改冻结v1/1.1 wire；[validate_m4.py](tools/validate_m4.py)核离线子集。现有swap helper在“无监听”下不能独立回滚、现有release为不可分发debug签名，任务书明确要求先补部署guard/分发授权；其它施工并行继续，不把这两项未过门冒充通过。DG-01允许经版本/SHA认领的首次旧基线只要求legacy健康，但候选必须legacy+common1.1，回滚恢复旧能力集；DG-02批准OS原始argv对固定helper完整流水线做逐字节round-trip，不可证则替换前拒绝，不有损重启。
 
 ## Android API26 Ed25519引入授权
 
@@ -39,6 +39,10 @@ Cursor、QuestionnaireCard、ThinkingCard、执行模式/配置动作已由Sol�
 [DP-01](contracts/ADR-M4-CURSOR-DISCLOSURE.md)固定P9/D3/S1共13个内部公开类型及来源/方向/内容证明，禁止cursor.*和远端method冒充内部类型。未知公开布局、prompt错误与未知stop reason只生成[封闭安全摘要](schemas/m4/safe-fallback.schema.json)，不归档原始秘密/未知字段，不把脱敏副本谎称完整原文；同一生产策略必须进入fixture网络验收。
 
 ## M4会话路由与受控兼容槽
+
+[PG-01](contracts/ADR-M4-NATIVE-PANE-RESERVATION.md)批准before-create durable预约、共同guard fence及pane持久绑定后单次permit启动native；socket/server/PID-birth恢复逐阶段判定，不能先启动再打marker。隔离tmux合成FIFO门已实探，不冒充产品冷ref/崩溃验收；SIGSTOP不是已批准的授权门。
+
+[BS-01](contracts/ADR-M4-IDENTITY-BOOTSTRAP.md)新增免Bearer但须已配对client签名的`POST /v1/identity/bootstrap`；新鲜发现提示只准bootstrap-only钉扎TLS，取得真实现行ID后完整走原认证，禁止过期候选延寿/猜ID/匿名地址泄露。[独立Schema](schemas/m4/bootstrap.schema.json)与[离线验证器](tools/validate_bootstrap_and_pane.py)提供双算法真签名与绑定反例，不代表端到端通过。
 
 [DR-01](contracts/ADR-M4-DRIVER-COMPAT-ROUTING.md)正式修订全局单物理WS前置：默认旧Pi/Grok/TUI继续Legacy，已登记Cursor GUI走Common；同host唯一owner在限定COMPAT_DUAL下管理原legacy一根+common一根，凭据/端点/状态与会话来源隔离。只增加Cursor不再等待全量旧桥；common-only以后仍需完整桥门。文内明确internal/api最小private-pane guard/端口scope及后续权威UUID/incarnation映射，未声称新模式已实测通过。
 

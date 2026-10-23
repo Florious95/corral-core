@@ -1,0 +1,28 @@
+{
+  "scope": "isolated tmux 3.7c new-window and synthetic pre-exec FIFO permit gate; no native Cursor, production daemon or host guard implementation tested",
+  "command": "python3 .team/nodes/pg/probe.py",
+  "tmux_version": "tmux 3.7c",
+  "socket_utf8_bytes": 61,
+  "checks": {
+    "explicit_socket_selfcheck": true,
+    "server_pid_format_available": true,
+    "bootstrap_reached_gate_acknowledged_without_delay": true,
+    "new_window_permit_gate_precedes_native_output": true,
+    "binding_set_before_permit": true,
+    "capture_installed_before_permit": true,
+    "first_post_permit_output_captured_without_echo": true,
+    "root_pid_and_binding_preserved_through_exec": true,
+    "private_server_removed": true
+  },
+  "checks_passed": 9,
+  "rejected_alternatives": [
+    "An explicit empty shell command to new-window did not leave the intended process-free pane in this probe. Empty-pane semantics of split-window must not be assumed for new-window.",
+    "A new-window bootstrap containing kill -STOP $$ reached NATIVE_SENTINEL without a host SIGCONT in isolated runs. SIGSTOP is not accepted as the sole pre-exec permit barrier; the exact external continuation source was not instrumented."
+  ],
+  "limitations": [
+    "No host durable reservation API or crash-recovery implementation was executed.",
+    "No concurrent legacy admission race or zero-fork product benchmark was executed.",
+    "Parent-crash FIFO-open and quarantine recovery require product fault-injection tests.",
+    "Other tmux versions require their own capability check."
+  ]
+}
