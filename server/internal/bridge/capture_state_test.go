@@ -46,6 +46,18 @@ func TestCaptureStateNativeWrapAndPendingRightMargin(t *testing.T) {
 	}
 }
 
+func TestCapturedPaneKeepsStyledBlankRowsAndTrailingSpaces(t *testing.T) {
+	physical := "\x1b[48;5;254mA   \n    \nB   \n"
+	// The plain -J part only supplies wrap counts; it cannot trim the ANSI part.
+	frame, err := parseCapturedPane([]byte("4|3|1|2|1|0|1|0|1|1\n" + physical + "A\n\nB\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(frame.Data) != physical || frame.WrappedRows || frame.CursorX != 1 || frame.CursorY != 2 {
+		t.Fatalf("styled cells/cursor/wrap lost: %+v", frame)
+	}
+}
+
 func TestCaptureStateRejectsMalformedReply(t *testing.T) {
 	for _, reply := range []string{
 		"missing newline",

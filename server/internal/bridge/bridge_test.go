@@ -208,6 +208,33 @@ func TestSnapshotPreservesColorEscapes(t *testing.T) {
 	}
 }
 
+// A row erased under a non-default background (BCE) is a full row of styled
+// spaces. Without capture-pane -N tmux trims it to a bare LF and the client
+// paints that row with the default background (white strips between blocks).
+func TestCapturesKeepStyledBlankRow(t *testing.T) {
+	tt := newTestTMUX(t)
+	p := tt.newPane(t, `printf '\033[44mTEXT\033[K\n\033[K\n\033[49mEND\n'; sleep 300`)
+	time.Sleep(300 * time.Millisecond)
+	ctx := context.Background()
+	blank := strings.Repeat(" ", 80)
+	check := func(name string, data []byte, err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		rows := strings.Split(string(data), "\n")
+		if len(rows) < 3 || !strings.Contains(rows[1], blank) {
+			t.Errorf("%s dropped the styled blank row; got %q", name, data)
+		}
+	}
+	snap, err := p.Snapshot(ctx)
+	check("Snapshot", snap, err)
+	sb, err := p.Scrollback(ctx, 0, 2)
+	check("Scrollback", sb, err)
+	frame, err := p.CaptureState(ctx)
+	check("CaptureState", frame.Data, err)
+}
+
 func TestSnapshotDeadPaneIsErrPaneNotFound(t *testing.T) {
 	tt := newTestTMUX(t)
 	p := tt.deadPane(t)

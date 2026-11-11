@@ -10,7 +10,8 @@ import (
 
 // CapturedPane keeps the screen, cursor, mouse modes and native wrap flags from
 // the same tmux command group, rather than separate client round trips while
-// the application may be rendering another frame.
+// the application may be rendering another frame. Styled trailing/blank cells
+// remain authoritative; the separate -J capture is only for native wrap flags.
 type CapturedPane struct {
 	Data         []byte
 	Cols, Rows   int
@@ -25,7 +26,7 @@ func (p *Pane) CaptureState(ctx context.Context) (CapturedPane, error) {
 	out, err := runTmux(ctx, p.socket, p.timeout,
 		"display-message", "-p", "-t", p.target,
 		"#{pane_width}|#{pane_height}|#{cursor_x}|#{cursor_y}|#{mouse_any_flag}|#{mouse_standard_flag}|#{mouse_button_flag}|#{mouse_all_flag}|#{mouse_sgr_flag}|#{cursor_flag}",
-		";", "capture-pane", "-e", "-p", "-t", p.target,
+		";", "capture-pane", "-e", "-N", "-p", "-t", p.target,
 		";", "capture-pane", "-J", "-p", "-t", p.target)
 	if err != nil {
 		return CapturedPane{}, err

@@ -213,7 +213,7 @@ func peakWindowBytes(samples []wireSample, window time.Duration) int {
 
 func assertPaneSnapshot(t *testing.T, te *tmuxEnv, got []byte) {
 	t.Helper()
-	raw, err := runTmuxCmd(te.env, te.sock, "capture-pane", "-e", "-p", "-t", te.paneID)
+	raw, err := runTmuxCmd(te.env, te.sock, "capture-pane", "-e", "-N", "-p", "-t", te.paneID)
 	if err != nil {
 		t.Fatalf("capture pane: %v", err)
 	}

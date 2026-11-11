@@ -51,7 +51,8 @@ func (p *Pane) WithTimeout(d time.Duration) *Pane {
 }
 
 // Snapshot captures the pane's visible screen as raw terminal bytes, ANSI
-// color escapes preserved (capture-pane -e). It is the first frame a
+// color escapes and styled trailing spaces preserved (capture-pane -e -N).
+// Spaces, including fully blank coloured rows, are authoritative cells. This is the first frame a
 // subscriber draws before switching to the incremental stream (requirement
 // 006's "video fast-open").
 // @contract
@@ -60,7 +61,7 @@ func (p *Pane) WithTimeout(d time.Duration) *Pane {
 // @err 目标 pane 不存在→ErrPaneNotFound；server 不可达→ErrServerUnreachable；超时→ErrTmuxTimeout
 // @inv none — 只读操作
 func (p *Pane) Snapshot(ctx context.Context) ([]byte, error) {
-	return runTmux(ctx, p.socket, p.timeout, "capture-pane", "-e", "-p", "-t", p.target)
+	return runTmux(ctx, p.socket, p.timeout, "capture-pane", "-e", "-N", "-p", "-t", p.target)
 }
 
 // CursorPos reads the pane's current cursor position (0-based column x,
@@ -169,12 +170,12 @@ func (p *Pane) ScrollbackMetadata(ctx context.Context) (ScrollbackMetadata, erro
 // corrected the old "bottom-relative" misreading). Returns raw ANSI bytes.
 // @contract
 // @pre start、end 为 tmux capture-pane 行坐标（0=屏顶，负=屏上历史）且 start < end
-// @post 返回该行区间的原始终端字节（ANSI 保留，capture-pane -S/-E）
+// @post 返回该行区间的原始终端字节（ANSI/带样式尾空格保留，capture-pane -e -N -S/-E）
 // @err tmux 失败→ErrPaneNotFound/ErrServerUnreachable/ErrTmuxTimeout
 // @inv none — 只读操作
 func (p *Pane) Scrollback(ctx context.Context, start, end int) ([]byte, error) {
 	return runTmux(ctx, p.socket, p.timeout,
-		"capture-pane", "-e", "-p", "-t", p.target,
+		"capture-pane", "-e", "-N", "-p", "-t", p.target,
 		"-S", strconv.Itoa(start), "-E", strconv.Itoa(end))
 }
 
@@ -604,7 +605,7 @@ func (p *Pane) SnapshotAfterScroll(ctx context.Context) ([]byte, bool, error) {
 	if n, err := fmt.Sscanf(strings.TrimSpace(string(out)), "%d %d %d %d %d %d", &mouse, &mode, &offset, &height, &x, &y); err != nil || n != 6 || len(fields) != 6 || mouse != 0 || (mode != 0 && mode != 1) || offset < 0 || height < 1 || x < 0 || y < 0 || y >= height {
 		return nil, false, fmt.Errorf("tmux: invalid scroll viewport %q", strings.TrimSpace(string(out)))
 	}
-	snap, err := runTmux(ctx, p.socket, p.timeout, "capture-pane", "-e", "-p", "-t", p.target,
+	snap, err := runTmux(ctx, p.socket, p.timeout, "capture-pane", "-e", "-N", "-p", "-t", p.target,
 		"-S", strconv.Itoa(-offset), "-E", strconv.Itoa(height-1-offset))
 	if err != nil {
 		return nil, false, err
