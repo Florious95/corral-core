@@ -5,14 +5,17 @@
 > **当前最高准则**：
 > **“禁止亲力亲为，禁止轮询，禁止查看 teammate 界面，禁止查看代码，你的职责就是编排者，收集信息，问询得到信息，拆分任务，推动流程执行。”**（从现在开始，每次回复都必须携带并无条件执行）。  
 > **生产运行基线**：
-> - **生产 9900 守护进程**：**PID `24310`**（稳定监听 `0.0.0.0:9900`，运行于 `runtime/9aeeae0c...`，内置已验证的 `nodeprobe 23f2345` 与 Phase 1 跨层共享采样 Broker 及退避时钟）。
-> - **最新真机消除闪退的交付 APK**：
->   * 文件名：`corral-app-crashfix-zerospawn.apk`
->   * 本地权威路径：`/Users/alauda/Downloads/corral-app-crashfix-zerospawn.apk`
+> - **生产 9900 守护进程**：**PID `72125`**（稳定监听 `0.0.0.0:9900`，运行于 `runtime/9aeeae0c...`，构建来自 Commit `d4f60a598e2e1df80728c93e4999906160328bdc`，内置四处 `capture-pane -e -N -p` 完整补齐，已通过抓包实证与移动端全量 UI 截图验收）。
+> - **最新真机消除闪退与白条消除的终验交付 APK**：
+>   * 文件名：`corral-app-ui-verified-83dfe457.apk`（与 `corral-app-crashfix-zerospawn.apk` 逐字节同源）
+>   * 本地权威路径：`/Users/alauda/Downloads/corral-app-ui-verified-83dfe457.apk`
+>   * 案卷留底：`.team/evidence/bg-blank-ui-20261111/corral-app-ui-verified-83dfe457.apk`
 >   * 文件大小：`42,796,785` 字节（约 40.8 MB）
 >   * MD5：`83dfe4570481d969b1ba76293d16ffcf`
 >   * SHA-256：`ad4d9718aa71b513c3cf7440f63cde19ec02d77717cfdd7b867d4e4fd2aa4cfd`
->   * **真机验收状态**：用户已在真实手机安装并验证确认：**“我自行安装了，问题已消除”**！
+>   * **双重眼见为实验收状态**：
+>     1. **用户真机实测**：Linked Windows 闪退 100% 消除（“我自行安装了，问题已消除”）；
+>     2. **App-Tester 模拟器全量 UI 截图实测（17张高清图，0 内部白条）**：三段连续背景气泡内部 0 像素白条（权威并排证据：`.team/evidence/bg-blank-ui-20261111/13-live-vs-initial-snapshot-detail.png`），多 Agent 3轮进出 0 Crash！验收报告：`.team/evidence/bg-blank-ui-20261111/REPORT.md`。
 
 ---
 
