@@ -1,9 +1,26 @@
-# WORKSPACE-FILE-MANAGER-SPEC (contract `wfm.v1`)
+# WORKSPACE-FILE-MANAGER-SPEC (contract `wfm.v1.1`)
 
-Author: opus. Status: DRAFT for leader review. Scope: remove Favorites completely from the Android app, and put a read-only Workspace File Manager in the bottom-nav slot Favorites used to hold, backed by two new HTTP endpoints on agentmirrord.
+Author: opus. Status: **wfm.v1.1 RATIFIED 2026-11-16**. v1.1 aligns with the taskbook acceptance and `.team/nodes/workspace-file-manager-sol/REMOVAL-AND-SECURITY-CONTRACT.md`. Where any older wording below conflicts with the v1.1 delta table, the table wins. Scope: remove Favorites completely from the Android app, and put a read-only Workspace File Manager in the bottom-nav slot Favorites used to hold, backed by two new HTTP endpoints on agentmirrord.
 
 All code facts below were mapped on the two cut points. Client paths are relative to
 `app/src/main/java/dev/agentmirror/app/` at `13b549e79`. Server paths are relative to `server/` at `d4f60a598`.
+
+## v1.1 delta (leader ruling 2026-11-16, supersedes v1 text)
+
+| # | v1 | **v1.1** |
+|---|---|---|
+| 1 | `os.Root`, symlinks that stay inside the workspace are followed | **No symlink is followed, anywhere.** A descriptor-relative walk from the trusted root fd: intermediate components use `O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC`; the final component uses `O_NOFOLLOW|O_NONBLOCK|O_CLOEXEC`, then `fstat` on the same fd. Any symlink component → **403 `symlink_denied`**. `os.Root` alone is not sufficient. A swap race must leak zero outside bytes. |
+| 2 | dotfiles returned; client hides them | **Any path segment starting with `.` → 403 `hidden_denied`**, decided lexically before any filesystem access. Dot entries are **removed** from listings, and `total` counts visible entries only. There is no show-hidden toggle. The same rule covers HTML/Markdown assets. |
+| 3 | backslash allowed | **`\` in `path` → 400 `bad_path`.** |
+| 4 | listing symlink has `target` | Listing shows `{"type":"symlink"}` with **no `target`**: the target is never disclosed. Client: every symlink is blocked (not openable). |
+| 5 | MediaStore auto-save on API 29+ | **SAF `ACTION_CREATE_DOCUMENT` on every API level** (a user-approved destination). Bytes go to a private temp file first, and are written to the picked document only after the length matches. Failure or cancel deletes the document. |
+| 6 | HTML relative assets don't load | **Workspace-local css and images load** through virtual origin `https://workspace.invalid/<dir>/` and `shouldInterceptRequest` → `GET /api/fs/file`, so the same server policy applies. Everything else gets an empty 403. JS, storage and file/content access are off. A CSP meta tag is added as a second layer. Links leave the app only on an explicit tap and only for http(s). |
+| 7 | Markdown links unspecified | `LocalUriHandler` override: only http(s), only on tap, opened in an external browser. |
+| 8 | §2.3 deletes `SessionFavoriteReorderTest` | **Keep that file's `duplicateRefsFromLinkedWindowsRenderOnceWithoutCrash`** (crash-fix test). Delete only its favorites cases. |
+| 9 | keep `starOff` | Per the sol contract: switch `WorkspaceListScreen.kt:252` (the chevron) to an existing divider/meta token, **then** delete `starOff` along with `starOn`. |
+| 10 | Files on a non-focused host | Client requests are **host-bound**: if the focused host is no longer the workspace's host, the request fails with `host_changed` instead of sending the path to another host. |
+
+New error codes: `symlink_denied` (403), `hidden_denied` (403). All other codes, the JSON shape, auth, and Range behaviour are unchanged. The client scaffold that implements the client half of v1.1 is in `.team/nodes/workspace-file-manager/ui/`; see its README.
 
 ---
 
