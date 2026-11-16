@@ -55,6 +55,7 @@ type Server struct {
 	maxUploadDir int64
 	maxInput     int
 	uploadMu     sync.Mutex
+	fsSlots      chan struct{} // Shared eight-request bound for read-only workspace HTTP access.
 
 	// sendQueue 发送队列健康指标（D-36 失败态观测 + 常驻健康指标，见 sendq_metrics.go）。
 	sendQueue SendQueueMetrics
@@ -202,6 +203,7 @@ func NewServer(opts Options) *Server {
 		discoverer:      opts.Discoverer,
 		listInterval:    opts.ListInterval,
 		uploadDir:       opts.UploadDir,
+		fsSlots:         make(chan struct{}, 8),
 		maxUpload:       opts.MaxUploadBytes,
 		maxUploadDir:    defaultMaxUploadDirBytes,
 		maxInput:        opts.MaxInputBytes,
@@ -324,6 +326,8 @@ func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/ws", s.handleWS)
 	mux.HandleFunc("/upload", s.handleUpload)
+	mux.HandleFunc("GET /api/fs/list", s.handleFsList)
+	mux.HandleFunc("GET /api/fs/file", s.handleFsFile)
 	mux.HandleFunc("/pair/whoami", s.serveWhoami)
 	mux.HandleFunc("/pair/identify", s.serveIdentify)
 	return mux
