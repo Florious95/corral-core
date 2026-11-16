@@ -41,7 +41,7 @@ func (h *fsNames) Pop() any {
 }
 
 func fsPathValid(name string) bool {
-	if !utf8.ValidString(name) || len(name) > 4096 || strings.ContainsRune(name, 0) || !filepath.IsLocal(name) {
+	if !utf8.ValidString(name) || len(name) > 4096 || strings.ContainsRune(name, 0) || strings.ContainsRune(name, '\\') || !filepath.IsLocal(name) {
 		return false
 	}
 	for _, part := range strings.Split(name, "/") {
@@ -50,17 +50,6 @@ func fsPathValid(name string) bool {
 		}
 	}
 	return true
-}
-
-func fsType(info fs.FileInfo) string {
-	switch {
-	case info.IsDir():
-		return "dir"
-	case info.Mode().IsRegular():
-		return "file"
-	default:
-		return "other"
-	}
 }
 
 func fsPreview(name string) string {
@@ -84,7 +73,13 @@ func fsIOError(w http.ResponseWriter, err error) {
 	var pe *os.PathError
 	outside := errors.As(err, &pe) && pe.Err.Error() == "path escapes from parent"
 	switch {
-	case outside || errors.Is(err, syscall.ELOOP):
+	case errors.Is(err, fsErrSymlink) || errors.Is(err, syscall.ELOOP):
+		fsError(w, http.StatusForbidden, "symlink_denied")
+	case errors.Is(err, fsErrNotDirectory) || errors.Is(err, syscall.ENOTDIR):
+		fsError(w, http.StatusConflict, "not_a_directory")
+	case errors.Is(err, fsErrNotFile):
+		fsError(w, http.StatusConflict, "not_a_file")
+	case outside:
 		fsError(w, http.StatusForbidden, "outside_workspace")
 	case errors.Is(err, fs.ErrPermission):
 		fsError(w, http.StatusForbidden, "permission_denied")
@@ -123,6 +118,12 @@ func (s *Server) withFs(w http.ResponseWriter, r *http.Request, directory bool, 
 		fsError(w, http.StatusBadRequest, "bad_path")
 		return
 	}
+	for _, part := range strings.Split(name, "/") {
+		if strings.HasPrefix(part, ".") {
+			fsError(w, http.StatusForbidden, "hidden_denied")
+			return
+		}
+	}
 	snapshot, _ := s.currentSnapshot()
 	published := false
 	if snapshot != nil {
@@ -160,14 +161,9 @@ func (s *Server) withFs(w http.ResponseWriter, r *http.Request, directory bool, 
 		}
 		fsError(w, http.StatusConflict, code)
 	}
-	f, err := root.OpenFile(local, os.O_RDONLY|syscall.O_NONBLOCK, 0)
+	f, err := fsOpenNoFollow(root, local, directory)
 	if err != nil {
-		// Unix sockets/devices may refuse open before we can fstat the fd.
-		if info, statErr := root.Stat(local); statErr == nil && mismatch(info) {
-			typeError()
-		} else {
-			fsIOError(w, err)
-		}
+		fsIOError(w, err)
 		return
 	}
 	defer f.Close()
@@ -199,6 +195,9 @@ func (s *Server) handleFsList(w http.ResponseWriter, r *http.Request) {
 			}
 			batch, err := f.Readdirnames(256)
 			for _, child := range batch {
+				if strings.HasPrefix(child, ".") {
+					continue
+				}
 				total++
 				if len(names) < fsListLimit {
 					heap.Push(&names, child)
@@ -218,29 +217,10 @@ func (s *Server) handleFsList(w http.ResponseWriter, r *http.Request) {
 		sort.Strings(names)
 		entries := make([]fsEntry, 0, len(names))
 		for _, child := range names {
-			local := filepath.Join(name, child)
-			info, err := root.Lstat(local)
+			entry, err := fsEntryAt(f, child)
 			if err != nil {
 				fsIOError(w, err)
 				return
-			}
-			entry := fsEntry{Name: child, Type: fsType(info), MtimeMS: info.ModTime().UnixMilli()}
-			if info.Mode()&os.ModeSymlink != 0 {
-				entry.Type = "symlink"
-				target, err := root.Stat(local)
-				switch {
-				case err == nil:
-					entry.Target = fsType(target)
-					info = target
-					entry.MtimeMS = target.ModTime().UnixMilli()
-				case errors.Is(err, fs.ErrNotExist):
-					entry.Target = "broken"
-				default:
-					entry.Target = "outside"
-				}
-			}
-			if entry.Type == "file" || entry.Target == "file" {
-				entry.Size, entry.Preview = info.Size(), fsPreview(child)
 			}
 			entries = append(entries, entry)
 		}

@@ -17,6 +17,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/agentmirror/agentmirror/internal/discovery"
 	"github.com/agentmirror/agentmirror/internal/protocol"
 )
 
@@ -141,13 +142,71 @@ func TestWorkspaceFileHTTPFixture(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	server := &http.Server{Handler: fsTestServer(root, token).Handler(), ReadHeaderTimeout: 5 * time.Second}
+	var topology struct {
+		Socket         string `json:"socket"`
+		SocketVerified string `json:"socket_path_verified"`
+		Session        string `json:"session"`
+		AppRoot        string `json:"app_root"`
+		Panes          []struct {
+			PaneID    string `json:"ref_pane"`
+			Workspace string `json:"workspace"`
+		} `json:"panes"`
+	}
+	config, err := os.ReadFile(os.Getenv("WFM_FIXTURE_TOPOLOGY"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal(config, &topology); err != nil {
+		t.Fatal(err)
+	}
+	if topology.Socket != topology.SocketVerified || !strings.HasPrefix(topology.Socket, filepath.Dir(ready)+string(os.PathSeparator)) {
+		t.Fatal("fixture socket is not self-verified inside this node")
+	}
+	model := &discovery.Model{}
+	refs := make(map[string]string)
+	for _, pane := range topology.Panes {
+		if pane.Workspace != root && pane.Workspace != topology.AppRoot {
+			t.Fatal("unapproved fixture workspace")
+		}
+		model.Workspaces = append(model.Workspaces, discovery.Workspace{
+			CWD: pane.Workspace,
+			Panes: []discovery.Pane{{Socket: topology.Socket, Session: topology.Session, PaneID: pane.PaneID,
+				CWD: pane.Workspace, Command: "cat", Width: 100, Height: 32}},
+		})
+		refs[pane.Workspace] = topology.Socket + "\x1f" + pane.PaneID
+	}
+	const hostID = "5f908a87-fdd3-4775-8d72-1a98fd062ef9"
+	port := listener.Addr().(*net.TCPAddr).Port
+	apiServer := NewServer(Options{
+		Token: token, HostID: hostID, HostName: "Workspace Files Fixture", ListenPort: port,
+		AddressProvider: func() []net.IP { return []net.IP{net.ParseIP("10.0.2.2"), net.ParseIP("127.0.0.1")} },
+		Discoverer:      scriptedDiscoverer{model: model}, DiscoverySocketDirs: []string{},
+		ListInterval: time.Hour, DisableNotifications: true,
+	})
+	defer apiServer.Close()
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	apiServer.ensureInitialScan(ctx)
+	cancel()
+	snapshot, _ := apiServer.currentSnapshot()
+	for workspace := range refs {
+		if snapshot == nil {
+			t.Fatal("fixture did not publish L1")
+		}
+		if _, ok := snapshot.byCWD[workspace]; !ok {
+			t.Fatal("fixture root missing from L1")
+		}
+	}
+	server := &http.Server{Handler: apiServer.Handler(), ReadHeaderTimeout: 5 * time.Second}
 	defer server.Close()
-	timer := time.AfterFunc(20*time.Minute, func() { _ = server.Close() })
+	timer := time.AfterFunc(45*time.Minute, func() { _ = server.Close() })
 	defer timer.Stop()
 	data, err := json.Marshal(map[string]any{
 		"base_url": "http://" + listener.Addr().String(), "workspace": root,
 		"pid": os.Getpid(), "token_file": tokenFile,
+		"mode": "WS_FS_NOFOLLOW", "host_id": hostID,
+		"android_base_url": fmt.Sprintf("http://10.0.2.2:%d", port),
+		"android_ws_url":   fmt.Sprintf("ws://10.0.2.2:%d/ws", port),
+		"refs":             refs, "tmux_socket": topology.Socket, "tmux_session": topology.Session,
 	})
 	if err != nil {
 		t.Fatal(err)
