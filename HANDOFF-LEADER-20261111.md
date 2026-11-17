@@ -5,18 +5,19 @@
 > **当前最高准则**：
 > **“禁止亲力亲为，禁止轮询，禁止查看 teammate 界面，禁止查看代码，你的职责就是编排者，收集信息，问询得到信息，拆分任务，推动流程执行。”**（从现在开始，每次回复都必须携带并无条件执行）。  
 - **生产 9900 守护进程**：**PID `81620`**（稳定监听 `0.0.0.0:9900`，运行于 `runtime/9aeeae0c...`，构建来自 Commit `d42a7801e00ee030dce48e52800a9c3cb1ebf075`，SHA-256: `a830a92b47efacdd7cce2f391358160c118464e7841e74135fd093b971300336`，完整搭载工作区文件树遍历、三维预览与文件下载端点，经 222/222 项全量安全与性能测试通过）。
-- **最新终验交付 APK（工作区文件管理器正式版）**：
-  * 文件名：`corral-app-workspace-file-manager.apk`
-  * 115 长期专属目录：`/Corral/corral-app-workspace-file-manager.apk`
-  * **115 提取码（Pickcode）**：**`evwrjyqjhjxmjzw2p`**
-  * 本地路径：`/Users/alauda/Downloads/corral-app-workspace-file-manager.apk`
-  * 文件大小：`42,809,073` 字节（约 40.8 MB）
-  * MD5：`657ddee5197f82a678ad59733f90f7f6`
-  * SHA-256：`f3b43ef92751e9f77a30ae7fa5daf09da704b6973db7366d8dc5c13e5f7cdf31`
-  * **真实验收状态**：
-    1. 底部导航栏第 0 槽位原位替换为“文件”，会话收藏相关代码与 UI 100% 根除；
-    2. 多层级文件树展开、纯文本排版、Markdown 富文本渲染、沙箱 HTML 真实 DOM/CSS 渲染全部通过；
-    3. SAF 系统选择器流式文件下载通过，逐字节 SHA-256 与服务端源文件完全一致！
+- **最新终验交付 APK（工作区文件管理器最终修复版）**：
+  * 文件名：`corral-app-workspace-files-final-fixed.apk`
+  * 115 长期专属目录：`/Corral/corral-app-workspace-files-final-fixed.apk`
+  * **115 提取码（Pickcode）**：**`d02gcz799edfnx2so`**
+  * 本地路径：`/Users/alauda/Downloads/corral-app-workspace-files-final-fixed.apk`
+  * 文件大小：`42,911,473` 字节（约 40.8 MB）
+  * MD5：`2cf571a096af22d00fe52541c2d73678`
+  * SHA-256：`43be2578efa4a64936d5c9f133774adadbc390b91a39eb47a89afcaad83db580`
+  * **修复与验证闭环**：
+    1. 彻底解决局域网直连下由于 Activity 恢复导致 HTTP 基地址被覆写为不可达虚拟 IP 的底层时序脱节 Bug（单测 91/91 全绿，DEX 字节码核验包含修复标记）；
+    2. 加载态全面替换为动画指示、耗时计数与重试按钮，消灭纯白假死感；
+    3. 代理策略与 WebSocket 彻底对齐，支持局域网直连、Tailscale 打洞全网络自适应；
+    4. 底部第 0 槽位为“文件”，全功能文件树、文本/MD/HTML三维渲染与 SAF 流式文件下载。
 
 ---
 
