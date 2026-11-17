@@ -4,18 +4,19 @@
 > **交接侧重点（收尾指令）**：全套环境现场彻底清理、僵尸资源清零、执行席位状态复位、最新生产双端交付凭证对账、两大 P0 突发战役与安卓闪退真机消除复盘。  
 > **当前最高准则**：
 > **“禁止亲力亲为，禁止轮询，禁止查看 teammate 界面，禁止查看代码，你的职责就是编排者，收集信息，问询得到信息，拆分任务，推动流程执行。”**（从现在开始，每次回复都必须携带并无条件执行）。  
-> **生产运行基线**：
-> - **生产 9900 守护进程**：**PID `72125`**（稳定监听 `0.0.0.0:9900`，运行于 `runtime/9aeeae0c...`，构建来自 Commit `d4f60a598e2e1df80728c93e4999906160328bdc`，内置四处 `capture-pane -e -N -p` 完整补齐，已通过抓包实证与移动端全量 UI 截图验收）。
-> - **最新真机消除闪退与白条消除的终验交付 APK**：
->   * 文件名：`corral-app-ui-verified-83dfe457.apk`（与 `corral-app-crashfix-zerospawn.apk` 逐字节同源）
->   * 本地权威路径：`/Users/alauda/Downloads/corral-app-ui-verified-83dfe457.apk`
->   * 案卷留底：`.team/evidence/bg-blank-ui-20261111/corral-app-ui-verified-83dfe457.apk`
->   * 文件大小：`42,796,785` 字节（约 40.8 MB）
->   * MD5：`83dfe4570481d969b1ba76293d16ffcf`
->   * SHA-256：`ad4d9718aa71b513c3cf7440f63cde19ec02d77717cfdd7b867d4e4fd2aa4cfd`
->   * **双重眼见为实验收状态**：
->     1. **用户真机实测**：Linked Windows 闪退 100% 消除（“我自行安装了，问题已消除”）；
->     2. **App-Tester 模拟器全量 UI 截图实测（17张高清图，0 内部白条）**：三段连续背景气泡内部 0 像素白条（权威并排证据：`.team/evidence/bg-blank-ui-20261111/13-live-vs-initial-snapshot-detail.png`），多 Agent 3轮进出 0 Crash！验收报告：`.team/evidence/bg-blank-ui-20261111/REPORT.md`。
+- **生产 9900 守护进程**：**PID `81620`**（稳定监听 `0.0.0.0:9900`，运行于 `runtime/9aeeae0c...`，构建来自 Commit `d42a7801e00ee030dce48e52800a9c3cb1ebf075`，SHA-256: `a830a92b47efacdd7cce2f391358160c118464e7841e74135fd093b971300336`，完整搭载工作区文件树遍历、三维预览与文件下载端点，经 222/222 项全量安全与性能测试通过）。
+- **最新终验交付 APK（工作区文件管理器正式版）**：
+  * 文件名：`corral-app-workspace-file-manager.apk`
+  * 115 长期专属目录：`/Corral/corral-app-workspace-file-manager.apk`
+  * **115 提取码（Pickcode）**：**`evwrjyqjhjxmjzw2p`**
+  * 本地路径：`/Users/alauda/Downloads/corral-app-workspace-file-manager.apk`
+  * 文件大小：`42,809,073` 字节（约 40.8 MB）
+  * MD5：`657ddee5197f82a678ad59733f90f7f6`
+  * SHA-256：`f3b43ef92751e9f77a30ae7fa5daf09da704b6973db7366d8dc5c13e5f7cdf31`
+  * **真实验收状态**：
+    1. 底部导航栏第 0 槽位原位替换为“文件”，会话收藏相关代码与 UI 100% 根除；
+    2. 多层级文件树展开、纯文本排版、Markdown 富文本渲染、沙箱 HTML 真实 DOM/CSS 渲染全部通过；
+    3. SAF 系统选择器流式文件下载通过，逐字节 SHA-256 与服务端源文件完全一致！
 
 ---
 
