@@ -5,19 +5,20 @@
 > **当前最高准则**：
 > **“禁止亲力亲为，禁止轮询，禁止查看 teammate 界面，禁止查看代码，你的职责就是编排者，收集信息，问询得到信息，拆分任务，推动流程执行。”**（从现在开始，每次回复都必须携带并无条件执行）。  
 - **生产 9900 守护进程**：**PID `81620`**（稳定监听 `0.0.0.0:9900`，运行于 `runtime/9aeeae0c...`，构建来自 Commit `d42a7801e00ee030dce48e52800a9c3cb1ebf075`，SHA-256: `a830a92b47efacdd7cce2f391358160c118464e7841e74135fd093b971300336`，完整搭载工作区文件树遍历、三维预览与文件下载端点，经 222/222 项全量安全与性能测试通过）。
-- **最新终验交付 APK（工作区文件管理器最终修复版）**：
-  * 文件名：`corral-app-workspace-files-final-fixed.apk`
-  * 115 长期专属目录：`/Corral/corral-app-workspace-files-final-fixed.apk`
-  * **115 提取码（Pickcode）**：**`d02gcz799edfnx2so`**
-  * 本地路径：`/Users/alauda/Downloads/corral-app-workspace-files-final-fixed.apk`
-  * 文件大小：`42,911,473` 字节（约 40.8 MB）
-  * MD5：`2cf571a096af22d00fe52541c2d73678`
-  * SHA-256：`43be2578efa4a64936d5c9f133774adadbc390b91a39eb47a89afcaad83db580`
-  * **修复与验证闭环**：
-    1. 彻底解决局域网直连下由于 Activity 恢复导致 HTTP 基地址被覆写为不可达虚拟 IP 的底层时序脱节 Bug（单测 91/91 全绿，DEX 字节码核验包含修复标记）；
-    2. 加载态全面替换为动画指示、耗时计数与重试按钮，消灭纯白假死感；
-    3. 代理策略与 WebSocket 彻底对齐，支持局域网直连、Tailscale 打洞全网络自适应；
-    4. 底部第 0 槽位为“文件”，全功能文件树、文本/MD/HTML三维渲染与 SAF 流式文件下载。
+- **最新终验交付 APK（美学大重构·全屏沉浸·图片预览·目录书签旗舰版）**：
+  * 文件名：`corral-app-workspace-files-visual-redesign.apk`
+  * 115 长期专属目录：`/Corral/corral-app-workspace-files-visual-redesign.apk`
+  * **115 提取码（Pickcode）**：**`ctmf4afmap3kodmv0`**
+  * 本地路径：`/Users/alauda/Downloads/corral-app-workspace-files-visual-redesign.apk`
+  * 文件大小：`43,042,585` 字节（约 41.0 MB）
+  * MD5：`9be5a1cf6c2353f0636902bc2fd71803`
+  * SHA-256：`7fe6dac05fb81c74807f607608f89730b881858368b9a8ccc119f0aa46380ce7`
+  * **旗舰级重构特性**：
+    1. 【美学重构与主题对齐】：顶栏彻底消除挤压与折行，操作按钮全部下沉至底部悬浮磨砂流体玻璃 Dock；深度适配真机 Modernist 赤黑尺规主题，行号与高亮层次分明；
+    2. 【全屏沉浸体验】：浏览任何文件时，底部三栏导航（文件/会话/设置）彻底不渲染并移除占位，100% 全屏纵深；
+    3. 【超清图片预览】：支持 PNG/JPG/GIF/WebP 动图播放与双指自由捏合无级缩放平移；
+    4. 【目录书签一键直达】：长按任意文件夹添加到书签，根目录置顶金光『★ 书签』目录，一键秒级直达 APK 输出目录；
+    5. 【底层路由锁死】：保持 ready-route 局域网直连物理防御，103/103 单元测试无缓存全绿。
 
 ---
 
