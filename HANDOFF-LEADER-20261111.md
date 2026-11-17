@@ -5,20 +5,19 @@
 > **当前最高准则**：
 > **“禁止亲力亲为，禁止轮询，禁止查看 teammate 界面，禁止查看代码，你的职责就是编排者，收集信息，问询得到信息，拆分任务，推动流程执行。”**（从现在开始，每次回复都必须携带并无条件执行）。  
 - **生产 9900 守护进程**：**PID `81620`**（稳定监听 `0.0.0.0:9900`，运行于 `runtime/9aeeae0c...`，构建来自 Commit `d42a7801e00ee030dce48e52800a9c3cb1ebf075`，SHA-256: `a830a92b47efacdd7cce2f391358160c118464e7841e74135fd093b971300336`，完整搭载工作区文件树遍历、三维预览与文件下载端点，经 222/222 项全量安全与性能测试通过）。
-- **最新终验交付 APK（美学大重构·全屏沉浸·图片预览·目录书签旗舰版）**：
-  * 文件名：`corral-app-workspace-files-visual-redesign.apk`
-  * 115 长期专属目录：`/Corral/corral-app-workspace-files-visual-redesign.apk`
-  * **115 提取码（Pickcode）**：**`ctmf4afmap3kodmv0`**
-  * 本地路径：`/Users/alauda/Downloads/corral-app-workspace-files-visual-redesign.apk`
-  * 文件大小：`43,042,585` 字节（约 41.0 MB）
-  * MD5：`9be5a1cf6c2353f0636902bc2fd71803`
-  * SHA-256：`7fe6dac05fb81c74807f607608f89730b881858368b9a8ccc119f0aa46380ce7`
-  * **旗舰级重构特性**：
-    1. 【美学重构与主题对齐】：顶栏彻底消除挤压与折行，操作按钮全部下沉至底部悬浮磨砂流体玻璃 Dock；深度适配真机 Modernist 赤黑尺规主题，行号与高亮层次分明；
-    2. 【全屏沉浸体验】：浏览任何文件时，底部三栏导航（文件/会话/设置）彻底不渲染并移除占位，100% 全屏纵深；
-    3. 【超清图片预览】：支持 PNG/JPG/GIF/WebP 动图播放与双指自由捏合无级缩放平移；
-    4. 【目录书签一键直达】：长按任意文件夹添加到书签，根目录置顶金光『★ 书签』目录，一键秒级直达 APK 输出目录；
-    5. 【底层路由锁死】：保持 ready-route 局域网直连物理防御，103/103 单元测试无缓存全绿。
+- **下载与全 App 并发隔离专属治理 APK（P0 彻底根除全 App 卡死）**：
+  * 文件名：`corral-app-workspace-files-download-isolated.apk`
+  * 115 长期专属目录：`/Corral/corral-app-workspace-files-download-isolated.apk`
+  * **115 提取码（Pickcode）**：**`evwe665841tmizw2p`**
+  * 本地路径：`/Users/alauda/Downloads/corral-app-workspace-files-download-isolated.apk`
+  * 文件大小：`43,075,353` 字节（约 41.1 MB）
+  * MD5：`04d6e7159ad332673a9aba92a6d91e37`
+  * SHA-256：`9bcd5e2d395d8da06a7abb73e301ab05405abd27e49a04ff7c9ea4b6ac211cb2`
+  * **针对 150MB 大文件下载的核心治理**：
+    1. 【连接池与调度器物理彻底隔离】：为大文件下载设立完全独立的 `bulkDownloadClient`（拥有独立的连接池与独立 Dispatcher），与平时的控制流（会话一二级目录、WebSocket、文件树目录）物理隔离，彻底杜绝单 Host 5 个连接被占死导致会话与目录请求排队假死的问题；
+    2. 【全局 200ms / 5Hz 强制进度节流】：限制进度分发最多每 200ms（5Hz）一次，彻底终结此前高速下载下每秒 400 次高频状态风暴引发的 Compose 主线程掉帧；
+    3. 【双向 128KB 工业级大缓冲】：将网络下载与 SAF 写入缓冲区提升至 128KB，单次结束 flush，大幅削减 Binder IPC 与系统调用频次；
+    4. 【单测验证】：30 个测试类、138/138 项单元测试全量实跑全绿。
 
 ---
 
