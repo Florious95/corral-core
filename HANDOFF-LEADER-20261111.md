@@ -5,19 +5,19 @@
 > **当前最高准则**：
 > **“禁止亲力亲为，禁止轮询，禁止查看 teammate 界面，禁止查看代码，你的职责就是编排者，收集信息，问询得到信息，拆分任务，推动流程执行。”**（从现在开始，每次回复都必须携带并无条件执行）。  
 - **生产 9900 守护进程**：**PID `81620`**（稳定监听 `0.0.0.0:9900`，运行于 `runtime/9aeeae0c...`，构建来自 Commit `d42a7801e00ee030dce48e52800a9c3cb1ebf075`，SHA-256: `a830a92b47efacdd7cce2f391358160c118464e7841e74135fd093b971300336`，完整搭载工作区文件树遍历、三维预览与文件下载端点，经 222/222 项全量安全与性能测试通过）。
-- **终极交付 APK（二级会话长按置顶 Session Pinning 全功能版）**：
-  * 文件名：`corral-app-l2-session-pins.apk`
-  * 115 长期专属目录：`/Corral/corral-app-l2-session-pins.apk`
-  * **115 提取码（Pickcode）**：**`ay9h28ieq3jrehtb5`**
-  * 本地路径：`/Users/alauda/Downloads/corral-app-l2-session-pins.apk`
+- **终极交付 APK（二级会话长按置顶 Session Pinning v2 离线状态增强版）**：
+  * 文件名：`corral-app-l2-session-pins-v2.apk`
+  * 115 长期专属目录：`/Corral/corral-app-l2-session-pins-v2.apk`
+  * **115 提取码（Pickcode）**：**`evfzkp0kpqvqpzw2p`**
+  * 本地路径：`/Users/alauda/Downloads/corral-app-l2-session-pins-v2.apk`
   * 文件大小：`43,075,353` 字节（约 41.1 MB）
-  * MD5：`62f7e3d3b1bbaf01cfd8164e823b983b`
-  * SHA-256：`4d995eeeb42ca53962512b414e35499afc2c7761f27147e8610ab925e160194a`
-  * **补齐与强化特性**：
-    1. 【二级会话长按置顶】：在会话二级列表（L2 Session List）长按任意会话项，弹出操作菜单包含【📌 置顶会话】/【取消置顶】；
-    2. 【置顶排序与图钉徽标】：置顶会话强制排在列表最顶层，右侧伴随精致微光图钉（Pin Badge）；
-    3. 【独立持久化】：以 `host + workspace + canonical pane ref` 独立持久化，冷启重启 100% 永久保真，与工作区置顶及旧收藏彻底解耦；
-    4. 【单测验证】：36 个测试类、177/177 项单元测试全量实跑全绿（无缓存 `--rerun-tasks` PASS）；
+  * MD5：`0f7bc2a9482dde2356abcf18916f29d7`
+  * SHA-256：`6a80cd6ce90f250e408747a3b315680214abb112e0facd1be4a3fc0ff5856761`
+  * **v2 增强特性**：
+    1. 【二级会话长按置顶】：L2 会话列表长按任意会话，底部菜单恢复【📌 置顶会话】/【取消置顶】；
+    2. 【置顶排序与图钉徽标】：置顶会话固定排在列表顶层，右侧伴随精致微光图钉（Pin Badge）；
+    3. 【离线状态严格绑定】：修复主屏幕在线状态硬编码默认值，显式绑定 READY 状态，支持断网重连缓存下的纯本地置顶与取消操作；
+    4. 【单测验证】：38 个测试类、179/179 项单元测试全量实跑全绿（无缓存 `--rerun-tasks` PASS）；
     5. 【全要素旗舰能力】：集成现代主义流体玻璃顶流美学、全屏沉浸隐藏底栏、全格式大图/动图/SVG 缩放预览、高频目录书签秒级直达、150MB 大文件下载专属网络隔离。
 
 ---
