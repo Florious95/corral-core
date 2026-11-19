@@ -34,8 +34,8 @@ func TestFsAPINoFollowAndHiddenPolicy(t *testing.T) {
 	}{
 		{"visible/file.txt", "", 200},
 		{"visible\\file.txt", "bad_path", 400},
-		{".env", "hidden_denied", 403},
-		{"visible/.hidden/child", "hidden_denied", 403},
+		{".env", "", 200},
+		{"visible/.hidden/child", "not_found", 404},
 		{"linked-file", "symlink_denied", 403},
 		{"linked-dir/file.txt", "symlink_denied", 403},
 	} {
@@ -47,6 +47,9 @@ func TestFsAPINoFollowAndHiddenPolicy(t *testing.T) {
 			server.Handler().ServeHTTP(w, r)
 			if w.Code != tc.status {
 				t.Fatalf("status=%d want=%d body=%q", w.Code, tc.status, w.Body.String())
+			}
+			if tc.path == ".env" && w.Body.String() != "synthetic-secret" {
+				t.Fatal("hidden file bytes differ")
 			}
 			if tc.code != "" {
 				var body struct{ Code string }
@@ -70,16 +73,23 @@ func TestFsAPINoFollowAndHiddenPolicy(t *testing.T) {
 	if err := json.Unmarshal(response.Body.Bytes(), &listing); err != nil {
 		t.Fatal(err)
 	}
-	if response.Code != 200 || listing.Total != 3 || len(listing.Entries) != 3 {
+	if response.Code != 200 || listing.Total != 4 || len(listing.Entries) != 4 {
 		t.Fatalf("list status=%d total=%d entries=%d", response.Code, listing.Total, len(listing.Entries))
 	}
+	hiddenSeen := false
 	for _, entry := range listing.Entries {
-		if strings.HasPrefix(entry.Name, ".") {
-			t.Fatal("hidden entry was listed")
+		if entry.Name == ".env" {
+			hiddenSeen = true
+			if entry.Type != "file" || entry.Size != int64(len("synthetic-secret")) {
+				t.Fatal("hidden file metadata differs")
+			}
 		}
 		if entry.Type == "symlink" && (entry.Target != "" || entry.Size != 0 || entry.Preview != "") {
 			t.Fatal("listing resolved a symbolic link")
 		}
+	}
+	if !hiddenSeen {
+		t.Fatal("hidden file missing from default listing")
 	}
 }
 

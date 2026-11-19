@@ -118,12 +118,6 @@ func (s *Server) withFs(w http.ResponseWriter, r *http.Request, directory bool, 
 		fsError(w, http.StatusBadRequest, "bad_path")
 		return
 	}
-	for _, part := range strings.Split(name, "/") {
-		if strings.HasPrefix(part, ".") {
-			fsError(w, http.StatusForbidden, "hidden_denied")
-			return
-		}
-	}
 	snapshot, _ := s.currentSnapshot()
 	published := false
 	if snapshot != nil {
@@ -195,9 +189,6 @@ func (s *Server) handleFsList(w http.ResponseWriter, r *http.Request) {
 			}
 			batch, err := f.Readdirnames(256)
 			for _, child := range batch {
-				if strings.HasPrefix(child, ".") {
-					continue
-				}
 				total++
 				if len(names) < fsListLimit {
 					heap.Push(&names, child)
