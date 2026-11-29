@@ -2999,3 +2999,79 @@ tasks:
     evidence: ".team/evidence/perf16-overflow-recovery-e2e.json"
     contention: impl
     base_extra: [".team/rolling-acceptance-20260908/PARALLEL-WAVE.md", ".team/nodes/perf-triage-astra/tmp/rolling-foundation/ISSUE-16.md", ".team/nodes/perf-triage-astra/tmp/rolling-foundation/ISSUE-ACCEPTANCE.md", ".team/nodes/perf-triage-astra/APP-A6-HOSTED-REVIEW.md"]
+
+  - id: track2-on-track1-port
+    goal: >-
+      Continue the already assigned Track 2 port on clean Track 1 Core edc005996
+      and Native 4a42c3ae in the isolated worktrees under this task node.
+      Port only complete per-socket report sharing, pid-churn.backoff.v1 and
+      the 47bd9da5b pane-generation correction; exclude GTC GUI/nativeScope.
+      Authoritative English assignment: .team/nodes/pid-churn-sol/TRACK2-ON-TRACK1-TASK.md.
+      Source/artifact invariants: .team/nodes/pid-churn-sol/TRACK1-PROTECTED-IDENTITY.json.
+      Preserve accepted Track 1 UI machine code by cloning its staged App,
+      replacing only the approved Runtime files and signature; never recompile UI.
+      Use go1.27.1, CGO_ENABLED=1, accepted nodeprobe size 880960 and protected hashes.
+      The leader-approved rebooted Darwin host may run isolated builds/tests
+      after the environment gate; no production daemon, launchd or socket access.
+      This metadata registration supplies the task ID and intent for basegen;
+      it does not start a legacy ledger, redispatch a case or authorize deployment.
+    acceptance:
+      - "Independent original-red/new-green pending-backoff probe; preserve real execution-timeout versus cancellation causes, pane identity and in-flight Socket file generations. Go -count=1; no cached, skipped or compilation-error false evidence."
+      - "Only the six allowed Core production files and necessary tests change; edc accepted manifest/corpora/Pi extension/nodeprobe remain byte-identical, with all invariants checked against the protection JSON."
+      - "Strict prepare-runtime.py/verify-runtime.py succeed for new C/CT/CS/H; Native pin changes only coreCommit/coreTree/coreSHA256; no Swift UI compilation."
+      - "Clone the accepted Track 1 App: all 13429664 bytes before the executable signature and all 39 file-backed sections unchanged; all other non-approved assets unchanged; final signature/runtime verification and integrity receipts required."
+      - "Deliver source/artifact identities, independent test evidence and production_changed=false. READY_FOR_RELEASE_REVIEW is not deployment or a zero-churn claim; quantitative gate remains separate."
+    deps: []
+    write_scope: [".team/nodes/track2-on-track1-port/tmp/core/server/internal/api/", ".team/nodes/track2-on-track1-port/tmp/core/server/internal/nodeprobe/", ".team/nodes/track2-on-track1-port/tmp/native/Resources/RuntimeSources.json", ".team/nodes/track2-on-track1-port/scripts/", ".team/nodes/track2-on-track1-port/artifacts/", ".team/nodes/track2-on-track1-port/RESULT.md", ".team/nodes/track2-on-track1-port/identity.json", ".team/evidence/track2-on-track1-port.json"]
+    evidence: ".team/evidence/track2-on-track1-port.json"
+    contention: impl
+    base_extra: [".team/nodes/pid-churn-sol/TRACK2-ON-TRACK1-TASK.md", ".team/nodes/pid-churn-sol/TRACK1-PROTECTED-IDENTITY.json", ".team/nodes/pid-churn-sol/PROCESS-CHURN-GATE.md", ".team/nodes/claude-registry-bundle/macho-integrity.json"]
+
+  - id: workspace-file-manager
+    goal: >-
+      Replace the existing bottom-navigation Favorites slot with Files, at the
+      same hierarchy as Sessions and Settings; keep three slots and default
+      Sessions navigation. Completely retire session favorites, including UI,
+      starred state, reconciliation subscriptions and legacy local persistence.
+      Preserve independent workspace pinning (PinnedWorkspaceStore/workspace_pins),
+      workspace ordering, session operations, multi-host isolation and terminal
+      first-frame performance. Scope is explicitly settled by the leader/user:
+      remove Favorite Sessions only, not workspace pins; Files is not a relabeled
+      favorites screen. Provide a read-only current-workspace directory browser,
+      native text preview, safely rendered HTML and Markdown, and file download.
+      Freeze client parent 13b549e79ab8c2919dc6ae1c40247607209a801b and server
+      parent d4f60a598e2e1df80728c93e4999906160328bdc; both isolated branches are
+      named workspace-file-manager. Client worktree is
+      .team/nodes/workspace-file-manager/tmp/client-wt and server worktree is
+      .team/nodes/workspace-file-manager/tmp/server-wt (server module: server/).
+      Logical source prefixes below feed basegen; product edits occur only in
+      those isolated worktrees, never the shared main checkout or production.
+      File access must authenticate the host, resolve only an existing selected
+      workspace server-side, and use descriptor-relative confined operations;
+      no arbitrary absolute root, traversal, symlink following, executable preview
+      content or credential-bearing public URLs. Under the latest user ruling
+      (wfm.v1.2), valid workspace-internal hidden directories and dotfiles such as
+      .team/.git/.github/.config/.env are accessible through the same confined
+      opener and displayed by default with a theme-native muted marker;
+      no new visibility toggle/query/JSON field is added, and a dot prefix alone
+      is not an authorization failure.
+      The detailed removal/sandbox contract and evidence inventory live under
+      .team/nodes/workspace-file-manager-sol/. Registration does not authorize
+      merging, deployment, closing Issues, changing other teams or a legacy
+      ledger restart. User acceptance remains required for final completion.
+    acceptance:
+      - "Identity and base: both worktrees stay on workspace-file-manager with the frozen parents; python3 tools/basegen.py workspace-file-manager exits 0 with nonempty architecture cards. Keep unrelated dirty files untouched; archwiki --strict-t3 must PASS before delivery."
+      - "Navigation/removal: exactly Files/Sessions/Settings replace the previous Favorites/Sessions/Settings slots; bottom tab, swipe, back, theme variants and terminal/session shortcuts agree. No session favorite fields, stars, menu actions, sorting hints, model/store imports, refresh owners or periodic favorite sweeps remain; no dead favorites screen is merely hidden. Preserve workspace pins and all non-favorite session actions."
+      - "Upgrade persistence: exercise a seeded legacy favorites/records JSON store and Favorites-selected navigation. Upgrade removes only legacy favorite storage, creates no new favorite data, safely resets obsolete navigation, and preserves workspace_pins, pairing credentials, host profiles and settings. Any historical host-scoped favorite stores must be inventoried before targeted cleanup; no broad preference wipe."
+      - "File tree: real host plus selected workspace identity is enforced server-side; directory enter/back/breadcrumb/refresh and workspace switching are tested. Empty/missing/unreadable/offline states are visible and finite; late responses cannot replace another workspace's tree or preview. No unsolicited recursive scan or fixed-frequency file polling."
+      - "Three preview dimensions: actual simulator/device evidence for UTF-8/CJK plain text, inert rendered HTML with safe workspace-local assets, and the existing native rich-text Markdown renderer (no new inline-image loader); source text is never passed through a shell. Binary/invalid text and oversized previews degrade visibly with download available, without OOM or a blank screen. HTML scripts, network access, file/content URLs, forms, frames and JavaScript bridges must not execute or exfiltrate."
+      - "Download: original bytes and size/hash match for text, HTML, Markdown and binary/non-ASCII filenames; use the authenticated host transport and Android user-approved save destination. Cancellation, disconnect and disk failure are visible and leave no unintended executable/openable partial result; no bearer token in URLs, WebView, logs or exported artifacts."
+      - "Sandbox adversarial gate (wfm.v1.2): reject absolute paths, ../ and mixed/double-encoded traversal, NUL/backslash ambiguity, unknown workspaces and cross-host selectors. Valid workspace-internal hidden directories/dotfiles including .git/.team/.github/.config/.env must be listed and displayed by default with a theme-native muted marker, no new visibility toggle/query/JSON field, and accessible for preview/download and existing HTML/SVG local assets; Markdown preserves existing native rich text without a new inline-image loader, and body rendering must not be reported as image loading; dot prefix alone must not yield hidden_denied. Use synthetic fixtures only, not real credentials. All paths use the same root-bound openat(O_NOFOLLOW) policy: deny intermediate/final symlinks, swap-race escapes and FIFO/socket/device reads. Hidden-path traversal and symlink negatives remain mandatory; no race may disclose even one outside sentinel byte."
+      - "Independent validation: run the tester's current red/green scenario matrix against the frozen baseline and candidate, plus Go security/concurrency tests with -count=1 and Android relevant tests/build with --rerun-tasks. Cached, skipped, compilation-error or fixtureless runs are not PASS. Capture pre/post simulator screenshots for removal, Files navigation, all previews and download; unit green alone is not acceptance."
+      - "Performance/resources: envcheck --gate must exit 0 AND raw operands meet limits (especially dead sockets <=10); rerun immediately before performance work. Compare same-batch A/B/A/B with the frozen accepted client and candidate, using the executable three-fixture/four-segment contract (B/A <=1.10, no missing/null events), while preserving the historical user gold standard of instant terminal open with no blank frame. Bound listing/preview/concurrency/cache resources, cancel departed screens, close descriptors and own test sockets, and keep idle CPU near zero."
+      - "Evidence/closure: record exact dual-repo SHAs, APK hash/build variant, test commands/exit codes, screenshots and download checksums in .team/evidence/workspace-file-manager.json. No production daemon changes by workers, no unrelated process kills, no claim of user acceptance before actual verification; use separate dual-repo PRs and leader-reviewed delivery."
+    deps: []
+    write_scope: ["app/src/main/java/dev/agentmirror/app/", "app/src/main/java/dev/agentmirror/app/workspace/", "app/src/main/java/dev/agentmirror/app/pairing/", "app/src/main/java/dev/agentmirror/app/ui/theme/", "app/src/test/kotlin/dev/agentmirror/app/", "app/src/test/java/dev/agentmirror/app/", "app/src/androidTest/", "app/src/main/AndroidManifest.xml", "app/build.gradle.kts", "server/internal/api/", "server/internal/protocol/", ".team/nodes/workspace-file-manager/", ".team/nodes/workspace-file-manager-sol/", ".team/evidence/workspace-file-manager.json"]
+    evidence: ".team/evidence/workspace-file-manager.json"
+    contention: contract
+    base_extra: [".team/nodes/workspace-file-manager-sol/REMOVAL-AND-SECURITY-CONTRACT.md", ".team/nodes/workspace-file-manager-sol/evidence/favorite-symbol-inventory.txt", ".team/nodes/input-full-auto/perf-design/CONTRACT.md"]
