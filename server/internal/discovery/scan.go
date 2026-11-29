@@ -281,6 +281,11 @@ func scanServer(ctx context.Context, socketPath string, logger *slog.Logger) ([]
 			logger.Debug("discovery: skipping unparsable pane line", "socket", socketPath, "line", line)
 			continue
 		}
+		if p.CWD == "" {
+			// Dead keepalive panes may have neither a process cwd nor a saved
+			// workspace. Keep replacement panes with a valid @corral_cwd.
+			continue
+		}
 		// The pane must know which server it lives on so a later consumer can
 		// address its bridge: PaneID is only unique within one tmux server,
 		// and this host runs many (requirement 001). Socket is set here, at
