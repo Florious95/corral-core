@@ -1,0 +1,19 @@
+{
+  "compilerOptions": {
+    "noEmit": true,
+    "strict": false,
+    "skipLibCheck": true,
+    "types": [],
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "allowArbitraryExtensions": true,
+    "allowImportingTsExtensions": true,
+    "noUncheckedSideEffectImports": true,
+    "paths": {
+      "@native/*": ["./*"],
+      "@config/*": ["./.tree/config/*"],
+      "@repo/*": ["./.tree/*"]
+    }
+  },
+  "include": ["notes.d.ts", "vision", "backend"]
+}

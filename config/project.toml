@@ -1,0 +1,4 @@
+# Corral Server Core stereoscopic wiki, reconstructed at f41ed26828031f8c6eee72e10ca23be2f0b422d6.
+project.name = "corral-server"
+# The Go module under server/ is one project: *_test.go files beside the code are its unit scripts.
+tree.roots = "server"
