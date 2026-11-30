@@ -9,11 +9,11 @@ export default {
   text: {
     en: `Realises ${native}.
 
-- The client asks for a range of history lines above what it has; the daemon answers with exactly that range and tells the client where history ends.
+- The client asks for a range of history lines above what it has; the daemon converges the request to the rows tmux actually holds and answers with the range it really returned and exactly those rows, so the client can tell from that range where history ends.
 - Fetching history never changes what the live stream sends.`,
     zh: `落实 ${native}。
 
-- 客户端请求它已有内容之上的一段历史行；守护进程恰好返回这一段，并告诉客户端历史在哪里结束。
+- 客户端请求它已有内容之上的一段历史行；守护进程把请求收敛到 tmux 实际保有的行，答复实际返回的范围以及恰好这些行，客户端据此范围即可判断历史在哪里结束。
 - 拉取历史从不改变实时流的内容。`,
   },
   sources: [

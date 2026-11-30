@@ -1,4 +1,4 @@
-import parent from '@native/backend/l1/discovery/every-tmux-server-on-the-host-is-discovered';
+import parent from '@native/backend/l1/discovery/the-current-users-tmux-servers-are-discovered';
 import scenario from '@native/backend/e2e/e2e-discovery-a-phone-lists-every-agent-grouped-by-project';
 import t0 from '@repo/server/internal/discovery/dead_pane_test.go';
 
