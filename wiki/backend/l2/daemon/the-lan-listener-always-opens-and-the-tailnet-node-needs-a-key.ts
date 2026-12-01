@@ -1,6 +1,7 @@
 import parent from '@native/backend/l1/daemon/the-daemon-runs-once-per-state-directory-and-serves-lan-and-tailnet';
 import scenario from '@native/backend/e2e/e2e-upload-a-tailnet-upload-goes-through-the-app-tunnel';
 import t0 from '@repo/server/internal/tsnetd/tsnetd_test.go';
+import t1 from '@repo/server/cmd/agentmirrord/daemon_tailnet_degrade_test.go';
 
 export default {
   semanticStatus: 'requirement',
@@ -39,10 +40,11 @@ export default {
 - \`TS_DEBUG_REGISTER=true\` with a key: refused, and the error text does not contain the key.
 - After close: accepting on the LAN listener fails; a second close returns no error.
 - With no node state directory option the default is \`agentmirror/tsnet\` under the user configuration directory; the daemon always passes \`tsnet\` under its state directory instead.
+- Daemon with a key configured and a node whose start fails before any network contact (its state store cannot be opened), LAN on a loopback port: the LAN answers HTTP before and after the failure; exactly one WARN line with code \`tailnet_up_failed\`, without the key; the process keeps running; a later SIGTERM ends it with exit code 0.
 
-**Primary witness**: the fifteen cases of the listener group's unit file, among them TestNewDegradedNoAuthkey, TestNewWithAuthkeyConstructsOnly, TestNewUsesActualLANPortForTailnet, TestNewRejectsRegisterDebugWithAuthKey, TestUpstreamLogRedactsAuthKey and TestCloseReleasesLAN, all GREEN in both ledger runs.
+**Primary witness**: the fifteen cases of the listener group's unit file, among them TestNewDegradedNoAuthkey, TestNewWithAuthkeyConstructsOnly, TestNewUsesActualLANPortForTailnet, TestNewRejectsRegisterDebugWithAuthKey, TestUpstreamLogRedactsAuthKey and TestCloseReleasesLAN, all GREEN in both ledger runs. At daemon level, TestRunTailnetStartFailureKeepsLANServing (daemon_tailnet_degrade_test.go) witnesses the failed-start degrade path; it is GREEN at f41ed2682 and with the backend change, since the code already degrades.
 
-**Evidence outside the native graph**: no test starts a real node, so the daemon-level branches (the 60 s limit, the degrade-on-failure path that the 2026-11-30 ruling makes the product requirement, serving the tailnet listener) have no witness at f41ed2682. The no-key LAN-only path is witnessed by TestNewDegradedNoAuthkey and TestDegradedListenTailnetRejected.`,
+**Evidence outside the native graph**: no test brings a real node onto a tailnet, so the 60 s limit, a failed tailnet listener (\`tailnet_listen_failed\`), serving the tailnet listener and a later tailnet serve error (\`tailnet_serve_failed\`) have no witness; the daemon-level witness covers only a start that fails. The no-key LAN-only path is witnessed by TestNewDegradedNoAuthkey and TestDegradedListenTailnetRejected.`,
     zh: `细化 ${parent}，回答 ${scenario}。
 
 **触发与输入**
@@ -72,10 +74,11 @@ export default {
 - 有密钥时 \`TS_DEBUG_REGISTER=true\`：拒绝构建，错误文本不含密钥。
 - 关闭之后：在局域网监听器上接受连接失败；第二次关闭不返回错误。
 - 没有给节点状态目录选项时默认取用户配置目录下的 \`agentmirror/tsnet\`；守护进程总是改为传入其状态目录下的 \`tsnet\`。
+- 守护进程配置了密钥，节点在任何网络接触之前启动失败（无法打开其状态存储），局域网监听在回环端口上：失败前后局域网都应答 HTTP；恰好一条代码为 \`tailnet_up_failed\` 的 WARN 日志，不含密钥；进程继续运行；之后的 SIGTERM 以退出码 0 结束它。
 
-**主见证**：监听器组单元文件中的十五个用例，其中包括 TestNewDegradedNoAuthkey、TestNewWithAuthkeyConstructsOnly、TestNewUsesActualLANPortForTailnet、TestNewRejectsRegisterDebugWithAuthKey、TestUpstreamLogRedactsAuthKey 与 TestCloseReleasesLAN，两次账本运行中均为绿。
+**主见证**：监听器组单元文件中的十五个用例，其中包括 TestNewDegradedNoAuthkey、TestNewWithAuthkeyConstructsOnly、TestNewUsesActualLANPortForTailnet、TestNewRejectsRegisterDebugWithAuthKey、TestUpstreamLogRedactsAuthKey 与 TestCloseReleasesLAN，两次账本运行中均为绿。守护进程层面，TestRunTailnetStartFailureKeepsLANServing（daemon_tailnet_degrade_test.go）见证启动失败的降级路径；由于代码本就降级，它在 f41ed2682 上与套用后端改动后都为绿。
 
-**原生图谱之外的证据**：没有任何测试启动真实节点，因此守护进程层面的分支（60 秒上限、2026-11-30 裁定定为产品要求的失败降级路径、tailnet 监听器上的服务）在 f41ed2682 上没有见证。无密钥、只有局域网的路径由 TestNewDegradedNoAuthkey 与 TestDegradedListenTailnetRejected 见证。`,
+**原生图谱之外的证据**：没有任何测试让真实节点入网，因此 60 秒上限、tailnet 监听器打开失败（\`tailnet_listen_failed\`）、tailnet 监听器上的服务以及之后的 tailnet 服务错误（\`tailnet_serve_failed\`）都没有见证；守护进程层面的见证只覆盖启动失败。无密钥、只有局域网的路径由 TestNewDegradedNoAuthkey 与 TestDegradedListenTailnetRejected 见证。`,
   },
-  scripts: [t0],
+  scripts: [t0, t1],
 } satisfies L2;

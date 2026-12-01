@@ -14,8 +14,8 @@ export default {
     en: `Refines ${parent} and answers ${scenario}.
 
 **Trigger / Input**
-- Any operation on one pane (screen or history capture, typed text, named keys, raw bytes, image paste, scroll, resize, subscribe, kill) runs \`tmux -S <socket> <args…>\`, or \`tmux -L default <args…>\` when the socket is empty, under a per-call deadline of 10 s unless the caller set another.
-- Every injecting operation (whole message, typed keys, named keys, raw bytes, image paste, preview paste, scroll) first runs \`list-panes -t <pane> -F '#{pane_id}'\` against the bare pane id (\`%N\`).
+- Any operation on one pane (screen or history capture, whole messages, named keys, raw bytes, image paste, scroll, resize, subscribe, kill) runs \`tmux -S <socket> <args…>\`, or \`tmux -L default <args…>\` when the socket is empty, under a per-call deadline of 10 s unless the caller set another.
+- Every injecting operation (whole message, named keys, raw bytes, image paste, preview paste, scroll) first runs \`list-panes -t <pane> -F '#{pane_id}'\` against the bare pane id (\`%N\`).
 
 **State / Branches**
 - The deadline passes before tmux exits: \`tmux: command timed out\`. This is decided before stderr is read, so a hung tmux that prints nothing still times out.
@@ -33,17 +33,17 @@ export default {
 
 **Expected Output / Refusal**
 - Screen capture of a pane killed on a live server: pane-not-found. Screen capture through a socket file that does not exist: server-unreachable.
-- Whole message, named keys, typed keys, image injection and scroll on a killed pane: pane-not-found, and nothing reaches any pane.
+- Whole message, named keys, image injection and scroll on a killed pane: pane-not-found, and nothing reaches any pane.
 - A fake tmux that loops forever, called with a 100 ms deadline: timed-out.
 - The six recognised stderr texts above map to their class (for example \`error connecting to /x/sock (Connection refused)\` is server-unreachable).
 - Named keys \`esc\`, \`home\`: unknown-named-key while the fake tmux (which would exit 42) is never run.
 
-**Primary witness**: TestClassifyTmuxErrors, TestRunTmuxTimeout, TestDeadSocketIsErrServerUnreachable, TestSnapshotDeadPaneIsErrPaneNotFound, TestInjectDeadPaneFails, TestSendKeysDeadPaneFails, TestTypeKeysDeadPaneFails and TestSendKeysUnknownKeyRejects (bridge_test.go), TestInjectWithAttachmentDeadPaneFails (inject_attachment_test.go) and TestInjectScrollDeadPane (scroll_test.go), all GREEN in both ledger runs. No case reaches the generic \`tmux failed:\` branch or the existence check resolving to more than one pane.`,
+**Primary witness**: TestClassifyTmuxErrors, TestRunTmuxTimeout, TestDeadSocketIsErrServerUnreachable, TestSnapshotDeadPaneIsErrPaneNotFound, TestInjectDeadPaneFails, TestSendKeysDeadPaneFails and TestSendKeysUnknownKeyRejects (bridge_test.go), TestInjectWithAttachmentDeadPaneFails (inject_attachment_test.go) and TestInjectScrollDeadPane (scroll_test.go), all GREEN in both ledger runs. No case reaches the generic \`tmux failed:\` branch or the existence check resolving to more than one pane.`,
     zh: `细化 ${parent}，回答 ${scenario}。
 
 **触发与输入**
-- 对一个面板的任何操作（屏幕或历史截取、键入文本、具名键、裸字节、图片粘贴、滚动、调整尺寸、订阅、关闭）都执行 \`tmux -S <socket> <参数…>\`；socket 为空时执行 \`tmux -L default <参数…>\`；每次调用的期限默认为 10 秒，调用方可另行设定。
-- 每个注入类操作（整条消息、逐字键入、具名键、裸字节、图片粘贴、预贴、滚动）都先用裸面板 id（\`%N\`）执行 \`list-panes -t <pane> -F '#{pane_id}'\`。
+- 对一个面板的任何操作（屏幕或历史截取、整条消息、具名键、裸字节、图片粘贴、滚动、调整尺寸、订阅、关闭）都执行 \`tmux -S <socket> <参数…>\`；socket 为空时执行 \`tmux -L default <参数…>\`；每次调用的期限默认为 10 秒，调用方可另行设定。
+- 每个注入类操作（整条消息、具名键、裸字节、图片粘贴、预贴、滚动）都先用裸面板 id（\`%N\`）执行 \`list-panes -t <pane> -F '#{pane_id}'\`。
 
 **状态与分支**
 - tmux 退出前期限已到：\`tmux: command timed out\`。这一判断先于读取 stderr，因此什么也不输出的挂起 tmux 仍判为超时。
@@ -61,12 +61,12 @@ export default {
 
 **预期输出与拒收条件**
 - 在存活服务器上截取已被杀掉的面板：面板不存在。通过不存在的 socket 文件截取：服务器不可达。
-- 对已被杀掉的面板做整条消息、具名键、逐字键入、图片注入与滚动：面板不存在，且没有任何内容到达任何面板。
+- 对已被杀掉的面板做整条消息、具名键、图片注入与滚动：面板不存在，且没有任何内容到达任何面板。
 - 一个无限循环的伪 tmux，以 100 毫秒期限调用：超时。
 - 上述六种可识别的 stderr 文本各自映射到对应类别（例如 \`error connecting to /x/sock (Connection refused)\` 为服务器不可达）。
 - 具名键 \`esc\`、\`home\`：返回未知具名键，而那个会以 42 退出的伪 tmux 从未被执行。
 
-**主见证**：TestClassifyTmuxErrors、TestRunTmuxTimeout、TestDeadSocketIsErrServerUnreachable、TestSnapshotDeadPaneIsErrPaneNotFound、TestInjectDeadPaneFails、TestSendKeysDeadPaneFails、TestTypeKeysDeadPaneFails 与 TestSendKeysUnknownKeyRejects（bridge_test.go），TestInjectWithAttachmentDeadPaneFails（inject_attachment_test.go）以及 TestInjectScrollDeadPane（scroll_test.go），两次账本运行均为绿。没有用例走到通用的 \`tmux failed:\` 分支，也没有用例让存在性检查解析出多于一个面板。`,
+**主见证**：TestClassifyTmuxErrors、TestRunTmuxTimeout、TestDeadSocketIsErrServerUnreachable、TestSnapshotDeadPaneIsErrPaneNotFound、TestInjectDeadPaneFails、TestSendKeysDeadPaneFails 与 TestSendKeysUnknownKeyRejects（bridge_test.go），TestInjectWithAttachmentDeadPaneFails（inject_attachment_test.go）以及 TestInjectScrollDeadPane（scroll_test.go），两次账本运行均为绿。没有用例走到通用的 \`tmux failed:\` 分支，也没有用例让存在性检查解析出多于一个面板。`,
   },
   scripts: [t0, t1, t2],
 } satisfies L2;

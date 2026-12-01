@@ -36,7 +36,7 @@ export default {
 - Split \`ESC [ A\` into a \`cat\` pane → the stream shows \`^[[A\`.
 - On the wire: \`ESC [ A\` into \`cat\` → \`input_ack\` \`ok\` for its \`req_id\` and \`^[[A\` in the mirror; \`X ESC Y\` → \`X^[Y\` in the mirror, in order; desktop wheel \`\\x1b[<64;1;1M\` → exactly one tmux \`send-keys\` call ending in \`-H -- 1b 5b 3c 36 34 3b 31 3b 31 4d\` and an acknowledged \`input_ack\`; with the cap lowered to 16, a 17-byte payload → \`ok\` false, \`too_large\`.
 
-**Primary witness**: TestRawBytesAtomicSgrStaysOneTmuxInvocation, TestMixedInputBoundedTmuxInvocations, TestRawBytesChineseStaysOnLiteralFlag and TestRawBytesControlByteReachesPty (raw_bytes_test.go); TestRawBytesControlByteReachesPtyAPI, TestMixedInputOrderOnWire, TestDesktopSgrWheelInputIsOneAtomicSendKeys and TestRawBytesTooLargeRejected (raw_bytes_api_test.go). All GREEN in both ledger runs. TestPassthroughCompatTextStillAcks in the API file checks only that the text reaches the mirror, not the acknowledgement its name promises.`,
+**Primary witness**: TestRawBytesAtomicSgrStaysOneTmuxInvocation, TestMixedInputBoundedTmuxInvocations, TestRawBytesChineseStaysOnLiteralFlag and TestRawBytesControlByteReachesPty (raw_bytes_test.go); TestRawBytesControlByteReachesPtyAPI, TestMixedInputOrderOnWire, TestDesktopSgrWheelInputIsOneAtomicSendKeys and TestRawBytesTooLargeRejected (raw_bytes_api_test.go). All GREEN in both ledger runs. TestTextPathStillAcksBesideRawBytes in the API file (formerly TestPassthroughCompatTextStillAcks, which checked only the mirror) checks that a text frame beside the raw-byte path reaches the mirror and is acknowledged.`,
     zh: `细化 ${parent}，回答 ${scenario}。
 
 **触发与输入**
@@ -62,7 +62,7 @@ export default {
 - 把 \`ESC [ A\` 拆分写入 \`cat\` 面板 → 流中出现 \`^[[A\`。
 - 线上：向 \`cat\` 发送 \`ESC [ A\` → 该 \`req_id\` 的 \`input_ack\` 为 \`ok\`，镜像中出现 \`^[[A\`；\`X ESC Y\` → 镜像中按顺序出现 \`X^[Y\`；桌面滚轮 \`\\x1b[<64;1;1M\` → 恰好一次 tmux \`send-keys\` 调用，以 \`-H -- 1b 5b 3c 36 34 3b 31 3b 31 4d\` 结尾，且 \`input_ack\` 成功；上限降为 16 时，17 字节载荷 → \`ok\` 为假、\`too_large\`。
 
-**主见证**：TestRawBytesAtomicSgrStaysOneTmuxInvocation、TestMixedInputBoundedTmuxInvocations、TestRawBytesChineseStaysOnLiteralFlag 与 TestRawBytesControlByteReachesPty（raw_bytes_test.go）；TestRawBytesControlByteReachesPtyAPI、TestMixedInputOrderOnWire、TestDesktopSgrWheelInputIsOneAtomicSendKeys 与 TestRawBytesTooLargeRejected（raw_bytes_api_test.go）。两次账本运行均为绿。API 文件中的 TestPassthroughCompatTextStillAcks 只检查文本到达镜像，并没有检查其名称所承诺的回执。`,
+**主见证**：TestRawBytesAtomicSgrStaysOneTmuxInvocation、TestMixedInputBoundedTmuxInvocations、TestRawBytesChineseStaysOnLiteralFlag 与 TestRawBytesControlByteReachesPty（raw_bytes_test.go）；TestRawBytesControlByteReachesPtyAPI、TestMixedInputOrderOnWire、TestDesktopSgrWheelInputIsOneAtomicSendKeys 与 TestRawBytesTooLargeRejected（raw_bytes_api_test.go）。两次账本运行均为绿。API 文件中的 TestTextPathStillAcksBesideRawBytes（原名 TestPassthroughCompatTextStillAcks，当时只检查镜像）检查与裸字节路径并存的文本帧到达镜像并得到回执。`,
   },
   scripts: [t0, t1],
 } satisfies L2;

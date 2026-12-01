@@ -28,12 +28,11 @@
 - 文档与裁定的一致性：
   - docs/protocol.md:121「整条文本/命名键注入」与本裁定一致，与代码不一致。
   - docs/protocol.md:186-189 的直通描述随之过时。
-- 钉住被禁行为的用例。Step 3 改代码时一并改写或退役：
-  - server/internal/api/api_tmux_test.go：TestPassthroughNoEnter。
-  - server/internal/bridge/scroll_test.go：TestInjectScrollEntersCopyModeForBareShell、TestInjectScrollDoesNotEnterCopyModeWhenAlreadyInIt、TestInjectScrollArgvExactShapeBareShell。
-  - server/internal/api/scroll_api_test.go：TestScrollWheelEntersCopyModeAndInputExitsIt。
-  - server/internal/api/scroll_visible_window_red_test.go：TestScrollWheelPushesExactCopyModeWindow、TestScrollWheelDownRestoresNormalScreen。
-
+- 钉住被禁行为的用例已在 Step 3 改写或退役（退役映射见两份 L2 折叠笔记的谱系）：
+  - server/internal/api/api_tmux_test.go：TestPassthroughNoEnter → server/internal/api/whole_message_input_test.go。
+  - server/internal/bridge/scroll_test.go：TestInjectScrollEntersCopyModeForBareShell、TestInjectScrollDoesNotEnterCopyModeWhenAlreadyInIt、TestInjectScrollArgvExactShapeBareShell → 同文件中不进复制模式、不改变模式的用例。
+  - server/internal/api/scroll_api_test.go：TestScrollWheelEntersCopyModeAndInputExitsIt → 同文件的普通面板与桌面复制模式用例及 server/internal/api/scroll_from_phone_journey_test.go 的旅程。
+  - server/internal/api/scroll_visible_window_red_test.go：TestScrollWheelPushesExactCopyModeWindow、TestScrollWheelDownRestoresNormalScreen 退役；该文件改名为 input_leaves_desk_copy_mode_test.go。
 ## 谱系 / Lineage
 
 - 2026-11-30 存量重建：「消息一次性整条注入并回执」这一说法与代码不符，按代码改写为「文本不带回车键入，空帧即回车」，并把 003、006 两处冲突交维护者裁定。

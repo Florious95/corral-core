@@ -10,6 +10,7 @@
 3. 不向不追踪鼠标的面板发原始字节：会在命令行里打出乱码。这一条保持不变。
 4. 尚未裁定：普通面板上的滚轮帧应当回一个 `error` 拒收，还是不回复直接丢弃。本契约只写裁定明确的部分（不进复制模式、模式不变、不发 `pane_mode_changed`），这一点留给 leader 向用户确认。
 5. 判定与动作是两次独立的 tmux 调用，不是 frames.go 注释所说的 if-shell 原子判定。两次调用之间程序切换鼠标模式的窗口，代码没有处理（读代码所见，未运行验证）。
+6. 桌面端在开启鼠标跟踪的程序上进入复制模式时，tmux 同时报告鼠标跟踪标志 1 与模式标志 1；此时发送原始滚轮字节会让 tmux 退出复制模式（server-backend-astra 的真实 tmux 探针，leader 转述）。按“滚轮绝不改变面板模式”处理：不发送字节，模式保持 1。字节的发送也改为在 tmux 内部按“仍跟踪鼠标且不在模式中”附带条件执行，收窄了第 5 条所说的判定与动作之间的窗口。
 
 ## 代码对照 / Contradictions
 
@@ -25,9 +26,10 @@
   - 很大的正数格数会先分配 |delta|×10 个十六进制参数，再交给 exec。
   - 滚轮处理在连接读循环中同步执行（server/internal/api/ws_conn.go:728-729），连接收尾在读循环正常返回后才调用（ws_conn.go:223-224），panic 会跳过收尾。这一段是读代码所见，未运行验证。
 - 弱断言：server/internal/api/scroll_api_test.go 的 TestScrollWheelDeadPaneReturnsError 接受任意 `error` 帧。杀掉面板后中继发出的 `mirror closed: pipe displaced or pane gone` 也满足它，因此它未必见证滚动本身的失败映射。
-- 钉住被禁行为的用例：scroll_test.go 中的 TestInjectScrollEntersCopyModeForBareShell、TestInjectScrollDoesNotEnterCopyModeWhenAlreadyInIt、TestInjectScrollArgvExactShapeBareShell；scroll_api_test.go 中的 TestScrollWheelEntersCopyModeAndInputExitsIt；server/internal/api/scroll_visible_window_red_test.go 中的 TestScrollWheelPushesExactCopyModeWindow、TestScrollWheelDownRestoresNormalScreen。它们两次账本运行均为绿，Step 3 改代码时一并改写或退役。
+- 钉住被禁行为的用例已在 Step 3 退役，映射见谱系。
 
 ## 谱系 / Lineage
 
 - 本谱系最早的提交 9b80d4f0f（2026-09-28）已带有按鼠标标志分流的滚轮。docs/contracts/02 记录的回退与恢复（881ffa0d8 → 5530953e3）只涉及快照与原子字节，没有改动分流本身。
 - 2026-11-30 存量重建时，本契约 id 为 a-scroll-wheel-reaches-a-mouse-app-as-sgr-bytes-and-a-plain-pane-through-copy-mode，同时另有一份“每次 copy-mode 滚动或退出都推送新快照”的契约。用户裁定后，前者改名改写，后者退役：其中复制模式快照部分被禁，“输入前退出已有模式”部分并入输入路由契约。
+- 2026-11-30 裁定落地（Step 3 单测席位）退役映射：TestInjectScrollEntersCopyModeForBareShell → TestInjectScrollBareShellNeverEntersCopyMode；TestInjectScrollArgvExactShapeBareShell → TestInjectScrollArgvPlainPaneSendsNothing；TestInjectScrollDoesNotEnterCopyModeWhenAlreadyInIt → TestInjectScrollLeavesDeskCopyModeUntouched（以上在 scroll_test.go）；TestScrollWheelEntersCopyModeAndInputExitsIt → TestScrollWheelBareShellNeverEntersCopyMode 与旅程 TestScrollFromPhoneNeverEntersCopyModeJourney；TestScrollWheelPushesExactCopyModeWindow、TestScrollWheelDownRestoresNormalScreen 退役，所在文件改名为 input_leaves_desk_copy_mode_test.go；TestMouseTrackingSnapshotAfterScrollNeverCapturesViewport 随其方法删除而退役。新增鼠标程序处于桌面复制模式的两个用例（TestInjectScrollMouseAppInDeskCopyModeStaysInMode、TestInjectScrollArgvMouseAppInDeskCopyModeSendsNothing）。伪 tmux 改为按 tmux 方式求值带条件的 `if-shell -F` 派发，并记录除查询外的每个调用，原先 capture-pane 不会被记录的弱点随之消除。
