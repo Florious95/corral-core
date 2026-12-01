@@ -352,14 +352,18 @@ func TestSessionFourAxisJSONAndValidation(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var envelope struct{ Payload json.RawMessage `json:"payload"` }
+	var envelope struct {
+		Payload json.RawMessage `json:"payload"`
+	}
 	if err := json.Unmarshal(wire, &envelope); err != nil {
 		t.Fatalf("decode envelope: %v", err)
 	}
-	var payload struct{ Sessions []struct {
-		WindowName  string `json:"window_name"`
-		WindowIndex string `json:"window_index"`
-	} `json:"sessions"` }
+	var payload struct {
+		Sessions []struct {
+			WindowName  string `json:"window_name"`
+			WindowIndex string `json:"window_index"`
+		} `json:"sessions"`
+	}
 	if err := json.Unmarshal(envelope.Payload, &payload); err != nil {
 		t.Fatalf("decode payload: %v", err)
 	}
