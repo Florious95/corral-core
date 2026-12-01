@@ -35,7 +35,7 @@ while [ ! -e stop ]; do sleep 0.05; done
 		t.Fatal(err)
 	}
 	quote := func(s string) string { return "'" + strings.ReplaceAll(s, "'", "'\\''") + "'" }
-	te := startTmuxEnv(t, "exec "+quote(source))
+	te := startTmuxEnv(t, "exec /bin/sh "+quote(source))
 	waitStrongPane(t, te, dir, false)
 	te.wsEnv.sendFrame(&protocol.Subscribe{Ref: te.ref(), Rows: 10, Cols: 40})
 	if snap := te.readBinaryFrame(); snap.Kind != protocol.KindSnapshot || snap.Ref != te.ref() {
