@@ -800,12 +800,6 @@ func (c *wsConn) classifyCodecError(err error) {
 		c.sendClose(websocket.StatusProtocolError, "unsupported version")
 	case errors.Is(err, protocol.ErrInvalidField):
 		c.sendError(protocol.ErrCodeInvalidField, invalidFieldReason(err))
-	case errors.Is(err, protocol.ErrBadPayload),
-		errors.Is(err, protocol.ErrMissingVersion),
-		errors.Is(err, protocol.ErrInvalidRef),
-		errors.Is(err, protocol.ErrInvalidGeometry),
-		errors.Is(err, protocol.ErrInvalidCount):
-		c.sendError(protocol.ErrCodeBadFrame, "malformed frame")
 	default:
 		c.sendError(protocol.ErrCodeBadFrame, "malformed frame")
 	}
