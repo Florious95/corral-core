@@ -13,7 +13,7 @@
 
 - 管道意外结束发 `session_not_found`「mirror closed: pipe displaced or pane gone」：server/internal/api/ws_conn.go:1035@f41ed2682。账本中没有任何用例触达这一分支（api 包测试里检索不到该原因串），属于无见证分支。
 - 文档声称「重复 subscribe 同一 ref 幂等：重放 snapshot + 重流」（docs/protocol.md:182）；代码在解析 ref 后先拆除旧订阅（server/internal/api/ws_handler.go:164@f41ed2682），与声称一致（MET）。但现有见证都先发 unsubscribe 再 subscribe（TestIncident13839ResubscribeMustDeliverNewPTYOutput），不先退订直接重复订阅的路径没有见证。
-- 黑盒老化驱动 e2e/harness/layer3_test.go:132 与 :199 用 `echo <marker>` 文本、不带回车验证输入往返；在当前直通输入语义下这只会把命令打成草稿（server/internal/api/ws_handler.go:430@f41ed2682），驱动等到的是草稿回显而非命令输出。按 2026-11-30 用户裁定（整条消息送入并回车），驱动的意图是对的，它能空过是因为路由层仍走直通（缺陷 D51）。该驱动整模块在 f41ed2682 编译失败（账本 RED）。
+- 黑盒老化驱动 e2e/harness/layer3_test.go:132 与 :199 用 `echo <marker>` 文本、不带回车验证输入往返；在当前直通输入语义下这只会把命令打成草稿（server/internal/api/ws_handler.go:430@f41ed2682），驱动等到的是草稿回显而非命令输出。按 2026-11-30 用户裁定（整条消息送入并回车），驱动的意图是对的；它在 f41ed2682 上能空过，是因为路由层当时走直通（缺陷 D51，已在集成树 48e1c16fd 关闭，文本帧现在整条送入并回车）。该驱动整模块在 f41ed2682 编译失败（账本 RED），集成树上仍未修复（D1–D5）。
 
 ## 谱系 / Lineage
 

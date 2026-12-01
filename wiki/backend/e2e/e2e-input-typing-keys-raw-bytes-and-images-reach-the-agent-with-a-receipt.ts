@@ -7,7 +7,7 @@ import { isControlByte } from '@repo/server/internal/bridge/inject_raw.go';
 import { newBufferName } from '@repo/server/internal/bridge/stream.go';
 
 export default {
-  semanticStatus: 'tentative',
+  semanticStatus: 'requirement',
   title: {
     en: 'A message sent whole, named keys, raw terminal bytes and an image path sent from the phone reach the agent pane, and every input frame gets a receipt',
     zh: '手机整条发送的消息、具名键、原始终端字节与图片路径都送达 agent 面板，每个输入帧都得到回执',
@@ -15,28 +15,28 @@ export default {
   text: {
     en: `Validates ${injected}.
 
-Tentative: the message step is run by TestWholeMessageTextRunsOnceFromOneFrame and TestWholeMessageBytesReachThePaneExactly (server/internal/api/whole_message_input_test.go), which are RED at f41ed2682, where the text stays an unsubmitted draft, and GREEN once the backend change is applied. TestPassthroughNoEnter, which asserted that draft, is retired. The key, raw-byte and image steps are run by GREEN journeys.
+The message step is run by TestWholeMessageTextRunsOnceFromOneFrame and TestWholeMessageBytesReachThePaneExactly (server/internal/api/whole_message_input_test.go), GREEN on the integrated tree 48e1c16fd and RED at f41ed2682, where the text stays an unsubmitted draft. TestPassthroughNoEnter, which asserted that draft, is retired. The key, raw-byte and image steps are run by the GREEN journeys below.
 
 **Executor**: white-box journeys inside the server module: an isolated tmux server whose pane runs \`cat\` or \`bash\`, the real API server on an in-process HTTP listener, and a real WebSocket client. The black-box scenario script exists but does not build.
 
-**Driver**: the scenario script, subtests input_echo_ack and upload_image_path_inject of TestLayer1, is RED at f41ed2682 (the harness module fails to compile). The journeys that run, all GREEN in both ledger runs: TestInputKeysInjectsNamedKey and TestInputAlwaysAcks (server/internal/api/api_tmux_test.go); TestRawBytesControlByteReachesPtyAPI, TestMixedInputOrderOnWire, TestDesktopSgrWheelInputIsOneAtomicSendKeys and TestRawBytesTooLargeRejected (server/internal/api/raw_bytes_api_test.go); TestInputWithoutMatchingPreviewFallsBackToFullPaste and TestInputWithMatchingPreviewSkipsRepaste (server/internal/api/attach_preview_api_test.go). TestTextPathStillAcksBesideRawBytes in the same raw-bytes file checks both the message in the mirror and its ack.
+**Driver**: the scenario script, subtests input_echo_ack and upload_image_path_inject of TestLayer1, is RED at f41ed2682 (the harness module fails to compile). The journeys that run, all GREEN in both ledger runs and on the integrated tree 48e1c16fd: TestInputKeysInjectsNamedKey and TestInputAlwaysAcks (server/internal/api/api_tmux_test.go); TestRawBytesControlByteReachesPtyAPI, TestMixedInputOrderOnWire, TestDesktopSgrWheelInputIsOneAtomicSendKeys and TestRawBytesTooLargeRejected (server/internal/api/raw_bytes_api_test.go); TestInputWithoutMatchingPreviewFallsBackToFullPaste and TestInputWithMatchingPreviewSkipsRepaste (server/internal/api/attach_preview_api_test.go). TestTextPathStillAcksBesideRawBytes in the same raw-bytes file checks both the message in the mirror and its ack.
 
 **What a pass requires**: one text frame holding a whole message runs it once and is acknowledged with \`ok\` true, with no further frame; a two-line message arrives as one bracketed paste of the two lines followed by exactly one Enter; a named key \`esc\` echoes as \`^[\` and is acknowledged; raw bytes \`ESC [ A\` echo as \`^[[A\` and \`X ESC Y\` as \`X^[Y\`, each acknowledged; a desktop wheel report \`\\x1b[<64;1;1M\` reaches tmux as one \`send-keys -H\` carrying all ten bytes; bytes over the server cap get \`ok\` false with reason \`too_large\`; an image path and its caption reach the pane, with or without an earlier preview, and the input is acknowledged after the settle wait.
 
-**Code this scenario drives that no import can name**: the WebSocket input and attach-preview handlers, and the pane's typed-key, named-key, whole-message, raw-byte, atomic raw-byte, paste-preview and attachment methods.
+**Code this scenario drives that no import can name**: the WebSocket input and attach-preview handlers, and the pane's named-key, whole-message, raw-byte, atomic raw-byte, paste-preview and attachment methods.
 
 **What this track cannot prove**: that a real Claude Code pane inlines the pasted path as an image (the attachment code comments say this was checked by a manual probe), keyboard and IME behaviour on a phone, and latency over a real link.`,
     zh: `验证 ${injected}。
 
-待定：消息步骤由 TestWholeMessageTextRunsOnceFromOneFrame 与 TestWholeMessageBytesReachThePaneExactly（server/internal/api/whole_message_input_test.go）运行；它们在 f41ed2682 上为红（文本一直是未提交的草稿），套用后端改动后为绿。断言该草稿的 TestPassthroughNoEnter 已退役。具名键、原始字节与图片步骤由绿色旅程运行。
+消息步骤由 TestWholeMessageTextRunsOnceFromOneFrame 与 TestWholeMessageBytesReachThePaneExactly（server/internal/api/whole_message_input_test.go）运行；它们在集成树 48e1c16fd 上为绿，在 f41ed2682 上为红（文本一直是未提交的草稿）。断言该草稿的 TestPassthroughNoEnter 已退役。具名键、原始字节与图片步骤由下列绿色旅程运行。
 
 **执行者**：服务端模块内的白盒旅程：一个隔离的 tmux 服务器（面板运行 \`cat\` 或 \`bash\`）、跑在进程内 HTTP 监听上的真实 API 服务器、真实 WebSocket 客户端。黑盒场景脚本存在，但无法构建。
 
-**驱动**：场景脚本中 TestLayer1 的子用例 input_echo_ack 与 upload_image_path_inject 在 f41ed2682 上为红（夹具模块编译失败）。实际运行的旅程，两次账本运行均为绿：TestInputKeysInjectsNamedKey 与 TestInputAlwaysAcks（server/internal/api/api_tmux_test.go）；TestRawBytesControlByteReachesPtyAPI、TestMixedInputOrderOnWire、TestDesktopSgrWheelInputIsOneAtomicSendKeys 与 TestRawBytesTooLargeRejected（server/internal/api/raw_bytes_api_test.go）；TestInputWithoutMatchingPreviewFallsBackToFullPaste 与 TestInputWithMatchingPreviewSkipsRepaste（server/internal/api/attach_preview_api_test.go）。同一个裸字节文件中的 TestTextPathStillAcksBesideRawBytes 同时检查镜像中的消息与它的回执。
+**驱动**：场景脚本中 TestLayer1 的子用例 input_echo_ack 与 upload_image_path_inject 在 f41ed2682 上为红（夹具模块编译失败）。实际运行的旅程，在两次账本运行与集成树 48e1c16fd 上均为绿：TestInputKeysInjectsNamedKey 与 TestInputAlwaysAcks（server/internal/api/api_tmux_test.go）；TestRawBytesControlByteReachesPtyAPI、TestMixedInputOrderOnWire、TestDesktopSgrWheelInputIsOneAtomicSendKeys 与 TestRawBytesTooLargeRejected（server/internal/api/raw_bytes_api_test.go）；TestInputWithoutMatchingPreviewFallsBackToFullPaste 与 TestInputWithMatchingPreviewSkipsRepaste（server/internal/api/attach_preview_api_test.go）。同一个裸字节文件中的 TestTextPathStillAcksBesideRawBytes 同时检查镜像中的消息与它的回执。
 
 **通过条件**：一个装着整条消息的文本帧使其执行一次，并以 \`ok\` 为真确认，无需后续帧；两行的消息作为一次括号粘贴送达，随后恰好一次回车；具名键 \`esc\` 回显为 \`^[\` 并得到确认；原始字节 \`ESC [ A\` 回显为 \`^[[A\`、\`X ESC Y\` 回显为 \`X^[Y\`，均得到确认；桌面滚轮报告 \`\\x1b[<64;1;1M\` 以一次携带全部十个字节的 \`send-keys -H\` 到达 tmux；超过服务器上限的字节得到 \`ok\` 为假、reason 为 \`too_large\`；图片路径与说明文字送达面板（无论之前是否预贴过），并在沉降等待之后得到确认。
 
-**本场景驱动、但无法用导入命名的代码**：WebSocket 的输入与图片预贴处理，以及面板的逐字键入、具名键、整条消息、裸字节、原子裸字节、预贴与带附件注入方法。
+**本场景驱动、但无法用导入命名的代码**：WebSocket 的输入与图片预贴处理，以及面板的具名键、整条消息、裸字节、原子裸字节、预贴与带附件注入方法。
 
 **本轨道无法证明的内容**：真实 Claude Code 面板会把粘贴的路径内联成图片（附件代码注释称这一点由人工探针检查过）、手机上的键盘与输入法行为，以及真实链路上的延迟。`,
   },

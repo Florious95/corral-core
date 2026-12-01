@@ -4,7 +4,7 @@ import { NewPane } from '@repo/server/internal/bridge/bridge.go';
 import { runTmux } from '@repo/server/internal/bridge/tmux.go';
 
 export default {
-  semanticStatus: 'tentative',
+  semanticStatus: 'requirement',
   title: {
     en: 'Scrolling from the phone never puts a pane into tmux copy mode: a mouse-tracking program gets wheel events, and a plain pane keeps its mode',
     zh: '在手机上滚动从不让面板进入 tmux 复制模式：追踪鼠标的程序收到滚轮事件，普通面板的模式保持不变',
@@ -12,7 +12,7 @@ export default {
   text: {
     en: `Validates ${injected}.
 
-Tentative: the journey that realises this scenario is RED at f41ed2682, where the plain pane is paged through copy mode and the client receives \`pane_mode_changed\` with \`in_copy_mode\` true at step 2; it is GREEN once the backend change is applied. The earlier journeys that asserted copy-mode scrolling are retired.
+The journey that realises this scenario is GREEN on the integrated tree 48e1c16fd and RED at f41ed2682, where the plain pane is paged through copy mode and the client receives \`pane_mode_changed\` with \`in_copy_mode\` true at step 2. The earlier journeys that asserted copy-mode scrolling are retired.
 
 **Executor**: the white-box journey TestScrollFromPhoneNeverEntersCopyModeJourney (server/internal/api/scroll_from_phone_journey_test.go): an isolated tmux server whose 40x10 pane printed 160 numbered rows, a second pane running \`vim -c 'set mouse=a'\`, a third pane never subscribed, the real API server on an in-process HTTP listener, a real WebSocket client, a recording tmux wrapper on the path, and tmux's own \`#{pane_in_mode}\` read independently. No black-box scenario script exists, so no script is attached.
 
@@ -20,10 +20,10 @@ Tentative: the journey that realises this scenario is RED at f41ed2682, where th
 
 **Code this scenario drives that no import can name**: the WebSocket scroll-wheel and input handlers, and the pane's scroll and mode methods.
 
-**What this track cannot prove**: scrolling inside a real Claude Code pane, the phone's local scrolling of the fetched history, and the feel of the gesture over a real link. What the server answers to a wheel frame on a plain pane (an error or nothing) is not yet ruled, so a pass does not check it.`,
+**What this track cannot prove**: scrolling inside a real Claude Code pane, the phone's local scrolling of the fetched history, and the feel of the gesture over a real link. The server sends no reply to a wheel frame on a plain pane; no ruling says whether it should answer with an error instead, so a pass does not check it.`,
     zh: `验证 ${injected}。
 
-待定：实现本场景的旅程在 f41ed2682 上为红：普通面板经由复制模式翻页，客户端在第 2 步收到 \`in_copy_mode\` 为真的 \`pane_mode_changed\`；套用后端改动后为绿。先前断言复制模式滚动的旅程已退役。
+实现本场景的旅程在集成树 48e1c16fd 上为绿，在 f41ed2682 上为红：普通面板经由复制模式翻页，客户端在第 2 步收到 \`in_copy_mode\` 为真的 \`pane_mode_changed\`。先前断言复制模式滚动的旅程已退役。
 
 **执行者**：白盒旅程 TestScrollFromPhoneNeverEntersCopyModeJourney（server/internal/api/scroll_from_phone_journey_test.go）：一个隔离的 tmux 服务器，其中 40x10 的面板已输出 160 行编号内容，第二个面板运行 \`vim -c 'set mouse=a'\`，第三个面板从不订阅；跑在进程内 HTTP 监听上的真实 API 服务器；真实 WebSocket 客户端；PATH 上记录调用的 tmux 包装器；独立读取 tmux 自己的 \`#{pane_in_mode}\`。没有黑盒场景脚本，因此不挂载脚本。
 
@@ -31,7 +31,7 @@ Tentative: the journey that realises this scenario is RED at f41ed2682, where th
 
 **本场景驱动、但无法用导入命名的代码**：WebSocket 的滚轮与输入处理，以及面板的滚动与模式方法。
 
-**本轨道无法证明的内容**：在真实 Claude Code 面板内的滚动、手机对已拉取历史的本地滚动，以及真实链路上的手势手感。服务端对普通面板上的滚轮帧如何回应（报错或不回应）尚未裁定，因此通过条件不检查这一点。`,
+**本轨道无法证明的内容**：在真实 Claude Code 面板内的滚动、手机对已拉取历史的本地滚动，以及真实链路上的手势手感。服务端对普通面板上的滚轮帧不作任何回复；是否应改为回报错误没有裁定，因此通过条件不检查这一点。`,
   },
   steps: [
     {

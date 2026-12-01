@@ -15,7 +15,7 @@ export default {
 
 **Trigger / Input**
 - Two bridge primitives on one pane: named keys (a list of wire key names) and a whole message (one string).
-- How an \`input\` frame is routed onto them and acknowledged (subscription check, size gate, \`input_ack\` reasons) is the WebSocket input routing contract, not this one. There, under the 2026-11-30 ruling, a non-empty \`text\` is a whole message and an empty frame is a whole message with an empty string (the bare Enter). At f41ed2682 the route still sends non-empty \`text\` through a third primitive that types literals with no Enter; that primitive served only the overturned key-by-key route and is retired with it.
+- How an \`input\` frame is routed onto them and acknowledged (subscription check, size gate, \`input_ack\` reasons) is the WebSocket input routing contract, not this one. There, under the 2026-11-30 ruling, a non-empty \`text\` is a whole message and an empty frame is a whole message with an empty string (the bare Enter). The third primitive, which typed literals with no Enter, served only the overturned key-by-key route and is retired with it.
 
 **State / Branches**
 - Named keys: each name is mapped \`esc\`→\`Escape\`, \`ctrl_c\`→\`C-c\`, \`tab\`→\`Tab\`, \`up\`→\`Up\`, \`down\`→\`Down\`, \`left\`→\`Left\`, \`right\`→\`Right\`, \`backspace\`→\`BSpace\`. A name outside the map fails with \`tmux: unknown named key: "<name>"\` before any tmux command runs, including the existence check. Otherwise the existence check runs, then all keys go in one \`send-keys -t <pane> -- <names…>\`.
@@ -31,14 +31,14 @@ export default {
 - Whole message \`hi\` followed by keys \`esc\`, \`ctrl_c\` → \`send-keys -t %0 -l -- hi\`, \`send-keys -t %0 Enter\`, \`send-keys -t %0 -- Escape C-c\`.
 - On a live \`bash\` pane the seven keys from \`esc\` to \`right\` are accepted and a following whole message \`echo KEYS_LIVE_99\` reaches the screen.
 - A two-line whole message \`MULTI_A_1\` / \`MULTI_B_2\` lands both lines in a \`cat\` pane; a single-line whole message appears in the incremental stream.
-- At f41ed2682 the phone's input path calls the whole-message primitive only with the empty message, so its paste branch, which is the ruled way a message with line breaks enters the pane, is exercised there by these cases alone; the routing contract's whole-message wire cases exercise it once the route change lands.
+- The phone's input path calls the whole-message primitive for every frame that carries only \`text\`, so its paste branch, the ruled way a message with line breaks enters the pane, is also exercised by the routing contract's whole-message wire cases.
 
-**Primary witness**: TestSendKeysArgvExactShape, TestBackspaceKeyMapsToBSpace, TestSendKeysAcceptedOnLivePane, TestInjectMultiline and TestInjectEchoAppearsInStream (bridge_test.go), GREEN in both ledger runs, and TestWholeMessageAndKeysCompatArgv (raw_bytes_test.go), GREEN on the test tree that goes with the backend change. TestTypeKeysArgvExactShape, TestTypeKeysAcceptedOnLivePane and TestTypeKeysDeadPaneFails are retired with the typed-literal primitive, and TestPassthroughCompatTextAndKeys became TestWholeMessageAndKeysCompatArgv.`,
+**Primary witness**: TestSendKeysArgvExactShape, TestBackspaceKeyMapsToBSpace, TestSendKeysAcceptedOnLivePane, TestInjectMultiline and TestInjectEchoAppearsInStream (bridge_test.go), GREEN in both ledger runs and on the integrated tree 48e1c16fd, and TestWholeMessageAndKeysCompatArgv (raw_bytes_test.go), GREEN on the integrated tree. TestTypeKeysArgvExactShape, TestTypeKeysAcceptedOnLivePane and TestTypeKeysDeadPaneFails are retired with the typed-literal primitive, and TestPassthroughCompatTextAndKeys became TestWholeMessageAndKeysCompatArgv.`,
     zh: `细化 ${parent}，回答 ${scenario}。
 
 **触发与输入**
 - 一个面板上的两个桥接原语：具名键（线上键名列表）与整条消息（一个字符串）。
-- \`input\` 帧如何映射到这些原语并得到回执（订阅检查、大小门槛、\`input_ack\` 原因）属于 WebSocket 输入路由契约，不在本契约内。按 2026-11-30 的裁定，在那里非空 \`text\` 是一整条消息，空帧是内容为空串的整条消息（裸回车）。在 f41ed2682 上，路由仍经由第三个原语把非空 \`text\` 作为不带回车的字面量键入；该原语只服务于已被推翻的逐键路由，随之退役。
+- \`input\` 帧如何映射到这些原语并得到回执（订阅检查、大小门槛、\`input_ack\` 原因）属于 WebSocket 输入路由契约，不在本契约内。按 2026-11-30 的裁定，在那里非空 \`text\` 是一整条消息，空帧是内容为空串的整条消息（裸回车）。第三个原语把字面量不带回车地键入，只服务于已被推翻的逐键路由，随之退役。
 
 **状态与分支**
 - 具名键：每个名称映射为 \`esc\`→\`Escape\`、\`ctrl_c\`→\`C-c\`、\`tab\`→\`Tab\`、\`up\`→\`Up\`、\`down\`→\`Down\`、\`left\`→\`Left\`、\`right\`→\`Right\`、\`backspace\`→\`BSpace\`。映射表之外的名称在运行任何 tmux 命令（包括存在性检查）之前以 \`tmux: unknown named key: "<name>"\` 失败。否则先执行存在性检查，再把所有键放进一次 \`send-keys -t <pane> -- <names…>\`。
@@ -54,9 +54,9 @@ export default {
 - 整条消息 \`hi\` 后再发键 \`esc\`、\`ctrl_c\` → \`send-keys -t %0 -l -- hi\`、\`send-keys -t %0 Enter\`、\`send-keys -t %0 -- Escape C-c\`。
 - 在存活的 \`bash\` 面板上，从 \`esc\` 到 \`right\` 的七个键均被接受，随后的整条消息 \`echo KEYS_LIVE_99\` 到达屏幕。
 - 两行的整条消息 \`MULTI_A_1\` / \`MULTI_B_2\` 的两行都落在 \`cat\` 面板中；单行的整条消息出现在增量流中。
-- 在 f41ed2682 上，手机输入路径只以空消息调用整条消息原语，因此在那里它的粘贴分支（即裁定中含换行的消息进入面板的方式）只由这些用例覆盖；路由改动落地后，路由契约的整条消息线上用例也会覆盖它。
+- 手机输入路径对每个只带 \`text\` 的帧都调用整条消息原语，因此它的粘贴分支（即裁定中含换行的消息进入面板的方式）也由路由契约的整条消息线上用例覆盖。
 
-**主见证**：TestSendKeysArgvExactShape、TestBackspaceKeyMapsToBSpace、TestSendKeysAcceptedOnLivePane、TestInjectMultiline 与 TestInjectEchoAppearsInStream（bridge_test.go），两次账本运行均为绿；TestWholeMessageAndKeysCompatArgv（raw_bytes_test.go）在配合后端改动的测试树上为绿。TestTypeKeysArgvExactShape、TestTypeKeysAcceptedOnLivePane 与 TestTypeKeysDeadPaneFails 随逐字键入原语退役；TestPassthroughCompatTextAndKeys 改为 TestWholeMessageAndKeysCompatArgv。`,
+**主见证**：TestSendKeysArgvExactShape、TestBackspaceKeyMapsToBSpace、TestSendKeysAcceptedOnLivePane、TestInjectMultiline 与 TestInjectEchoAppearsInStream（bridge_test.go），在两次账本运行与集成树 48e1c16fd 上均为绿；TestWholeMessageAndKeysCompatArgv（raw_bytes_test.go）在集成树上为绿。TestTypeKeysArgvExactShape、TestTypeKeysAcceptedOnLivePane 与 TestTypeKeysDeadPaneFails 随逐字键入原语退役；TestPassthroughCompatTextAndKeys 改为 TestWholeMessageAndKeysCompatArgv。`,
   },
   scripts: [t0, t1],
 } satisfies L2;
