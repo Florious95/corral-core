@@ -16,6 +16,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/agentmirror/agentmirror/internal/protocol"
 )
 
 // Pane bridges a single tmux pane. The pane is addressed by its bare pane id
@@ -469,6 +471,9 @@ func (p *Pane) Size(ctx context.Context) (int, int, error) {
 // @err pane 不存在→ErrPaneNotFound；server 不可达/超时→ErrServerUnreachable/ErrTmuxTimeout
 // @inv 不改变 tmux 模式或视口，不追加 Enter
 func (p *Pane) InjectScroll(ctx context.Context, delta int32) error {
+	if delta < -protocol.MaxScrollWheelDelta || delta > protocol.MaxScrollWheelDelta {
+		return protocol.ErrInvalidField
+	}
 	if err := p.requirePane(ctx); err != nil {
 		return err
 	}
