@@ -488,7 +488,7 @@ func (p *Pane) Size(ctx context.Context) (int, int, error) {
 // panes ignore the gesture, including when the desktop is viewing history.
 // @contract
 // @pre pane 存在；delta != 0
-// @post mouse_any_flag=1 时发送 abs(delta) 个 SGR 滚轮事件；其他值直接返回
+// @post 鼠标跟踪开启且面板不在 tmux 模式时发送 abs(delta) 个 SGR 滚轮事件；否则忽略
 // @err pane 不存在→ErrPaneNotFound；server 不可达/超时→ErrServerUnreachable/ErrTmuxTimeout
 // @inv 不改变 tmux 模式或视口，不追加 Enter
 func (p *Pane) InjectScroll(ctx context.Context, delta int32) error {
@@ -517,8 +517,8 @@ func (p *Pane) InjectScroll(ctx context.Context, delta int32) error {
 // 1;1 is always in bounds regardless of pane size; the receiving app acts on
 // the wheel button code, not the reported cell.
 // @contract
-// @pre 调用方已确认 mouse_any_flag=1（本函数不重复校验）
-// @post 已发送 count 个 SGR 滚轮事件（一次 send-keys -H 调用），不追加 Enter
+// @pre 调用方已观察到 mouse_any_flag=1
+// @post 转发时再次确认鼠标跟踪开启且面板不在 tmux 模式；一次 send-keys -H 发送 count 个 SGR 滚轮事件
 // @err server 不可达/超时→ErrServerUnreachable/ErrTmuxTimeout
 // @inv 只发送裸字节，不进入/退出 copy-mode
 func (p *Pane) injectWheelBytes(ctx context.Context, up bool, count int) error {
@@ -533,8 +533,11 @@ func (p *Pane) injectWheelBytes(ctx context.Context, up bool, count int) error {
 			hex = append(hex, fmt.Sprintf("%02x", seq[j]))
 		}
 	}
-	args := append([]string{"send-keys", "-H", "-t", p.target}, hex...)
-	_, err := runTmux(ctx, p.socket, p.timeout, args...)
+	// Copy mode can intercept keys even while the underlying app reports
+	// mouse tracking. Evaluate the guard in tmux when dispatching the keys.
+	send := "send-keys -H -t " + shellQuote(p.target) + " " + strings.Join(hex, " ")
+	_, err := runTmux(ctx, p.socket, p.timeout, "if-shell", "-F", "-t", p.target,
+		"#{?pane_in_mode,0,#{mouse_any_flag}}", send)
 	return err
 }
 
