@@ -15,9 +15,11 @@
 - 声称：server/README.md:98-100「控制面握手失败、key 无效/过期或 tailnet listener 失败都会明确退出，不会假装降级成功」。代码：server/cmd/agentmirrord/main.go:253-276 在失败时记录 `tailnet_up_failed` / `tailnet_listen_failed` 并返回，之后的服务错误记录 `tailnet_serve_failed`（:273-274），局域网继续服务（@f41ed2682）。类别：STALE-BEHAVIOR。按 2026-11-30 裁定，代码是对的，README 是待修正的文档漂移（缺陷 D53）。
 - 声称：server/cmd/agentmirrord/main.go:390-391 注释「past it the daemon fails loudly」，server/internal/tsnetd/tsnetd.go:236-237 注释「startup must fail visibly instead」。代码：server/cmd/agentmirrord/main.go:258-262（@f41ed2682）超时只降级。类别：STALE-BEHAVIOR，同属裁定下的文档漂移。run 自己的契约注释 server/cmd/agentmirrord/main.go:72 与代码一致。
 - 缺陷线索（静态阅读，中等置信度）：Group 的 started 字段由后台拉起协程写入（server/internal/tsnetd/tsnetd.go:259，监听路径 :223），由 run 退出时的延迟清理调用 Close 读取（server/internal/tsnetd/tsnetd.go:290），两者之间没有同步。终止信号恰在拉起过程中到达时，这是一次数据竞争，Close 可能看到 false 而跳过关闭节点；进程随即退出，影响有限。未用竞态检测器运行验证。
+- 待裁定（运行探针前的静态阅读，Step 3 单测席位发现）：配置了密钥时，tailnet 状态目录无法创建（server/internal/tsnetd/tsnetd.go:161@f41ed2682）或默认目录无法解析（:156）都会让构建监听器组失败，而 server/cmd/agentmirrord/main.go:165-174@f41ed2682 对任何构建错误记录 `failed to open listeners` 并以退出码 1 结束进程。也就是说，一个只属于 tailnet 的配置故障会让守护进程退出，局域网也随之不服务。本契约“tailnet 绝不结束进程”只列了启动失败、监听失败与之后的服务错误三种情形，没有覆盖这一种；是否也应降级为只服务局域网，留给 leader 向用户确认，单测未对其下断言。`TS_DEBUG_REGISTER` 与密钥同时出现时的拒绝（tsnetd.go:130）是有意的安全拒绝，不在此列。
 - 已核对且相符：server/README.md:81-82（无密钥不接触控制面、不建状态目录）、:120-121（上游日志脱敏、拒绝 `TS_DEBUG_REGISTER`）、:58（`TS_CONTROL_URL`）。
 
 ## 谱系 / Lineage
 
 - 9b80d4f0f（2026-09-28）整体导入，5530953e3（2026-10-01）恢复全量服务端能力。监听器组的十五个单元用例在见证账本两次默认运行中均为绿；单元测试从不启动节点，真实 tailnet 联通在 server/README.md 的未验证清单中。
 - 2026-11-30 用户裁定（leader 转述）：tailnet 失败只降级，定为产品要求。
+- 2026-11-30 裁定落地（Step 3）：守护进程层面新增启动失败降级的见证 TestRunTailnetStartFailureKeepsLANServing，在 f41ed2682 上与套用后端改动后均为绿。
