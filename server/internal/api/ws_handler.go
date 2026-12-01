@@ -79,11 +79,11 @@ func mouseModePrefix(mode bridge.MouseMode) []byte {
 // is never echoed and never logged (§9).
 func (c *wsConn) handleAuth(a protocol.Auth) bool {
 	if c.s.tokenValidator.ValidateToken(c.ctx, a.Token) {
-		c.authed.Store(true)
-		// The connection is now a live client: count it so the listing loop
-		// wakes for the 0→1 transition and keeps polling (idle-gate, taskbook
-		// #fix-daemon-idle-cpu). teardown un-counts it on close.
-		c.s.markAuthed()
+		// Count each connection once for the listing loop's idle gate.
+		// Every valid auth still gets its own acknowledgement.
+		if c.authed.CompareAndSwap(false, true) {
+			c.s.markAuthed()
+		}
 		ack := &protocol.AuthAck{OK: true, AgentLaunchers: c.s.agentLauncherValues()}
 		if len(a.Capabilities) > 0 {
 			seen := make(map[string]struct{}, len(a.Capabilities))
