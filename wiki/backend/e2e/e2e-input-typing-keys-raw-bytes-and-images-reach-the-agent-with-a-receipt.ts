@@ -7,30 +7,34 @@ import { isControlByte } from '@repo/server/internal/bridge/inject_raw.go';
 import { newBufferName } from '@repo/server/internal/bridge/stream.go';
 
 export default {
-  semanticStatus: 'requirement',
+  semanticStatus: 'tentative',
   title: {
-    en: 'Typed text, named keys, raw terminal bytes and an image path sent from the phone reach the agent pane, and every input frame gets a receipt',
-    zh: '手机发送的键入文本、具名键、原始终端字节与图片路径都送达 agent 面板，每个输入帧都得到回执',
+    en: 'A message sent whole, named keys, raw terminal bytes and an image path sent from the phone reach the agent pane, and every input frame gets a receipt',
+    zh: '手机整条发送的消息、具名键、原始终端字节与图片路径都送达 agent 面板，每个输入帧都得到回执',
   },
   text: {
     en: `Validates ${injected}.
 
+Tentative: no driver runs the ruled message step at f41ed2682. The journey that covers text, TestPassthroughNoEnter, is GREEN but asserts the overturned behaviour: the text stays a draft until a separate empty frame submits it. The key, raw-byte and image steps are run by GREEN journeys.
+
 **Executor**: white-box journeys inside the server module: an isolated tmux server whose pane runs \`cat\` or \`bash\`, the real API server on an in-process HTTP listener, and a real WebSocket client. The black-box scenario script exists but does not build.
 
-**Driver**: the scenario script, subtests input_echo_ack and upload_image_path_inject of TestLayer1, is RED at f41ed2682 (the harness module fails to compile). The journeys that run, all GREEN in both ledger runs: TestPassthroughNoEnter, TestInputKeysInjectsNamedKey and TestInputAlwaysAcks (server/internal/api/api_tmux_test.go); TestRawBytesControlByteReachesPtyAPI, TestMixedInputOrderOnWire, TestDesktopSgrWheelInputIsOneAtomicSendKeys and TestRawBytesTooLargeRejected (server/internal/api/raw_bytes_api_test.go); TestInputWithoutMatchingPreviewFallsBackToFullPaste and TestInputWithMatchingPreviewSkipsRepaste (server/internal/api/attach_preview_api_test.go). TestPassthroughCompatTextStillAcks in the same raw-bytes file checks only the mirror, despite its name.
+**Driver**: the scenario script, subtests input_echo_ack and upload_image_path_inject of TestLayer1, is RED at f41ed2682 (the harness module fails to compile). The journeys that run, all GREEN in both ledger runs: TestInputKeysInjectsNamedKey and TestInputAlwaysAcks (server/internal/api/api_tmux_test.go); TestRawBytesControlByteReachesPtyAPI, TestMixedInputOrderOnWire, TestDesktopSgrWheelInputIsOneAtomicSendKeys and TestRawBytesTooLargeRejected (server/internal/api/raw_bytes_api_test.go); TestInputWithoutMatchingPreviewFallsBackToFullPaste and TestInputWithMatchingPreviewSkipsRepaste (server/internal/api/attach_preview_api_test.go). TestPassthroughCompatTextStillAcks in the same raw-bytes file checks only the mirror, despite its name.
 
-**What a pass requires**: typed text lands on the prompt line without running; a following empty text runs it and is acknowledged with \`ok\` true; a named key \`esc\` echoes as \`^[\` and is acknowledged; raw bytes \`ESC [ A\` echo as \`^[[A\` and \`X ESC Y\` as \`X^[Y\`, each acknowledged; a desktop wheel report \`\\x1b[<64;1;1M\` reaches tmux as one \`send-keys -H\` carrying all ten bytes; bytes over the server cap get \`ok\` false with reason \`too_large\`; an image path and its caption reach the pane, with or without an earlier preview, and the input is acknowledged after the settle wait.
+**What a pass requires**: one text frame holding a whole message runs it once and is acknowledged with \`ok\` true, with no further frame; a two-line message lands as two lines and is submitted once; a named key \`esc\` echoes as \`^[\` and is acknowledged; raw bytes \`ESC [ A\` echo as \`^[[A\` and \`X ESC Y\` as \`X^[Y\`, each acknowledged; a desktop wheel report \`\\x1b[<64;1;1M\` reaches tmux as one \`send-keys -H\` carrying all ten bytes; bytes over the server cap get \`ok\` false with reason \`too_large\`; an image path and its caption reach the pane, with or without an earlier preview, and the input is acknowledged after the settle wait.
 
 **Code this scenario drives that no import can name**: the WebSocket input and attach-preview handlers, and the pane's typed-key, named-key, whole-message, raw-byte, atomic raw-byte, paste-preview and attachment methods.
 
 **What this track cannot prove**: that a real Claude Code pane inlines the pasted path as an image (the attachment code comments say this was checked by a manual probe), keyboard and IME behaviour on a phone, and latency over a real link.`,
     zh: `验证 ${injected}。
 
+待定：f41ed2682 上没有任何驱动运行裁定后的消息步骤。覆盖文本的旅程 TestPassthroughNoEnter 为绿，但断言的是被推翻的行为：文本一直是草稿，直到单独的空帧提交它。具名键、原始字节与图片步骤由绿色旅程运行。
+
 **执行者**：服务端模块内的白盒旅程：一个隔离的 tmux 服务器（面板运行 \`cat\` 或 \`bash\`）、跑在进程内 HTTP 监听上的真实 API 服务器、真实 WebSocket 客户端。黑盒场景脚本存在，但无法构建。
 
-**驱动**：场景脚本中 TestLayer1 的子用例 input_echo_ack 与 upload_image_path_inject 在 f41ed2682 上为红（夹具模块编译失败）。实际运行的旅程，两次账本运行均为绿：TestPassthroughNoEnter、TestInputKeysInjectsNamedKey 与 TestInputAlwaysAcks（server/internal/api/api_tmux_test.go）；TestRawBytesControlByteReachesPtyAPI、TestMixedInputOrderOnWire、TestDesktopSgrWheelInputIsOneAtomicSendKeys 与 TestRawBytesTooLargeRejected（server/internal/api/raw_bytes_api_test.go）；TestInputWithoutMatchingPreviewFallsBackToFullPaste 与 TestInputWithMatchingPreviewSkipsRepaste（server/internal/api/attach_preview_api_test.go）。同一个裸字节文件中的 TestPassthroughCompatTextStillAcks 虽名为"仍有回执"，却只检查镜像。
+**驱动**：场景脚本中 TestLayer1 的子用例 input_echo_ack 与 upload_image_path_inject 在 f41ed2682 上为红（夹具模块编译失败）。实际运行的旅程，两次账本运行均为绿：TestInputKeysInjectsNamedKey 与 TestInputAlwaysAcks（server/internal/api/api_tmux_test.go）；TestRawBytesControlByteReachesPtyAPI、TestMixedInputOrderOnWire、TestDesktopSgrWheelInputIsOneAtomicSendKeys 与 TestRawBytesTooLargeRejected（server/internal/api/raw_bytes_api_test.go）；TestInputWithoutMatchingPreviewFallsBackToFullPaste 与 TestInputWithMatchingPreviewSkipsRepaste（server/internal/api/attach_preview_api_test.go）。同一个裸字节文件中的 TestPassthroughCompatTextStillAcks 虽名为"仍有回执"，却只检查镜像。
 
-**通过条件**：键入的文本落在提示行上但不执行；随后的一条空文本使其执行，并以 \`ok\` 为真确认；具名键 \`esc\` 回显为 \`^[\` 并得到确认；原始字节 \`ESC [ A\` 回显为 \`^[[A\`、\`X ESC Y\` 回显为 \`X^[Y\`，均得到确认；桌面滚轮报告 \`\\x1b[<64;1;1M\` 以一次携带全部十个字节的 \`send-keys -H\` 到达 tmux；超过服务器上限的字节得到 \`ok\` 为假、reason 为 \`too_large\`；图片路径与说明文字送达面板（无论之前是否预贴过），并在沉降等待之后得到确认。
+**通过条件**：一个装着整条消息的文本帧使其执行一次，并以 \`ok\` 为真确认，无需后续帧；两行的消息以两行落入并只提交一次；具名键 \`esc\` 回显为 \`^[\` 并得到确认；原始字节 \`ESC [ A\` 回显为 \`^[[A\`、\`X ESC Y\` 回显为 \`X^[Y\`，均得到确认；桌面滚轮报告 \`\\x1b[<64;1;1M\` 以一次携带全部十个字节的 \`send-keys -H\` 到达 tmux；超过服务器上限的字节得到 \`ok\` 为假、reason 为 \`too_large\`；图片路径与说明文字送达面板（无论之前是否预贴过），并在沉降等待之后得到确认。
 
 **本场景驱动、但无法用导入命名的代码**：WebSocket 的输入与图片预贴处理，以及面板的逐字键入、具名键、整条消息、裸字节、原子裸字节、预贴与带附件注入方法。
 
@@ -42,8 +46,8 @@ export default {
       zh: '启动隔离的 tmux 服务器，其中一个面板运行 bash；把 API 服务器接到它，连接已认证的 WebSocket 客户端并订阅该面板引用。',
     },
     {
-      en: 'Send a text input "echo NOENTER_MARK_059"; expect the draft on the prompt line in the mirror and no output line yet. Send an empty text; expect the output line NOENTER_MARK_059 and an input_ack with ok true for that req_id.',
-      zh: '发送文本输入 "echo NOENTER_MARK_059"；预期镜像中提示行上出现草稿，但还没有输出行。再发送一条空文本；预期出现输出行 NOENTER_MARK_059，并收到该 req_id 的 input_ack，ok 为真。',
+      en: 'Send one text input "echo NOENTER_MARK_059"; expect the output line NOENTER_MARK_059 and an input_ack with ok true for that req_id, with no further frame. On a cat pane, send one text input holding the two lines MULTI_A_1 and MULTI_B_2; expect both lines and one input_ack with ok true.',
+      zh: '发送一条文本输入 "echo NOENTER_MARK_059"；预期出现输出行 NOENTER_MARK_059，并收到该 req_id 的 input_ack，ok 为真，无需后续帧。在运行 cat 的面板上发送一条装着 MULTI_A_1 与 MULTI_B_2 两行的文本输入；预期两行都出现，并收到一个 ok 为真的 input_ack。',
     },
     {
       en: 'On a cat pane, send keys ["esc"]; expect ^[ in the mirror and an input_ack with ok true.',
@@ -69,7 +73,9 @@ export default {
   script: play0,
   drives: [run, NewPane, runTmux, classifyTmuxError, isControlByte, newBufferName],
   sources: [
-    { file: 'wiki/sources/2026-08-09-conversation-four-standards.md', lines: [13, 13] },
+    { file: 'wiki/sources/2026-08-09-conversation-four-standards.md', lines: [11, 13] },
     { file: 'wiki/sources/2026-08-09-conversation-four-standards.md', lines: [21, 22] },
+    { file: 'wiki/sources/2026-11-30-whole-message-send-no-copy-mode-tailnet-degrade.md', lines: [4, 4] },
+    { file: 'wiki/sources/2026-11-30-whole-message-send-no-copy-mode-tailnet-degrade.md', lines: [7, 10] },
   ],
 } satisfies Scenario;

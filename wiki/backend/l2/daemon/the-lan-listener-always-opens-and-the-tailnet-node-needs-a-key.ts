@@ -29,6 +29,7 @@ export default {
 - Every log line from the upstream node library is logged at debug level with each occurrence of the key replaced by \`[REDACTED]\`; errors from bringing the node up or opening its listener are redacted the same way.
 - Closing the group is idempotent: the first close shuts the node only if a start was attempted, then the LAN listener; a later close returns the first result.
 - Building alone never contacts a control plane.
+- The tailnet never ends the process: a failed start, a failed tailnet listener and a later tailnet serve error each log one warning without the key, and the LAN listener keeps serving.
 
 **Expected Output / Refusal**
 - No key, \`-listen 127.0.0.1:0\`: a LAN listener that accepts a dialled connection, tailnet disabled, no node, no state directory.
@@ -41,7 +42,7 @@ export default {
 
 **Primary witness**: the fifteen cases of the listener group's unit file, among them TestNewDegradedNoAuthkey, TestNewWithAuthkeyConstructsOnly, TestNewUsesActualLANPortForTailnet, TestNewRejectsRegisterDebugWithAuthKey, TestUpstreamLogRedactsAuthKey and TestCloseReleasesLAN, all GREEN in both ledger runs.
 
-**Evidence outside the native graph**: no test starts a real node, so the daemon-level branches (the 60 s limit, the degrade-on-failure path, serving the tailnet listener) have no witness at f41ed2682.`,
+**Evidence outside the native graph**: no test starts a real node, so the daemon-level branches (the 60 s limit, the degrade-on-failure path that the 2026-11-30 ruling makes the product requirement, serving the tailnet listener) have no witness at f41ed2682. The no-key LAN-only path is witnessed by TestNewDegradedNoAuthkey and TestDegradedListenTailnetRejected.`,
     zh: `细化 ${parent}，回答 ${scenario}。
 
 **触发与输入**
@@ -61,6 +62,7 @@ export default {
 - 上游节点库的每行日志以调试级别记录，其中密钥的每次出现都替换为 \`[REDACTED]\`；拉起节点或打开其监听器的错误同样脱敏。
 - 关闭监听器组是幂等的：第一次关闭时，只有尝试过启动的节点才会被关闭，随后关闭局域网监听器；之后的关闭返回第一次的结果。
 - 仅构建从不接触控制面。
+- tailnet 从不结束进程：拉起失败、tailnet 监听失败以及之后的 tailnet 服务错误都只记录一条不含密钥的告警，局域网监听器继续服务。
 
 **预期输出与拒收条件**
 - 无密钥、\`-listen 127.0.0.1:0\`：局域网监听器能接受一次拨入连接，tailnet 未启用，没有节点，也没有状态目录。
@@ -73,7 +75,7 @@ export default {
 
 **主见证**：监听器组单元文件中的十五个用例，其中包括 TestNewDegradedNoAuthkey、TestNewWithAuthkeyConstructsOnly、TestNewUsesActualLANPortForTailnet、TestNewRejectsRegisterDebugWithAuthKey、TestUpstreamLogRedactsAuthKey 与 TestCloseReleasesLAN，两次账本运行中均为绿。
 
-**原生图谱之外的证据**：没有任何测试启动真实节点，因此守护进程层面的分支（60 秒上限、失败降级路径、tailnet 监听器上的服务）在 f41ed2682 上没有见证。`,
+**原生图谱之外的证据**：没有任何测试启动真实节点，因此守护进程层面的分支（60 秒上限、2026-11-30 裁定定为产品要求的失败降级路径、tailnet 监听器上的服务）在 f41ed2682 上没有见证。无密钥、只有局域网的路径由 TestNewDegradedNoAuthkey 与 TestDegradedListenTailnetRejected 见证。`,
   },
   scripts: [t0],
 } satisfies L2;

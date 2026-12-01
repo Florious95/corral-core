@@ -13,5 +13,7 @@ export default {
     { file: 'wiki/sources/2026-08-09-conversation-four-standards.md', lines: [11, 13] },
     { file: 'wiki/sources/2026-08-09-instant-open-local-scroll.md', lines: [11, 19] },
     { file: 'wiki/sources/2026-08-09-cli-repaints-itself.md', lines: [11, 16] },
+    { file: 'wiki/sources/2026-11-30-whole-message-send-no-copy-mode-tailnet-degrade.md', lines: [4, 4] },
+    { file: 'wiki/sources/2026-11-30-whole-message-send-no-copy-mode-tailnet-degrade.md', lines: [7, 14] },
   ],
 } satisfies Vision;
