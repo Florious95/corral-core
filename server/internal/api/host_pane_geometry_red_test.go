@@ -188,10 +188,9 @@ func TestFirstEntryResizesPane(t *testing.T) {
 	finishPerf17Error(t, te, 1711)
 }
 
-// --- 核心红测 1：异常断连必须恢复 pane 几何 ---
+// --- 异常断连必须恢复 pane 几何 ---
 
 // TestAbnormalTeardownRestoresPaneGeometry 异常断连（conn 关闭→teardown）后 pane 必须恢复到订阅前 80x24。
-// 当前代码：teardown（ws_conn.go:187）只 cancel+detach，不调 restoreSize → pane 停 108x96。**应当红**。
 func TestAbnormalTeardownRestoresPaneGeometry(t *testing.T) {
 	te := startTmuxEnv(t, "cat")
 	subscribeAndDrain(te, 96, 108)
@@ -209,12 +208,11 @@ func TestAbnormalTeardownRestoresPaneGeometry(t *testing.T) {
 	}
 }
 
-// --- 核心红测 3：第二个订阅者不得改写 pane 级原始基线 ---
+// --- 第二个订阅者不得改写 pane 级原始基线 ---
 
 // TestSecondSubscriberDoesNotRebase 两个客户端先后订阅同一 pane。
 // 客户端 A（108x96）→ 客户端 B（60x40）→ A 断连 → B 正常退出。
 // 契约：pane 级原始几何是单例（首个订阅者记 80x24），B 不得改写它；最后一个退订者恢复 80x24。
-// 当前代码：B 的 orig = 当前 pane 尺寸（A 改后的 108x96）；A 断连不恢复；B 退出恢复成 108x96 ≠ 80x24。**应当红**。
 func TestSecondSubscriberDoesNotRebase(t *testing.T) {
 	te := startTmuxEnv(t, "cat")
 
