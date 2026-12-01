@@ -76,7 +76,7 @@ func TestReflowContendedCaptureFailsClosed(t *testing.T) {
 		t.Fatal("unstable capture published")
 		return nil
 	})
-	if !errors.Is(err, errReflowUnstable) || captures != reflowMaxCaptures || !g.isActive() {
+	if !errors.Is(err, errReflowUnstable) || captures != 3 || !g.isActive() {
 		t.Fatalf("err=%v captures=%d active=%v", err, captures, g.isActive())
 	}
 }
