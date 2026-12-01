@@ -232,9 +232,8 @@ func (g *Group) ListenTailnet() (net.Listener, error) {
 // pairing QR appends to its candidates, task feat-ts-wire). A userspace tsnet
 // node has no host NIC, so this is the only way the daemon can learn its own
 // tailnet address — interface probing cannot see it. In degraded mode it
-// returns ErrTailnetDisabled without touching the network. Cancel/timeout via
-// ctx: an invalid authkey otherwise blocks forever in the control-plane
-// handshake, and startup must fail visibly instead (工程红线5 失败可见).
+// returns ErrTailnetDisabled without touching the network. The caller bounds
+// the handshake with ctx and continues serving the LAN if the handshake fails.
 // @contract
 // @pre TailnetEnabled() 为 true；ctx 非 nil；调用者需对 ctx 设超时/取消（坏 authkey 会在控制面握手处阻塞）
 // @post 成功时节点已入网并返回其 tailnet IPv4（100.64.0.0/10）；v6-only tailnet 返回 nil IP（非错误）

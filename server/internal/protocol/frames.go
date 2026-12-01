@@ -243,11 +243,9 @@ type Unsubscribe struct {
 // arrive). The server MUST reply with InputAck so "sent with no effect"
 // cannot happen.
 //
-// Live path (requirement 059): a non-empty Text is typed via send-keys -l
-// WITHOUT appending Enter — the CLI input box is the draft. An empty Text
-// (and no Keys / Bytes / AttachmentPath) is a bare Enter. The historical
-// comment that "the server appends a newline after Text" is stale and does
-// not describe the live path.
+// A text-only frame submits the whole message with one Enter. The server
+// strips CR and uses bracketed paste for messages containing LF.
+// An empty frame sends a bare Enter.
 //
 // Keys is the R-1 named-key alternative (requirement 017): when present, the
 // server sends the named special keys without appending an Enter — the
@@ -465,32 +463,27 @@ type UploadResp struct {
 // feat-remote-scroll-forward). Delta < 0 = scroll up (toward history);
 // Delta > 0 = scroll down. Each call represents one wheel-click equivalent.
 //
-// The server atomically judges the pane's mouse-tracking state via
-// tmux if-shell -F '#{mouse_any_flag}' and either injects raw mouse bytes
-// (SGR or X10 format, no Enter appended) or enters tmux copy-mode and
-// issues a scroll-up/down command. No ack on success (mirror deltas carry
-// the visual result); TypeError on failure (pane gone / tmux unreachable).
+// The server forwards |Delta| SGR wheel events when tmux reports mouse
+// tracking and drops the gesture otherwise. A failure produces TypeError.
 //
 // @contract
 // @pre Ref 非空、Delta != 0
-// @post 服务端执行 if-shell 原子判定+动作；成功无 ack，失败发 TypeError
+// @post 鼠标跟踪开启时转发滚轮字节，否则忽略；成功无 ack，失败发 TypeError
 // @err Validate 对空 Ref、Delta 0 返回 ErrInvalidField
-// @inv 不追加 Enter，不调用 Inject 路径
+// @inv 不追加 Enter，不改变 tmux 模式或视口
 type ScrollWheel struct {
 	Ref   string `json:"ref"`
 	Delta int32  `json:"delta"` // <0=up (history), >0=down
 }
 
-// PaneModeChanged notifies the client that a pane entered or exited tmux
-// copy-mode (S→C; feat-remote-scroll-forward). The App shows or hides a
-// minimal UI indicator so the user knows their keystrokes go to copy-mode
-// commands rather than the shell/TUI. No ack required.
+// PaneModeChanged is sent with InCopyMode false when input successfully
+// cancels a copy mode entered at the desk. No ack is required.
 //
 // @contract
 // @pre Ref 非空
 // @post 客户端更新 copy-mode 指示器；无需 ack
 // @err Validate 对空 Ref 返回 ErrInvalidField
-// @inv 服务端只在 copy-mode 真实进/出时发此帧，不重复推送同状态
+// @inv 滚轮帧不会触发此通知
 type PaneModeChanged struct {
 	Ref        string `json:"ref"`
 	InCopyMode bool   `json:"in_copy_mode"`
