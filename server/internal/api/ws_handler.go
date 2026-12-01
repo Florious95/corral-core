@@ -389,17 +389,18 @@ func (c *wsConn) handleInput(i protocol.Input) {
 	} else {
 		err = br.Inject(c.ctx, i.Text)
 	}
-	if err != nil {
-		if errors.Is(err, bridge.ErrPaneNotFound) {
-			ack(false, protocol.InputFailSessionNotFound)
-		} else {
-			// Any tmux refusal (dead server, timeout, unknown) means the
-			// send-keys did not go in.
-			ack(false, protocol.InputFailInjectFailed)
-		}
-		return
+	ack(inputResult(err))
+}
+
+func inputResult(err error) (bool, protocol.InputFailReason) {
+	switch {
+	case err == nil:
+		return true, ""
+	case errors.Is(err, bridge.ErrPaneNotFound):
+		return false, protocol.InputFailSessionNotFound
+	default:
+		return false, protocol.InputFailInjectFailed
 	}
-	ack(true, "")
 }
 
 // handleAttachPreview pastes an image path into a pane ahead of send
