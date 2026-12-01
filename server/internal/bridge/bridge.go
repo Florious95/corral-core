@@ -151,9 +151,12 @@ func (p *Pane) ScrollbackMetadata(ctx context.Context) (ScrollbackMetadata, erro
 // @err tmux 失败→ErrPaneNotFound/ErrServerUnreachable/ErrTmuxTimeout
 // @inv none — 只读操作
 func (p *Pane) Scrollback(ctx context.Context, start, end int) ([]byte, error) {
-	return runTmux(ctx, p.socket, p.timeout,
-		"capture-pane", "-e", "-p", "-t", p.target,
-		"-S", strconv.Itoa(start), "-E", strconv.Itoa(end))
+	return runTmux(ctx, p.socket, p.timeout, p.scrollbackArgs(start, end)...)
+}
+
+func (p *Pane) scrollbackArgs(start, end int) []string {
+	return []string{"capture-pane", "-e", "-p", "-t", p.target,
+		"-S", strconv.Itoa(start), "-E", strconv.Itoa(end)}
 }
 
 // Inject sends the whole message in one shot and presses Enter, then returns

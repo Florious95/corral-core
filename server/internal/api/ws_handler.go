@@ -500,7 +500,7 @@ func (c *wsConn) handleScrollback(sc protocol.Scrollback) {
 		// protocol placeholder without accidentally capturing visible screen rows.
 		data = []byte("\n")
 	} else {
-		data, err = br.Scrollback(c.ctx, start, end)
+		data, err = br.ScrollbackPrefix(c.ctx, start, end, protocol.BinaryMaxPayloadLen+1)
 		if err != nil {
 			if errors.Is(err, bridge.ErrPaneNotFound) {
 				c.sendError(protocol.ErrCodeSessionNotFound, "pane unavailable")
@@ -511,16 +511,22 @@ func (c *wsConn) handleScrollback(sc protocol.Scrollback) {
 		}
 	}
 
-	// capture-pane appends one separator LF after the requested range. Remove
-	// only that terminator: additional trailing LFs are real blank rows and are
-	// part of the page's content/anchor semantics.
+	// The extra capture byte admits an exact-limit row followed by its LF.
+	// If the prefix ends inside a row, cut at the last complete separator.
 	data = trimScrollbackTerminator(data)
-	lineCount := uint32(bytes.Count(data, []byte("\n")) + 1)
+	lineCount := uint32(1)
 	if len(data) == 0 {
-		// Degenerate fully-blank page: report one empty line (EncodeBinary requires
-		// LineCount >= 1); a blank page carries no content either way.
-		lineCount = 1
-		data = []byte("\n")
+		data = []byte("\n") // Preserve the one-empty-line placeholder.
+	} else {
+		if len(data) > protocol.BinaryMaxPayloadLen {
+			end := bytes.LastIndexByte(data, '\n')
+			if end < 0 {
+				c.sendError(protocol.ErrCodeInternal, "cannot encode scrollback")
+				return
+			}
+			data = data[:end]
+		}
+		lineCount += uint32(bytes.Count(data, []byte("\n")))
 	}
 
 	frame, err := protocol.EncodeBinary(protocol.BinaryPayload{
