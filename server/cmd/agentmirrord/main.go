@@ -160,8 +160,7 @@ func run(args []string) int {
 		return 1
 	}
 
-	// LAN must become available before any optional TS control-plane work. A
-	// failed TS Up is a silent degraded mode, never a reason to take LAN down.
+	// Open the LAN listener before starting the optional tailnet connection.
 	group, err := newTSNetGroup(tsnetd.Options{
 		ListenAddr: cfg.ListenAddr,
 		Hostname:   hostname(),
@@ -387,8 +386,8 @@ func ipString(ip net.IP) string {
 	return ip.String()
 }
 
-// tailnetUpTimeout bounds the control-plane handshake at startup: past it the
-// daemon fails loudly instead of hanging on a bad/expired authkey (红线5).
+// tailnetUpTimeout bounds the background handshake. On timeout the daemon
+// logs tailnet_up_failed and continues serving the LAN.
 const tailnetUpTimeout = 60 * time.Second
 
 // printOnboardingSeam renders the guide for an injected address set, exposing

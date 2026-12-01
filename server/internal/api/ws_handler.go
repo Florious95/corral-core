@@ -2,9 +2,7 @@ package api
 
 // ws_handler.go implements the per-frame protocol logic: auth, list, subscribe
 // (snapshot + delta stream), unsubscribe, input (decidable ack), scrollback
-// (converged range + 12-byte metadata header), and resize. Every C→S frame has
-// a decidable result — an ack, a data reply, or an error frame; no frame is
-// ever swallowed silently (knowledge-base red line).
+// (converged range + 12-byte metadata header), resize, and wheel forwarding.
 
 import (
 	"bytes"
@@ -301,35 +299,9 @@ func (c *wsConn) handleUnsubscribe(u protocol.Unsubscribe) {
 	c.subscribeCancel(u.Ref)
 }
 
-// handleInput delivers passthrough input (requirement 059, replacing 003
-// clause 1's whole-line injection) OR a set of named special keys, and MUST
-// answer with input_ack (requirement 003 send-must-arrive): ok:true once the
-// input entered the pane, or a machine-readable failure reason. Every failure
-// class in §7.3 is decidable and surfaced.
-//
-// Passthrough semantics (059): the CLI input box is the draft, so a non-empty
-// Text is TYPED into the pane without an Enter (TypeKeys); an empty Text with
-// no attachment is a bare Enter — the send button only commits what is already
-// in the CLI input box. This replaces the old "inject whole line then Enter".
-//
-// The Keys path (R-1 shortcut bar, requirement 017) sends named keys without
-// an Enter — "press that key once". (Text or AttachmentPath) and Keys are
-// mutually exclusive; the frame validator (Input.Validate) already rejected a
-// frame carrying both, so at most one branch runs.
-//
-// AttachmentPath (feat-image-upload-inline; two-step preview added by
-// requirement 057) routes one of two ways, chosen here by consumeAttachPreview:
-//   - a matching AttachPreview was recorded for this ref+path ⇒
-//     bridge.Pane.InjectAfterPreview, which does NOT re-paste (already done at
-//     upload time) and only waits out whatever remains of
-//     bridge.PasteSettleDelay since that preview — typically zero, once the
-//     user's own typing covered it (requirement 057 clause 5: normal path is
-//     zero wait, not "a little wait").
-//   - no match (empty path, stale preview, or a client that never called
-//     AttachPreview) ⇒ bridge.Pane.InjectWithAttachment, the original
-//     paste-here-and-now-then-wait-the-full-delay path — the compatibility
-//     fallback requirement 057 keeps rather than dropping. Byte-identical to
-//     plain Inject when AttachmentPath is empty.
+// handleInput answers each valid input frame with one input_ack. A text frame
+// submits the whole message with one Enter. An empty frame sends a bare Enter.
+// Named keys and raw bytes use their own injection paths.
 func (c *wsConn) handleInput(i protocol.Input) {
 	ack := func(ok bool, reason protocol.InputFailReason) {
 		c.send(&protocol.InputAck{ReqID: i.ReqID, OK: ok, Reason: reason})
@@ -347,17 +319,12 @@ func (c *wsConn) handleInput(i protocol.Input) {
 		ack(false, protocol.InputFailSessionNotFound)
 		return
 	}
-	// Copy-mode safety bailout (feat-remote-scroll-forward leader Q2 mandate):
-	// if the pane is in tmux copy-mode when the user types, the keystrokes
-	// would be consumed by copy-mode commands rather than reaching the
-	// shell/TUI. Exit copy-mode first so text arrives at its intended target.
-	// This is a best-effort pre-flight: a PaneInMode failure is non-fatal
-	// (the injection proceeds; the pane will likely report ErrPaneNotFound).
-	// ExitCopyMode is idempotent — cancel on a normal pane is a tmux no-op.
+	// A pane put into copy mode at the desk would consume the input itself.
+	// Best effort: leave that mode and restore the normal screen before delivery.
 	if inMode, modeErr := br.PaneInMode(c.ctx); modeErr == nil && inMode {
 		if exitErr := br.ExitCopyMode(c.ctx); exitErr == nil {
 			c.send(&protocol.PaneModeChanged{Ref: i.Ref, InCopyMode: false})
-			c.sendScrollSnapshot(i.Ref, br)
+			c.sendNormalSnapshot(i.Ref, br)
 		}
 	}
 
@@ -412,13 +379,6 @@ func (c *wsConn) handleInput(i protocol.Input) {
 		ack(false, protocol.InputFailTooLarge)
 		return
 	}
-	// 直通输入（059，取代 003 第1条「一次性注入」）：App 键盘每键直通，CLI 输入框即草稿。
-	// 四种路径：
-	//   0. Bytes 非空 → 裸字节透传（InjectRaw），不追加 Enter；
-	//   1. AttachmentPath 非空 → 提交带图（预贴路径已在 pane，发文字[若有]+Enter 提交；
-	//      命中预贴记录走 InjectAfterPreview 只补沉降，未命中走 InjectWithAttachment 兼容）；
-	//   2. Text 非空且无附件 → 直通：文本打到 CLI 输入框，**不追加 Enter**（TypeKeys）；
-	//   3. Text 为空且无附件 → 裸 Enter：发送键只提交。
 	var err error
 	if i.AttachmentPath != "" {
 		if elapsed, ok := c.s.consumeAttachPreview(i.Ref, i.AttachmentPath); ok {
@@ -426,10 +386,8 @@ func (c *wsConn) handleInput(i protocol.Input) {
 		} else {
 			err = br.InjectWithAttachment(c.ctx, i.Text, i.AttachmentPath)
 		}
-	} else if i.Text != "" {
-		err = br.TypeKeys(c.ctx, i.Text)
 	} else {
-		err = br.Inject(c.ctx, "")
+		err = br.Inject(c.ctx, i.Text)
 	}
 	if err != nil {
 		if errors.Is(err, bridge.ErrPaneNotFound) {
@@ -473,13 +431,8 @@ func (c *wsConn) handleAttachPreview(m protocol.AttachPreview) {
 	c.s.recordAttachPreview(m.Ref, m.Path)
 }
 
-// handleScrollWheel delivers one scroll-wheel gesture to a remote pane
-// (feat-remote-scroll-forward). No ack on success — the mirror delta stream
-// carries the visual result, and a per-notch round-trip at ~123ms RTT would
-// make the gesture feel sticky. TypeError on failure (pane gone / tmux error).
-// When the pane enters copy-mode, pushes TypePaneModeChanged so the App can
-// show a minimal indicator (leader Q2 mandate: user must know when copy-mode
-// is active to avoid "typed but nothing happened" confusion).
+// handleScrollWheel forwards the gesture to mouse-tracking programs.
+// A plain pane ignores the wheel. Successful frames have no reply.
 func (c *wsConn) handleScrollWheel(sw protocol.ScrollWheel) {
 	if !c.subscribed(sw.Ref) {
 		c.sendError(protocol.ErrCodeSessionNotFound, "not subscribed to session")
@@ -491,39 +444,25 @@ func (c *wsConn) handleScrollWheel(sw protocol.ScrollWheel) {
 		c.sendError(protocol.ErrCodeSessionNotFound, "unknown session ref")
 		return
 	}
-	enteredCopyMode, err := br.InjectScroll(c.ctx, sw.Delta)
-	if err != nil {
+	if err := br.InjectScroll(c.ctx, sw.Delta); err != nil {
 		if errors.Is(err, bridge.ErrPaneNotFound) {
 			c.sendError(protocol.ErrCodeSessionNotFound, "pane unavailable")
 		} else {
 			c.sendError(protocol.ErrCodeInternal, "scroll injection failed")
 		}
-		return
 	}
-	if enteredCopyMode {
-		c.send(&protocol.PaneModeChanged{Ref: sw.Ref, InCopyMode: true})
-	}
-	c.sendScrollSnapshot(sw.Ref, br)
 }
 
-// Copy-mode scrolls tmux's view without writing to the pane's PTY. Publish the
-// resulting screen using the existing snapshot protocol instead of waiting for
-// pipe-pane output that will never arrive.
-func (c *wsConn) sendScrollSnapshot(ref string, br *bridge.Pane) {
-	snap, inMode, err := br.SnapshotAfterScroll(c.ctx)
+// After input cancels a desktop copy mode, restore the normal screen and cursor.
+func (c *wsConn) sendNormalSnapshot(ref string, br *bridge.Pane) {
+	snap, err := snapshotWithCursor(c.ctx, br)
 	if err != nil {
-		c.sendError(protocol.ErrCodeInternal, "cannot capture scroll viewport")
+		c.sendError(protocol.ErrCodeInternal, "cannot capture normal screen")
 		return
-	}
-	if snap == nil {
-		return
-	}
-	if !inMode {
-		c.send(&protocol.PaneModeChanged{Ref: ref, InCopyMode: false})
 	}
 	frame, err := protocol.EncodeBinary(protocol.BinaryPayload{Kind: protocol.KindSnapshot, Ref: ref, Data: snap})
 	if err != nil {
-		c.sendError(protocol.ErrCodeInternal, "cannot encode scroll viewport")
+		c.sendError(protocol.ErrCodeInternal, "cannot encode normal screen")
 		return
 	}
 	c.sendBinary(frame)

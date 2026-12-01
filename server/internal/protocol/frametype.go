@@ -68,16 +68,11 @@ const (
 	// missing session, unsupported version, internal error.
 	TypeError FrameType = "error"
 
-	// TypeScrollWheel delivers one scroll gesture to a remote pane (C→S;
-	// feat-remote-scroll-forward). The server atomically judges the pane's
-	// mouse-tracking state and either injects raw mouse bytes or enters tmux
-	// copy-mode. No ack on success; TypeError on failure.
+	// TypeScrollWheel forwards a wheel gesture to a mouse-tracking pane (C→S).
+	// Plain panes ignore it. Success has no ack.
 	TypeScrollWheel FrameType = "scroll_wheel"
 
-	// TypePaneModeChanged notifies the client that a pane entered or exited
-	// tmux copy-mode (S→C; feat-remote-scroll-forward). The App shows or hides
-	// a minimal indicator so the user knows their keystrokes go to copy-mode
-	// rather than the shell/TUI.
+	// TypePaneModeChanged reports when input leaves a desktop copy mode (S→C).
 	TypePaneModeChanged FrameType = "pane_mode_changed"
 
 	// TypeAttachPreview pastes an image path into a pane ahead of send (C→S;
