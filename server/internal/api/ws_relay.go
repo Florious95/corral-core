@@ -16,6 +16,19 @@ import (
 // own; teardown cancels it when the connection closes.
 func (c *wsConn) relay(ctx context.Context, sub *subscription, ch <-chan []byte) {
 	loss := sub.loss
+	// A closed or cancelled loss stream is spent. Otherwise keep watching
+	// it until a cause is committed, without blocking the data path.
+	probeLoss := func() string {
+		select {
+		case cause, ok := <-loss:
+			if ok && ctx.Err() == nil {
+				return "mirror_loss: " + cause.Error()
+			}
+			loss = nil
+		default:
+		}
+		return ""
+	}
 	ready := sub.ready
 	defer func() {
 		if sub.relayDone != nil {
@@ -41,16 +54,9 @@ func (c *wsConn) relay(ctx context.Context, sub *subscription, ch <-chan []byte)
 		// A live reflow gate can have a continuously readable pipe. Check loss
 		// before entering that drain path so a loss signal cannot be starved by
 		// redraw chunks while the initial snapshot is blocked.
-		if loss != nil {
-			select {
-			case cause, ok := <-loss:
-				if ok && ctx.Err() == nil {
-					c.abortConnection("mirror_loss: " + cause.Error())
-					return
-				}
-				loss = nil
-			default:
-			}
+		if reason := probeLoss(); reason != "" {
+			c.abortConnection(reason)
+			return
 		}
 		// During the initial reflow epoch, consume pipe chunks even though the
 		// first-frame ready latch is still closed. gate.route discards them and
@@ -76,12 +82,8 @@ func (c *wsConn) relay(ctx context.Context, sub *subscription, ch <-chan []byte)
 				if sub.detach != nil {
 					sub.detach()
 				}
-				select {
-				case cause, ok := <-loss:
-					if ok && ctx.Err() == nil {
-						c.abortConnection("mirror_loss: " + cause.Error())
-					}
-				default:
+				if reason := probeLoss(); reason != "" {
+					c.abortConnection(reason)
 				}
 				return
 			case <-ctx.Done():
@@ -92,16 +94,9 @@ func (c *wsConn) relay(ctx context.Context, sub *subscription, ch <-chan []byte)
 		// Prefer a loss that raced with a data notification. This check plus
 		// the post-receive check below prevents already-buffered stale chunks
 		// from being actively drained after the loss boundary.
-		if loss != nil {
-			select {
-			case cause, ok := <-loss:
-				if ok && ctx.Err() == nil {
-					c.abortConnection("mirror_loss: " + cause.Error())
-					return
-				}
-				loss = nil
-			default:
-			}
+		if reason := probeLoss(); reason != "" {
+			c.abortConnection(reason)
+			return
 		}
 		select {
 		case cause, ok := <-loss:
@@ -114,16 +109,9 @@ func (c *wsConn) relay(ctx context.Context, sub *subscription, ch <-chan []byte)
 			if !ok {
 				// A loss closes the data channel too; consume its independent
 				// signal before preserving the displaced-pipe ErrorFrame path.
-				if loss != nil {
-					select {
-					case cause, lossOK := <-loss:
-						if lossOK && ctx.Err() == nil {
-							c.abortConnection("mirror_loss: " + cause.Error())
-							return
-						}
-						loss = nil
-					default:
-					}
+				if reason := probeLoss(); reason != "" {
+					c.abortConnection(reason)
+					return
 				}
 				// Unexpected close (pane gone, or the pipe was stolen): the
 				// client must see a control frame, not a frozen last frame.
@@ -134,16 +122,9 @@ func (c *wsConn) relay(ctx context.Context, sub *subscription, ch <-chan []byte)
 				}
 				return
 			}
-			if loss != nil {
-				select {
-				case cause, lossOK := <-loss:
-					if lossOK && ctx.Err() == nil {
-						c.abortConnection("mirror_loss: " + cause.Error())
-						return
-					}
-					loss = nil
-				default:
-				}
+			if reason := probeLoss(); reason != "" {
+				c.abortConnection(reason)
+				return
 			}
 			if c.catalogAborted.Load() {
 				return
@@ -192,12 +173,8 @@ func (c *wsConn) relay(ctx context.Context, sub *subscription, ch <-chan []byte)
 			if sub.detach != nil {
 				sub.detach()
 			}
-			select {
-			case cause, ok := <-loss:
-				if ok && ctx.Err() == nil {
-					c.abortConnection("mirror_loss: " + cause.Error())
-				}
-			default:
+			if reason := probeLoss(); reason != "" {
+				c.abortConnection(reason)
 			}
 			return
 		case <-ctx.Done():
