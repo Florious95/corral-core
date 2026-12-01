@@ -123,9 +123,11 @@ esac
 	}
 }
 
-// TestPassthroughCompatTextAndKeys is R3: 老 Text/Keys 路径（TypeKeys / SendKeys）
-// 兼容，must still inject the same argv as before this change.
-func TestPassthroughCompatTextAndKeys(t *testing.T) {
+// TestWholeMessageAndKeysCompatArgv is R3: the text and named-key paths keep
+// their own argv beside the raw-byte path. A single-line message is one
+// send-keys -l literal followed by one Enter (whole-message delivery, ruling
+// 2026-11-30); named keys are one send-keys with no Enter.
+func TestWholeMessageAndKeysCompatArgv(t *testing.T) {
 	dir := t.TempDir()
 	logPath := filepath.Join(dir, "argv.log")
 	script := filepath.Join(dir, "fake-tmux")
@@ -144,8 +146,8 @@ esac
 	t.Setenv("ARGS_LOG", logPath)
 
 	p := NewPane("/sock/x", "%0")
-	if err := p.TypeKeys(context.Background(), "h", "i"); err != nil {
-		t.Fatalf("TypeKeys compat: %v", err)
+	if err := p.Inject(context.Background(), "hi"); err != nil {
+		t.Fatalf("Inject compat: %v", err)
 	}
 	if err := p.SendKeys(context.Background(), "esc", "ctrl_c"); err != nil {
 		t.Fatalf("SendKeys compat: %v", err)
@@ -156,8 +158,8 @@ esac
 	}
 	got := strings.Split(strings.TrimSpace(string(data)), "\n")
 	want := []string{
-		"send-keys -t %0 -l -- h",
-		"send-keys -t %0 -l -- i",
+		"send-keys -t %0 -l -- hi",
+		"send-keys -t %0 Enter",
 		"send-keys -t %0 -- Escape C-c",
 	}
 	if len(got) != len(want) {

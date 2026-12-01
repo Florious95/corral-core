@@ -126,13 +126,15 @@ func TestDesktopSgrWheelInputIsOneAtomicSendKeys(t *testing.T) {
 	}
 }
 
-// TestPassthroughCompatTextStillAcks is R3 on the wire: 老 Text 路径兼容.
-func TestPassthroughCompatTextStillAcks(t *testing.T) {
+// TestTextPathStillAcksBesideRawBytes is R3 on the wire: the text path keeps
+// working beside the raw-byte path — the message reaches the pane and its
+// input_ack is ok.
+func TestTextPathStillAcksBesideRawBytes(t *testing.T) {
 	te := startTmuxEnv(t, "cat")
 	te.wsEnv.sendFrame(&protocol.Subscribe{Ref: te.ref(), Rows: 24, Cols: 80})
 	_ = te.readBinaryFrame()
 	te.wsEnv.sendFrame(&protocol.Input{ReqID: 93, Ref: te.ref(), Text: "COMPAT_TEXT"})
-	te.waitForMirror("COMPAT_TEXT")
+	waitAckAndMirror(t, te, 93, "COMPAT_TEXT")
 }
 
 // TestRawBytesTooLargeRejected pins max-input-bytes on the Bytes path

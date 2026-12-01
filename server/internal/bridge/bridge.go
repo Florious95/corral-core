@@ -11,7 +11,6 @@ package bridge
 // requests. That is the hard red line of this task.
 
 import (
-	"bytes"
 	"context"
 	"fmt"
 	"strconv"
@@ -365,31 +364,6 @@ func (p *Pane) SendKeys(ctx context.Context, keys ...string) error {
 	return err
 }
 
-// TypeKeys sends each key literal to the pane one keystroke at a time via
-// `send-keys -l` (requirement 059 passthrough). It is the per-key typing
-// primitive: unlike Inject it NEVER appends an Enter, and unlike SendKeys it
-// injects literal characters (not named special keys) — the keystrokes land in
-// the CLI's own input box as a live draft, exactly the "键入即直达" model.
-// The caller is responsible for draining acked keys between sends if it needs
-// strict ordering; each key is its own send-keys invocation so an ack is
-// decidable per keystroke (requirement 003's 发送必达 holds per key).
-// @contract
-// @pre pane 存在（requirePane 前置检查）；keys 为要逐字注入的字符序列
-// @post 每个字符经 send-keys -l 逐次注入 pane，不追加 Enter（草稿停留在 CLI 输入框）
-// @err pane 不存在→ErrPaneNotFound；server 不可达/超时→ErrServerUnreachable/ErrTmuxTimeout
-// @inv 从不追加 Enter；每次注入一个字符，不共享 send-keys 调用
-func (p *Pane) TypeKeys(ctx context.Context, keys ...string) error {
-	if err := p.requirePane(ctx); err != nil {
-		return err
-	}
-	for _, k := range keys {
-		if _, err := runTmux(ctx, p.socket, p.timeout, "send-keys", "-t", p.target, "-l", "--", k); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
 // pasteViaBuffer injects text via a named tmux buffer: it is pasted verbatim
 // (bracketed paste, so the target CLI treats it as one paste rather than a
 // burst of keystrokes) and the buffer is deleted on the spot. Despite the
@@ -510,107 +484,30 @@ func (p *Pane) Size(ctx context.Context) (int, int, error) {
 	return w, h, nil
 }
 
-// InjectScroll delivers one scroll-wheel event to the pane
-// (feat-remote-scroll-forward). delta < 0 = up (toward history); delta > 0 =
-// down. Routes on mouse_any_flag (feat-remote-scroll-mouse-wheel):
-//
-//   - mouse_any_flag=1 (app has mouse tracking on, e.g. Claude Code) →
-//     forward abs(delta) raw SGR-1006 wheel events via `send-keys -H`.
-//     No copy-mode entered; enteredCopyMode is always false on this path.
-//   - mouse_any_flag=0 (bare shell, or an alt-screen app with no mouse
-//     tracking) → copy-mode fallback: enter copy-mode -e if not already in
-//     it (returns enteredCopyMode=true so the caller can push
-//     PaneModeChanged), then scroll abs(delta) lines via send-keys -X.
-//
-// History (2026-08-14, corrected 2026-08-14 after feat-remote-scroll-mouse-wheel
-// probe): an earlier design tried the mouse_any_flag=1 raw-byte path and
-// declared it "proved ineffective", collapsing both branches into copy-mode
-// for every pane. That verdict was never actually about Claude Code — the
-// experiment behind it only drove `less` and `vim (mouse=a)`, both
-// alt-screen apps, and generalized the negative result to "TUI" as a whole.
-// It also misclassified Claude Code as tier① "non-alt-screen, copy-mode
-// works ✓", a claim feat-remote-scroll-forward's rounds 8-10 had already
-// falsified (Claude Code runs alt_on=1/history_size=0, so copy-mode has
-// nothing to scroll into). Re-running the raw-byte experiment against an
-// actual `claude` pane (mouse_any_flag=1) — not less/vim — produced a
-// visible scroll and a "Jump to bottom" indicator; a control group on a bare
-// shell (mouse_any_flag=0) confirmed the same bytes never reach it. See
-// feat-remote-scroll-mouse-wheel probe notes for the capture-pane evidence.
+// InjectScroll forwards a wheel gesture to a mouse-tracking program. Other
+// panes ignore the gesture, including when the desktop is viewing history.
 // @contract
-// @pre pane 存在（requirePane 前置）；delta != 0（Validate 已拒绝 0）
-// @post mouse_any_flag=1 时已发送 abs(delta) 个 SGR 滚轮字节，pane 运行态不变（enteredCopyMode=false）；mouse_any_flag=0 时 pane 处于 copy-mode 并已滚动 abs(delta) 行；均不追加 Enter
+// @pre pane 存在；delta != 0
+// @post 鼠标跟踪开启且面板不在 tmux 模式时发送 abs(delta) 个 SGR 滚轮事件；否则忽略
 // @err pane 不存在→ErrPaneNotFound；server 不可达/超时→ErrServerUnreachable/ErrTmuxTimeout
-// @inv mouse_any_flag=0 时绝不发送原始字节（防止污染裸壳命令行）；copy-mode 进入幂等（已在 copy-mode 时直接 scroll）
-func (p *Pane) InjectScroll(ctx context.Context, delta int32) (enteredCopyMode bool, err error) {
+// @inv 不改变 tmux 模式或视口，不追加 Enter
+func (p *Pane) InjectScroll(ctx context.Context, delta int32) error {
 	if err := p.requirePane(ctx); err != nil {
-		return false, err
+		return err
 	}
-
+	mouseOut, err := runTmux(ctx, p.socket, p.timeout,
+		"display-message", "-p", "-t", p.target, "#{mouse_any_flag}")
+	if err != nil {
+		return err
+	}
+	if strings.TrimSpace(string(mouseOut)) != "1" {
+		return nil
+	}
 	count := delta
 	if count < 0 {
 		count = -count
 	}
-
-	mouseOut, err := runTmux(ctx, p.socket, p.timeout,
-		"display-message", "-p", "-t", p.target, "#{mouse_any_flag}")
-	if err != nil {
-		return false, err
-	}
-	if strings.TrimSpace(string(mouseOut)) == "1" {
-		// App has mouse tracking on: forward real wheel bytes. copy-mode is
-		// never entered on this path — see doc comment for why the earlier
-		// "ineffective" verdict did not apply to Claude Code.
-		return false, p.injectWheelBytes(ctx, delta < 0, int(count))
-	}
-
-	// No mouse tracking: copy-mode fallback.
-	out, err := runTmux(ctx, p.socket, p.timeout,
-		"display-message", "-p", "-t", p.target, "#{pane_in_mode}")
-	if err != nil {
-		return false, err
-	}
-	paneInMode := strings.TrimSpace(string(out)) == "1"
-
-	direction := "scroll-up"
-	if delta >= 0 {
-		direction = "scroll-down"
-	}
-	if !paneInMode {
-		if _, err = runTmux(ctx, p.socket, p.timeout, "copy-mode", "-e", "-t", p.target); err != nil {
-			return false, err
-		}
-		enteredCopyMode = true
-	}
-	_, err = runTmux(ctx, p.socket, p.timeout,
-		"send-keys", "-X", "-N", strconv.Itoa(int(count)), "-t", p.target, direction)
-	return enteredCopyMode, err
-}
-
-// SnapshotAfterScroll mirrors tmux's copy-mode viewport, which is not emitted
-// through pipe-pane. Mouse-tracking applications redraw through their own PTY
-// output and need no extra snapshot. At the bottom, capture the normal screen
-// again so leaving copy-mode also restores the mirror.
-func (p *Pane) SnapshotAfterScroll(ctx context.Context) ([]byte, bool, error) {
-	out, err := runTmux(ctx, p.socket, p.timeout, "display-message", "-p", "-t", p.target,
-		"#{mouse_any_flag} #{pane_in_mode} #{?pane_in_mode,#{scroll_position},0} #{pane_height} #{?pane_in_mode,#{copy_cursor_x},#{cursor_x}} #{?pane_in_mode,#{copy_cursor_y},#{cursor_y}}")
-	if err != nil {
-		return nil, false, err
-	}
-	fields := strings.Fields(string(out))
-	if len(fields) > 0 && fields[0] == "1" {
-		return nil, false, nil
-	}
-	var mouse, mode, offset, height, x, y int
-	if n, err := fmt.Sscanf(strings.TrimSpace(string(out)), "%d %d %d %d %d %d", &mouse, &mode, &offset, &height, &x, &y); err != nil || n != 6 || len(fields) != 6 || mouse != 0 || (mode != 0 && mode != 1) || offset < 0 || height < 1 || x < 0 || y < 0 || y >= height {
-		return nil, false, fmt.Errorf("tmux: invalid scroll viewport %q", strings.TrimSpace(string(out)))
-	}
-	snap, err := runTmux(ctx, p.socket, p.timeout, "capture-pane", "-e", "-p", "-t", p.target,
-		"-S", strconv.Itoa(-offset), "-E", strconv.Itoa(height-1-offset))
-	if err != nil {
-		return nil, false, err
-	}
-	snap = bytes.TrimRight(snap, "\n")
-	return append(snap, []byte(fmt.Sprintf("\x1b[%d;%dH", y+1, x+1))...), mode == 1, nil
+	return p.injectWheelBytes(ctx, delta < 0, int(count))
 }
 
 // injectWheelBytes sends count SGR-1006 mouse-wheel events (button 64 = up,
@@ -620,8 +517,8 @@ func (p *Pane) SnapshotAfterScroll(ctx context.Context) ([]byte, bool, error) {
 // 1;1 is always in bounds regardless of pane size; the receiving app acts on
 // the wheel button code, not the reported cell.
 // @contract
-// @pre 调用方已确认 mouse_any_flag=1（本函数不重复校验）
-// @post 已发送 count 个 SGR 滚轮事件（一次 send-keys -H 调用），不追加 Enter
+// @pre 调用方已观察到 mouse_any_flag=1
+// @post 转发时再次确认鼠标跟踪开启且面板不在 tmux 模式；一次 send-keys -H 发送 count 个 SGR 滚轮事件
 // @err server 不可达/超时→ErrServerUnreachable/ErrTmuxTimeout
 // @inv 只发送裸字节，不进入/退出 copy-mode
 func (p *Pane) injectWheelBytes(ctx context.Context, up bool, count int) error {
@@ -636,8 +533,11 @@ func (p *Pane) injectWheelBytes(ctx context.Context, up bool, count int) error {
 			hex = append(hex, fmt.Sprintf("%02x", seq[j]))
 		}
 	}
-	args := append([]string{"send-keys", "-H", "-t", p.target}, hex...)
-	_, err := runTmux(ctx, p.socket, p.timeout, args...)
+	// Copy mode can intercept keys even while the underlying app reports
+	// mouse tracking. Evaluate the guard in tmux when dispatching the keys.
+	send := "send-keys -H -t " + shellQuote(p.target) + " " + strings.Join(hex, " ")
+	_, err := runTmux(ctx, p.socket, p.timeout, "if-shell", "-F", "-t", p.target,
+		"#{?pane_in_mode,0,#{mouse_any_flag}}", send)
 	return err
 }
 

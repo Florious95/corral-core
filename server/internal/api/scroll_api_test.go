@@ -1,17 +1,20 @@
 package api
 
-// scroll_api_test.go: API-layer red tests for handleScrollWheel.
-// All tests use an isolated tmux socket — production daemon (pid 70317) and
-// user tmux are never touched.
+// scroll_api_test.go: API-layer tests for handleScrollWheel.
+// All tests use an isolated tmux socket — production daemon and user tmux are
+// never touched.
 //
 // T-api1: unsubscribed ref → ErrorFrame, no tmux contact
 // T-api2: dead pane (InjectScroll fails) → ErrorFrame, failure visible
-// T-api3: bare shell → scroll → PaneModeChanged{InCopyMode:true};
-//         then Input → PaneModeChanged{InCopyMode:false}
+// T-api3: bare shell → scroll up and down → the pane stays out of copy mode and
+//         no pane_mode_changed frame is sent (ruling 2026-11-30)
+// T-api4: pane already in copy mode at the desk → scroll → mode and copy-mode
+//         viewport unchanged, no pane_mode_changed frame
 
 import (
 	"context"
 	"encoding/json"
+	"strings"
 	"testing"
 	"time"
 
@@ -103,63 +106,72 @@ func TestScrollWheelDeadPaneReturnsError(t *testing.T) {
 	}
 }
 
-// TestScrollWheelEntersCopyModeAndInputExitsIt is the end-to-end notification
-// test: a bare shell (mouse_any_flag=0) receives a scroll → InjectScroll
-// enters copy-mode → server emits PaneModeChanged{InCopyMode:true}; then the
-// client sends TypeInput → handleInput pre-flight exits copy-mode → server
-// emits PaneModeChanged{InCopyMode:false}. Both PaneModeChanged frames must
-// arrive with the correct direction.
-func TestScrollWheelEntersCopyModeAndInputExitsIt(t *testing.T) {
-	te := startTmuxEnv(t, "sh")
+// scrollFence sends a scrollback request and collects every frame up to its
+// reply. The connection handles frames in order, so every scroll_wheel sent
+// before the fence has been handled once the reply arrives.
+func scrollFence(t *testing.T, te *tmuxEnv, ref string, reqID uint32) []wireEvent {
+	t.Helper()
+	te.wsEnv.sendFrame(&protocol.Scrollback{ReqID: reqID, Ref: ref, FromLine: -1, Count: 1})
+	return collectUntil(t, te.wsEnv, "scrollback fence", func(ev wireEvent) bool {
+		return ev.binary != nil && ev.binary.Kind == protocol.KindScrollback && ev.binary.ReqID == reqID
+	})
+}
 
+// paneFormat reads one tmux format for paneID straight from tmux.
+func paneFormat(t *testing.T, te *tmuxEnv, paneID, format string) string {
+	t.Helper()
+	out, err := runTmuxCmd(te.env, te.sock, "display-message", "-p", "-t", paneID, format)
+	if err != nil {
+		t.Fatalf("display-message %q: %v\n%s", format, err, out)
+	}
+	return strings.TrimSpace(out)
+}
+
+// TestScrollWheelBareShellNeverEntersCopyMode: scrolling a bare shell from the
+// phone, up or down, leaves it out of copy mode and sends no pane_mode_changed.
+// Whether the server answers such a frame with an error or drops it is not
+// ruled, so error frames are neither required nor refused here.
+func TestScrollWheelBareShellNeverEntersCopyMode(t *testing.T) {
+	te := startTmuxEnv(t, "sh")
 	te.wsEnv.sendFrame(&protocol.Subscribe{Ref: te.ref(), Rows: 24, Cols: 80})
 	te.readBinaryFrame() // snapshot
 
-	// --- phase 1: scroll up → expect PaneModeChanged{InCopyMode:true} ---
-	te.wsEnv.sendFrame(&protocol.ScrollWheel{Ref: te.ref(), Delta: -1})
+	for i, delta := range []int32{-1, -3, 2} {
+		te.wsEnv.sendFrame(&protocol.ScrollWheel{Ref: te.ref(), Delta: delta})
+		events := scrollFence(t, te, te.ref(), uint32(100+i))
+		if pmc := paneModeFrames(t, events); len(pmc) != 0 {
+			t.Fatalf("delta=%d: got pane_mode_changed %+v, want none", delta, pmc)
+		}
+		if got := paneFormat(t, te, te.paneID, "#{pane_in_mode}"); got != "0" {
+			t.Fatalf("delta=%d: pane_in_mode = %q, want 0", delta, got)
+		}
+	}
+}
 
-	// pane_mode_changed is S→C only and rejected by UnmarshalFrame (correct);
-	// use readNextControl which reads the raw envelope without the C→S decoder.
-	env1 := readNextControl(t, te.wsEnv)
-	if env1.Type != string(protocol.TypePaneModeChanged) {
-		t.Fatalf("phase1: expected %q, got %q", protocol.TypePaneModeChanged, env1.Type)
+// TestScrollWheelLeavesDeskCopyModeUntouched: a plain pane put into copy mode
+// at the desk keeps that mode and its copy-mode viewport when the phone
+// scrolls, and no pane_mode_changed is sent.
+func TestScrollWheelLeavesDeskCopyModeUntouched(t *testing.T) {
+	te := startScrollEnv(t) // 40x10 pane with 160 numbered rows of history
+	if _, err := runTmuxCmd(te.env, te.sock, "copy-mode", "-t", te.paneID); err != nil {
+		t.Fatalf("enter copy-mode: %v", err)
 	}
-	var pmc1 protocol.PaneModeChanged
-	if err := json.Unmarshal(env1.Payload, &pmc1); err != nil {
-		t.Fatalf("phase1: decode PaneModeChanged: %v", err)
+	if _, err := runTmuxCmd(te.env, te.sock, "send-keys", "-X", "-N", "5", "-t", te.paneID, "scroll-up"); err != nil {
+		t.Fatalf("position copy-mode history: %v", err)
 	}
-	if !pmc1.InCopyMode {
-		t.Errorf("phase1: InCopyMode = false, want true")
-	}
-	if pmc1.Ref != te.ref() {
-		t.Errorf("phase1: Ref = %q, want %q", pmc1.Ref, te.ref())
+	before := paneFormat(t, te, te.paneID, "#{pane_in_mode} #{scroll_position}")
+	if !strings.HasPrefix(before, "1 ") || before == "1 0" {
+		t.Fatalf("precondition: want copy mode with a non-zero scroll position, got %q", before)
 	}
 
-	// --- phase 2: input → expect PaneModeChanged{InCopyMode:false} ---
-	te.wsEnv.sendFrame(&protocol.Input{ReqID: 1, Ref: te.ref(), Text: "x"})
-
-	// Drain until we see pane_mode_changed (InputAck may arrive first).
-	deadline := time.Now().Add(5 * time.Second)
-	var gotExit bool
-	for time.Now().Before(deadline) {
-		env2 := readNextControl(t, te.wsEnv)
-		if env2.Type != string(protocol.TypePaneModeChanged) {
-			continue // InputAck or other S→C control frame
+	for i, delta := range []int32{-1, 3} {
+		te.wsEnv.sendFrame(&protocol.ScrollWheel{Ref: te.ref(), Delta: delta})
+		events := scrollFence(t, te, te.ref(), uint32(200+i))
+		if pmc := paneModeFrames(t, events); len(pmc) != 0 {
+			t.Fatalf("delta=%d: got pane_mode_changed %+v, want none", delta, pmc)
 		}
-		var pmc2 protocol.PaneModeChanged
-		if err := json.Unmarshal(env2.Payload, &pmc2); err != nil {
-			t.Fatalf("phase2: decode PaneModeChanged: %v", err)
+		if got := paneFormat(t, te, te.paneID, "#{pane_in_mode} #{scroll_position}"); got != before {
+			t.Fatalf("delta=%d: mode/scroll position = %q, want unchanged %q", delta, got, before)
 		}
-		if pmc2.InCopyMode {
-			t.Errorf("phase2: InCopyMode = true, want false (copy-mode should have exited)")
-		}
-		if pmc2.Ref != te.ref() {
-			t.Errorf("phase2: Ref = %q, want %q", pmc2.Ref, te.ref())
-		}
-		gotExit = true
-		break
-	}
-	if !gotExit {
-		t.Error("phase2: never received PaneModeChanged{InCopyMode:false} after Input")
 	}
 }

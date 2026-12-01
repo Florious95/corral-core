@@ -1,0 +1,31 @@
+{
+  "statuses": {
+    "requirement": {
+      "label": {
+        "en": "Requirement",
+        "zh": "需求"
+      },
+      "color": "#4477AA",
+      "shape": "circle",
+      "pattern": "solid"
+    },
+    "guideline": {
+      "label": {
+        "en": "Guideline",
+        "zh": "准则"
+      },
+      "color": "#228833",
+      "shape": "diamond",
+      "pattern": "dashed"
+    },
+    "tentative": {
+      "label": {
+        "en": "Tentative",
+        "zh": "待定"
+      },
+      "color": "#AA3377",
+      "shape": "square",
+      "pattern": "dotted"
+    }
+  }
+}

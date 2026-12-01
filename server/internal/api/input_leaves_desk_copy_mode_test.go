@@ -1,16 +1,20 @@
 package api
 
-// scroll_visible_window_red_test.go freezes the real UI failure at the API
-// boundary. A mouse=0 pane is put into tmux copy-mode by ScrollWheel; every
-// resulting server-visible window must be sent as a snapshot, and returning
-// to the bottom must leave copy-mode and restore the normal screen. The
-// expected bytes are read independently from tmux's copy-mode coordinates,
-// including copy_cursor_x/y metadata.
+// input_leaves_desk_copy_mode_test.go: the input path's leave-a-mode step. A
+// pane can be put into tmux copy mode at the desk; the server itself never
+// enters a mode (ruling 2026-11-30). When the phone then sends input, the
+// server leaves that mode first, sends exactly one pane_mode_changed
+// {in_copy_mode:false} and a snapshot of the normal screen, then delivers the
+// input. The expected bytes are read independently from tmux.
+//
+// Formerly scroll_visible_window_red_test.go, which also pinned copy-mode
+// scrolling from the phone (TestScrollWheelPushesExactCopyModeWindow,
+// TestScrollWheelDownRestoresNormalScreen); those are retired with the ruling —
+// see TestScrollWheelBareShellNeverEntersCopyMode and
+// TestScrollWheelLeavesDeskCopyModeUntouched in scroll_api_test.go.
 
 import (
 	"bytes"
-	"context"
-	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -20,7 +24,6 @@ import (
 	"time"
 
 	"github.com/agentmirror/agentmirror/internal/protocol"
-	"github.com/coder/websocket"
 )
 
 type copyWindowMeta struct {
@@ -60,39 +63,6 @@ func readCopyWindowMeta(t *testing.T, te *tmuxEnv) copyWindowMeta {
 		copyCursorY:    parse("copy_cursor_y/cursor_y", parts[3]),
 		paneHeight:     parse("pane_height", parts[4]),
 	}
-}
-
-// readSnapshotAfterScroll drains controls and returns the next snapshot. It
-// deliberately does not accept PaneModeChanged as the visual result: a mode
-// bit alone cannot update the App's rendered window.
-func readSnapshotAfterScroll(t *testing.T, e *wsEnv) protocol.BinaryPayload {
-	t.Helper()
-	deadline := time.Now().Add(5 * time.Second)
-	for time.Now().Before(deadline) {
-		ctx, cancel := context.WithTimeout(context.Background(), 1*time.Second)
-		typ, data, err := e.conn.Read(ctx)
-		cancel()
-		if err != nil {
-			t.Fatalf("waiting for post-scroll snapshot: %v", err)
-		}
-		if typ != websocket.MessageBinary {
-			// PaneModeChanged and any other control are intentionally drained.
-			var env rawEnvelope
-			if err := json.Unmarshal(data, &env); err != nil {
-				t.Fatalf("decode post-scroll control %q: %v", data, err)
-			}
-			continue
-		}
-		got, err := protocol.DecodeBinary(data)
-		if err != nil {
-			t.Fatalf("decode post-scroll binary: %v", err)
-		}
-		if got.Kind == protocol.KindSnapshot {
-			return got
-		}
-	}
-	t.Fatal("post-scroll snapshot did not arrive")
-	return protocol.BinaryPayload{}
 }
 
 func expectedSnapshot(t *testing.T, te *tmuxEnv, m copyWindowMeta) []byte {
@@ -198,58 +168,10 @@ func waitForStableFixtureRows(t *testing.T, te *tmuxEnv) {
 	t.Fatalf("scroll fixture rows did not stabilize with terminal marker")
 }
 
-// TestScrollWheelPushesExactCopyModeWindow is red on the frozen 9ba baseline:
-// handleScrollWheel emits only PaneModeChanged after InjectScroll, while the
-// App needs the exact copy-mode window as a fresh snapshot.
-func TestScrollWheelPushesExactCopyModeWindow(t *testing.T) {
-	te := startScrollEnv(t)
-
-	for _, delta := range []int32{-1, -3} {
-		te.wsEnv.sendFrame(&protocol.ScrollWheel{Ref: te.ref(), Delta: delta})
-		got := readSnapshotAfterScroll(t, te.wsEnv)
-		if got.Ref != te.ref() {
-			t.Fatalf("post-scroll ref=%q, want %q", got.Ref, te.ref())
-		}
-		meta := readCopyWindowMeta(t, te)
-		want := expectedSnapshot(t, te, meta)
-		if !bytes.Equal(got.Data, want) {
-			t.Fatalf("delta=%d snapshot does not equal copy-mode visible window (meta=%+v)\n got=%q\nwant=%q", delta, meta, got.Data, want)
-		}
-	}
-}
-
-// TestScrollWheelDownRestoresNormalScreen is the independent down/bottom
-// regression. It requires a returned normal-screen snapshot, not merely a
-// PaneModeChanged bit, so the client cannot remain visually stale.
-func TestScrollWheelDownRestoresNormalScreen(t *testing.T) {
-	te := startScrollEnv(t)
-	if _, err := runTmuxCmd(te.env, te.sock, "copy-mode", "-e", "-t", te.paneID); err != nil {
-		t.Fatalf("enter copy-mode: %v", err)
-	}
-	if meta := readCopyWindowMeta(t, te); !meta.inMode {
-		t.Fatalf("fixture did not enter copy-mode: %+v", meta)
-	}
-	if _, err := runTmuxCmd(te.env, te.sock, "send-keys", "-X", "-N", "5", "-t", te.paneID, "scroll-up"); err != nil {
-		t.Fatalf("position copy-mode history: %v", err)
-	}
-	if meta := readCopyWindowMeta(t, te); !meta.inMode || meta.scrollPosition <= 0 {
-		t.Fatalf("fixture did not reach non-zero copy-mode history: %+v", meta)
-	}
-
-	te.wsEnv.sendFrame(&protocol.ScrollWheel{Ref: te.ref(), Delta: 100})
-	got := readSnapshotAfterScroll(t, te.wsEnv)
-	meta := readCopyWindowMeta(t, te)
-	if meta.inMode {
-		t.Fatalf("down-to-bottom left pane in copy-mode: %+v", meta)
-	}
-	want := expectedSnapshot(t, te, meta)
-	if !bytes.Equal(got.Data, want) {
-		t.Fatalf("down-to-bottom snapshot does not equal normal screen (meta=%+v)\n got=%q\nwant=%q", meta, got.Data, want)
-	}
-}
-
-// TestInputExitCopyModePushesNormalScreen requires the input safety bailout to
-// publish the restored normal screen, not only PaneModeChanged{false}.
+// TestInputExitCopyModePushesNormalScreen: a 40x10 pane put into copy mode five
+// rows up by a tmux command, then text "x": the pane leaves copy mode, exactly
+// one pane_mode_changed {in_copy_mode:false} is sent, the snapshot equals the
+// normal screen with the normal cursor, and the input is acknowledged.
 func TestInputExitCopyModePushesNormalScreen(t *testing.T) {
 	te := startScrollEnv(t)
 	if _, err := runTmuxCmd(te.env, te.sock, "copy-mode", "-e", "-t", te.paneID); err != nil {
@@ -266,13 +188,28 @@ func TestInputExitCopyModePushesNormalScreen(t *testing.T) {
 	}
 
 	te.wsEnv.sendFrame(&protocol.Input{ReqID: 1, Ref: te.ref(), Text: "x"})
-	got := readSnapshotAfterScroll(t, te.wsEnv)
+	events := collectUntil(t, te.wsEnv, "input_ack", isInputAck(1))
+	if ack := inputAckIn(t, events, 1); !ack.OK {
+		t.Fatalf("input_ack = %+v, want ok", ack)
+	}
+	if pmc := paneModeFrames(t, events); len(pmc) != 1 || pmc[0].InCopyMode || pmc[0].Ref != te.ref() {
+		t.Fatalf("pane_mode_changed frames = %+v, want exactly one {ref, in_copy_mode:false}", pmc)
+	}
+	var got *protocol.BinaryPayload
+	for _, ev := range events {
+		if ev.binary != nil && ev.binary.Kind == protocol.KindSnapshot {
+			got = ev.binary
+		}
+	}
+	if got == nil {
+		t.Fatal("no snapshot of the normal screen before the input_ack")
+	}
 	meta := readCopyWindowMeta(t, te)
 	if meta.inMode {
 		t.Fatalf("input left pane in copy-mode: %+v", meta)
 	}
 	want := expectedSnapshot(t, te, meta)
-	if !bytes.Equal(got.Data, want) {
+	if got.Ref != te.ref() || !bytes.Equal(got.Data, want) {
 		t.Fatalf("input exit snapshot does not equal normal screen (meta=%+v)\n got=%q\nwant=%q", meta, got.Data, want)
 	}
 }
