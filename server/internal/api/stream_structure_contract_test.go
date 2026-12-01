@@ -2,14 +2,17 @@ package api
 
 import (
 	"context"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"slices"
 	"testing"
 	"testing/synctest"
+	"time"
 
 	"github.com/agentmirror/agentmirror/internal/bridge"
 	"github.com/agentmirror/agentmirror/internal/protocol"
+	"github.com/coder/websocket"
 )
 
 func TestRelayDoneWaitsForCleanup(t *testing.T) {
@@ -86,6 +89,31 @@ func TestInputExactlyOneAckPerRequest(t *testing.T) {
 			}
 			return
 		}
+	}
+}
+
+func TestCodecErrorClassificationArms(t *testing.T) {
+	e := startWS(t, Options{Token: "test-token", Discoverer: scriptedDiscoverer{model: testModel()}, DisableNotifications: true})
+	e.auth()
+	wantError := func(raw string, want protocol.ErrorCode) {
+		t.Helper()
+		frame := sendRawControl(t, e, raw)
+		var got protocol.ErrorFrame
+		if frame.Type != "error" || json.Unmarshal(frame.Payload, &got) != nil || got.Code != want {
+			t.Fatalf("got %s %s, want error code %s", frame.Type, frame.Payload, want)
+		}
+	}
+	wantError(`{"v":1,"type":"no_such_control_type","payload":{}}`, protocol.ErrCodeUnsupportedType)
+	e.sendFrame(&protocol.List{ReqID: 81})
+	if got, ok := e.readControlDraining().(protocol.Listing); !ok || got.ReqID != 81 {
+		t.Fatal("unknown type must leave the socket open for listing req_id=81")
+	}
+	wantError(`{"v":2,"type":"list","payload":{"req_id":82}}`, protocol.ErrCodeUnsupportedVersion)
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	_, _, err := e.conn.Read(ctx)
+	if websocket.CloseStatus(err) != websocket.StatusProtocolError {
+		t.Fatalf("after unsupported_version: %v, want WebSocket protocol-error close (1002)", err)
 	}
 }
 
