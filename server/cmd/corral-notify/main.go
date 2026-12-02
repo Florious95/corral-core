@@ -19,7 +19,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/agentmirror/agentmirror/internal/api"
+	"github.com/agentmirror/agentmirror/internal/notifyipc"
 	"github.com/agentmirror/agentmirror/internal/pairing"
 )
 
@@ -83,7 +83,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 			fmt.Fprintln(stderr, "corral-notify: daemon unavailable: ", err)
 			return 3
 		}
-		opts.socket = api.NotificationSocketPath(dir)
+		opts.socket = notifyipc.SocketPath(dir)
 	}
 	if opts.requestID != "" && (len(opts.requestID) > 128 || strings.ContainsAny(opts.requestID, "\x00\r\n")) {
 		fmt.Fprintln(stderr, "corral-notify: usage: invalid request-id")
@@ -180,10 +180,10 @@ func splitOption(a string) (string, string, bool) {
 	return a, "", false
 }
 
-func postNotification(o options) (api.NotificationIPCResponse, int, error) {
-	payload, err := json.Marshal(api.NotificationIPCRequest{RequestID: o.requestID, Title: o.title, Body: o.body, SessionRef: o.session, Level: o.level})
+func postNotification(o options) (notifyipc.Response, int, error) {
+	payload, err := json.Marshal(notifyipc.Request{RequestID: o.requestID, Title: o.title, Body: o.body, SessionRef: o.session, Level: o.level})
 	if err != nil {
-		return api.NotificationIPCResponse{}, 2, err
+		return notifyipc.Response{}, 2, err
 	}
 	transport := &http.Transport{DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
 		return (&net.Dialer{}).DialContext(ctx, "unix", o.socket)
@@ -192,18 +192,18 @@ func postNotification(o options) (api.NotificationIPCResponse, int, error) {
 	defer transport.CloseIdleConnections()
 	req, err := http.NewRequest(http.MethodPost, "http://localhost/v1/notifications", strings.NewReader(string(payload)))
 	if err != nil {
-		return api.NotificationIPCResponse{}, 3, err
+		return notifyipc.Response{}, 3, err
 	}
 	req.Header.Set("Content-Type", "application/json")
 	resp, err := client.Do(req)
 	if err != nil {
 		if errors.Is(err, context.DeadlineExceeded) || strings.Contains(err.Error(), "timeout") {
-			return api.NotificationIPCResponse{}, 5, fmt.Errorf("outcome_unknown: %w", err)
+			return notifyipc.Response{}, 5, fmt.Errorf("outcome_unknown: %w", err)
 		}
-		return api.NotificationIPCResponse{}, 3, fmt.Errorf("daemon unavailable: %w", err)
+		return notifyipc.Response{}, 3, fmt.Errorf("daemon unavailable: %w", err)
 	}
 	defer resp.Body.Close()
-	var result api.NotificationIPCResponse
+	var result notifyipc.Response
 	if err := json.NewDecoder(io.LimitReader(resp.Body, 128<<10)).Decode(&result); err != nil {
 		return result, 5, fmt.Errorf("outcome_unknown: invalid daemon response")
 	}
