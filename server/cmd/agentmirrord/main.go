@@ -72,20 +72,8 @@ func main() {
 // @err 配置加载失败、状态目录解析失败、单实例锁被占、token/host_id 解析失败、LAN 监听器打开失败、引导打印失败、serve 非 ErrServerClosed 失败返回 1；tailnet Up/ListenTailnet 失败仅降级为 LAN 并记录安全诊断
 // @inv 单实例守卫在整个 run 生命周期持有；token 值永不落日志
 func run(args []string) int {
-	// gui-worker runs inside a pane created by conversation_create; it is not a
-	// daemon instance and never touches the daemon's pidfile, token or ports.
-	if (len(args) == 3 || len(args) == 4) && args[0] == "gui-worker" {
-		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM, syscall.SIGHUP)
-		defer stop()
-		sessionID := ""
-		if len(args) == 4 {
-			sessionID = args[3]
-		}
-		if err := guirpc.RunSession(ctx, args[1], args[2], sessionID); err != nil && !errors.Is(err, context.Canceled) {
-			fmt.Fprintln(os.Stderr, "structured agent stopped:", err)
-			return 1
-		}
-		return 0
+	if code := dispatchGUIWorker(args); code != notGUIWorker {
+		return code
 	}
 	cfg, err := config.Load(args)
 	if err != nil {
