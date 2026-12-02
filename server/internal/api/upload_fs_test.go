@@ -257,25 +257,17 @@ func TestClipUploadLongASCIIKeepsJpg(t *testing.T) {
 }
 
 func TestClipUploadLongUTF8KeepsJpgOnRuneBoundary(t *testing.T) {
-	prefix := "upload-20260101T000000-"
-	name := clipUploadFileName(prefix, strings.Repeat("测", 200)+".jpg")
-	if len(name) > maxUploadFileNameBytes {
-		t.Fatalf("clipped UTF-8 jpg len = %d", len(name))
+	for _, prefix := range []string{"upload-20260101T000000-", "upload-20260101T000000-1", "upload-20260101T000000-12"} {
+		name := clipUploadFileName(prefix, strings.Repeat("测", 200)+".jpg")
+		if len(name) > 255 || !utf8.ValidString(name) || !strings.HasPrefix(name, prefix) || !strings.HasSuffix(name, ".jpg") {
+			t.Fatalf("prefix %q: invalid clipped filename %q (%d bytes)", prefix, name, len(name))
+		}
+		stem := strings.TrimSuffix(strings.TrimPrefix(name, prefix), ".jpg")
+		if stem == "" || strings.Trim(stem, "测") != "" {
+			t.Fatalf("prefix %q: clipped stem contains a partial or substituted rune: %q", prefix, stem)
+		}
+		assertSafeStoredName(t, name)
 	}
-	if !utf8.ValidString(name) {
-		t.Fatalf("clipped UTF-8 jpg is not valid UTF-8: %q", name)
-	}
-	if !strings.HasSuffix(name, ".jpg") {
-		t.Fatalf("clipped UTF-8 jpg lost suffix: %q", name)
-	}
-	stem := strings.TrimSuffix(strings.TrimPrefix(name, prefix), ".jpg")
-	if !strings.HasPrefix(name, prefix) || stem == "" || strings.Trim(stem, "测") != "" {
-		t.Fatalf("clipped UTF-8 jpg altered prefix or rune contents: %q", name)
-	}
-	if !utf8.ValidString(stem) {
-		t.Fatalf("clipped stem split a rune: %q", stem)
-	}
-	assertSafeStoredName(t, name)
 }
 
 func TestClipUploadRetryPrefixStillKeepsJpg(t *testing.T) {
