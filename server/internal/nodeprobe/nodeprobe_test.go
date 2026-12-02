@@ -121,7 +121,12 @@ printf '%s' '{"schema_version":1,"socket":"/s","sampled_at":"x","nodes":[{"socke
 	if err := os.WriteFile(bin, []byte(body), 0700); err != nil {
 		t.Fatal(err)
 	}
-	r := &Runner{capability: Capability{Binary: bin, Titles: "/titles", Providers: "/providers"}, timeout: time.Second}
+	warmNodeFixture(t, bin)
+	r := NewRunner(Capability{Binary: bin, Titles: "/titles", Providers: "/providers"})
+	// White-box ratchet for the success fixture; rejection coverage is separate.
+	if r.timeout != 5*time.Second {
+		t.Fatalf("constructor timeout = %v, want 5s", r.timeout)
+	}
 	got, err := r.Sample(context.Background(), "/s")
 	if err != nil {
 		t.Fatal(err)
