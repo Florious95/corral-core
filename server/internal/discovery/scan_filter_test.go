@@ -7,10 +7,12 @@ import (
 	"log/slog"
 	"net"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 )
 
 // TestDiscoverScanFilterCommandBoundary is the executable command-boundary
@@ -20,9 +22,7 @@ import (
 func TestDiscoverScanFilterCommandBoundary(t *testing.T) {
 	fixtureRoot := os.Getenv("SCAN_FILTER_FIXTURE_ROOT")
 	if fixtureRoot == "" {
-		// Keep ordinary package-wide runs self-contained; the ledger acceptance
-		// injects this same path explicitly so its outer guard can inspect it.
-		fixtureRoot = filepath.Join("..", "..", "..", ".team", "nodes", "scan-filter-impl", "tmp")
+		fixtureRoot = t.TempDir()
 	}
 	if err := os.MkdirAll(fixtureRoot, 0o700); err != nil {
 		t.Fatal(err)
@@ -104,6 +104,16 @@ exit 97
 	if err := os.WriteFile(spy, []byte(spyScript), 0o700); err != nil {
 		t.Fatal(err)
 	}
+	warm, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	cmd := exec.CommandContext(warm, spy)
+	cmd.Env = []string{"SCAN_FILTER_SPY_LOG=" + os.DevNull}
+	warmErr := cmd.Run()
+	exit, ok := warmErr.(*exec.ExitError)
+	if !ok || exit.ExitCode() != 97 || warm.Err() != nil {
+		cancel()
+		t.Fatalf("warm tmux spy without a socket: %v, want exit 97", warmErr)
+	}
+	cancel()
 	oldPath := os.Getenv("PATH")
 	oldTMUX, hadTMUX := os.LookupEnv("TMUX")
 	t.Setenv("PATH", spyDir+string(os.PathListSeparator)+oldPath)
