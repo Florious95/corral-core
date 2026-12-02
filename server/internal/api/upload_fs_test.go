@@ -130,6 +130,18 @@ func TestUploadUnwritableDirIsNotInternal500(t *testing.T) {
 	assertDiagnosableStorageFailure(t, resp, body, dir, "upload_write_failed")
 }
 
+func assertLongUploadStem(t *testing.T, stored, char string) {
+	t.Helper()
+	cut := strings.LastIndexByte(stored, '-')
+	if !strings.HasPrefix(stored, "upload-") || cut <= len("upload-") {
+		t.Fatalf("stored filename lost its uniqueness prefix: %q", stored)
+	}
+	stem := strings.TrimSuffix(stored[cut+1:], ".jpg")
+	if stem == "" || strings.Trim(stem, char) != "" {
+		t.Fatalf("stored stem = %q, want only %q", stem, char)
+	}
+}
+
 func TestUploadLongFileNameIsNotInternal500(t *testing.T) {
 	dir := t.TempDir()
 	content := []byte("long-name-payload")
@@ -157,6 +169,7 @@ func TestUploadLongFileNameIsNotInternal500(t *testing.T) {
 	if !strings.HasSuffix(stored, ".jpg") {
 		t.Fatalf("stored name %q lost .jpg suffix", stored)
 	}
+	assertLongUploadStem(t, stored, "n")
 	assertSafeStoredName(t, stored)
 }
 
@@ -256,8 +269,8 @@ func TestClipUploadLongUTF8KeepsJpgOnRuneBoundary(t *testing.T) {
 		t.Fatalf("clipped UTF-8 jpg lost suffix: %q", name)
 	}
 	stem := strings.TrimSuffix(strings.TrimPrefix(name, prefix), ".jpg")
-	if stem == "" {
-		t.Fatal("clipped UTF-8 jpg stem is empty")
+	if !strings.HasPrefix(name, prefix) || stem == "" || strings.Trim(stem, "测") != "" {
+		t.Fatalf("clipped UTF-8 jpg altered prefix or rune contents: %q", name)
 	}
 	if !utf8.ValidString(stem) {
 		t.Fatalf("clipped stem split a rune: %q", stem)
@@ -276,7 +289,7 @@ func TestClipUploadRetryPrefixStillKeepsJpg(t *testing.T) {
 func TestUploadLongUTF8FileNameKeepsJpg(t *testing.T) {
 	dir := t.TempDir()
 	content := []byte("utf8-long-name-payload")
-	longName := strings.Repeat("测", 200) + ".jpg"
+	longName := strings.Repeat("测", 320) + ".jpg"
 	resp, body := uploadToDir(t, dir, longName, content)
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
@@ -293,6 +306,7 @@ func TestUploadLongUTF8FileNameKeepsJpg(t *testing.T) {
 	if !strings.HasSuffix(stored, ".jpg") {
 		t.Fatalf("stored UTF-8 name %q lost .jpg suffix", stored)
 	}
+	assertLongUploadStem(t, stored, "_")
 	got, err := os.ReadFile(ur.Path)
 	if err != nil {
 		t.Fatalf("uploaded file unreadable: %v", err)
