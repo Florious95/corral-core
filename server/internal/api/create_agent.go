@@ -19,7 +19,6 @@ import (
 type agentLauncher struct {
 	protocol.AgentLauncher
 	command    string
-	nameArgs   func(string) []string
 	bypassArgs []string
 }
 
@@ -84,9 +83,6 @@ func (s *Server) agentLauncherValues() []protocol.AgentLauncher {
 
 func agentCommand(launcher agentLauncher, name string, bypass bool) []string {
 	args := []string{launcher.command}
-	if launcher.Naming == "cli" && launcher.nameArgs != nil {
-		args = append(args, launcher.nameArgs(name)...)
-	}
 	if bypass {
 		args = append(args, launcher.bypassArgs...)
 	}
