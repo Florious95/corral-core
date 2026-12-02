@@ -57,8 +57,9 @@ type identityError struct {
 }
 
 type identityRateLimiter struct {
-	mu   sync.Mutex
-	seen map[string][]time.Time
+	mu        sync.Mutex
+	seen      map[string][]time.Time
+	nextSweep time.Time
 }
 
 func newIdentityRateLimiter() *identityRateLimiter {
@@ -81,11 +82,16 @@ func (l *identityRateLimiter) allow(key string, now time.Time) bool {
 		return false
 	}
 	l.seen[key] = append(keep, now)
-	if len(l.seen) > identityMaxKeys {
+	if len(l.seen) > identityMaxKeys && !now.Before(l.nextSweep) {
+		l.nextSweep = now.Add(identityWindow)
+	buckets:
 		for k, times := range l.seen {
-			if len(times) == 0 {
-				delete(l.seen, k)
+			for _, at := range times {
+				if at.After(cut) {
+					continue buckets
+				}
 			}
+			delete(l.seen, k)
 		}
 	}
 	return true
