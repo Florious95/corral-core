@@ -56,3 +56,66 @@ func TestIdentityQuotaAdmissionContract(t *testing.T) {
 		t.Fatal("quota still exhausted at exactly one second")
 	}
 }
+
+// White-box post-change lock: HTTP admission cannot reveal storage held by
+// idle keys. Seed and advance the limiter exclusively through allow.
+func TestIdentityQuotaReclaimsOnlyExpiredBuckets(t *testing.T) {
+	l := newIdentityRateLimiter()
+	t0 := time.Unix(100, 0)
+	t1 := t0.Add(3 * time.Second / 4)
+	after := t0.Add(5 * time.Second / 4)
+	const full = "full"
+	admit := func(key string, at time.Time) {
+		t.Helper()
+		if !l.allow(key, at) {
+			t.Fatalf("setup: %q rejected at %v", key, at)
+		}
+	}
+	for i := 0; i <= identityMaxKeys; i++ {
+		admit(fmt.Sprintf("expired-%d", i), t0)
+	}
+	admit("mixed", t0)
+	admit("mixed", t1)
+	admit("single", t1)
+	for i := 0; i < 5; i++ {
+		admit(full, t1)
+	}
+	admit("trigger", after)
+	for key, want := range map[string]int{full: 5, "single": 1, "mixed": 1} {
+		kept := 0
+		for _, at := range l.seen[key] {
+			if at.Equal(t1) {
+				kept++
+			}
+		}
+		if kept != want {
+			t.Fatalf("live history for %q = %v; want %d live admissions at %v", key, l.seen[key], want, t1)
+		}
+	}
+	if l.allow(full, after) || l.allow(full, t1.Add(time.Second-time.Nanosecond)) {
+		t.Fatal("sixth admission succeeded before expiry")
+	}
+	admit(full, t1.Add(time.Second))
+	// Allow an amortized sweep several windows, not a specific nextSweep value.
+	for i := 1; i <= 3; i++ {
+		admit("trigger", after.Add(time.Duration(i)*time.Second))
+	}
+	for i := 0; i <= identityMaxKeys; i++ {
+		key := fmt.Sprintf("expired-%d", i)
+		if _, present := l.seen[key]; present {
+			t.Fatalf("expired bucket %q remains after maintenance", key)
+		}
+	}
+
+	// Threshold pressure with no expired entries must not evict even one key.
+	burst := after.Add(10 * time.Second)
+	for i := 0; i <= identityMaxKeys; i++ {
+		admit(fmt.Sprintf("live-%d", i), burst)
+	}
+	for i := 0; i <= identityMaxKeys; i++ {
+		key := fmt.Sprintf("live-%d", i)
+		if got := l.seen[key]; len(got) != 1 || !got[0].Equal(burst) {
+			t.Fatalf("over-threshold live key %q lost its history: %v", key, got)
+		}
+	}
+}
