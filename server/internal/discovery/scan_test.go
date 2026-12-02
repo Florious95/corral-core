@@ -1,6 +1,7 @@
 package discovery
 
 import (
+	"bytes"
 	"context"
 	"fmt"
 	"log/slog"
@@ -9,6 +10,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 )
@@ -256,19 +258,57 @@ func TestDiscoverCarriesWindowNameThrough(t *testing.T) {
 // present, no listener) mixed into the directory must be skipped and must not
 // abort the scan or affect the result.
 func TestDiscoverToleratesDeadSocket(t *testing.T) {
-	root := testSocketRoot(t)
 	tmp := t.TempDir()
+	t.Chdir(tmp)
 	cwd := mkdirTmp(t, tmp, "ws-dead")
 	cwdWant, err := filepath.EvalSymlinks(cwd)
 	if err != nil {
 		t.Fatal(err)
 	}
-	startTestServer(t, root, "live", cwd, "-s", "live")
-	createStaleSocket(t, filepath.Join(testSocketDir(t, root), fmt.Sprintf("test-disc-%d-stale", os.Getpid())))
+	live := startTestServer(t, ".", "live", cwd, "-s", "live")
+	dir := testSocketDir(t, ".")
+	stale := filepath.Join(dir, "retired")
+	createStaleSocket(t, stale)
 
-	model, err := DiscoverWithDirs(context.Background(), discardLogger(), []string{testSocketDir(t, root)})
+	realTmux, err := exec.LookPath("tmux")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("REAL_TMUX", realTmux)
+	spy := filepath.Join(tmp, "tmux")
+	if err := os.WriteFile(spy, []byte("#!/bin/sh\nprintf '%s\\n' \"$*\" >> \"$TMUX_ARGV\"\nexec \"$REAL_TMUX\" \"$@\"\n"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("TMUX_ARGV", os.DevNull)
+	warm, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	err = exec.CommandContext(warm, spy, "-V").Run()
+	cancel()
+	if err != nil {
+		t.Fatalf("warm tmux logger: %v", err)
+	}
+	argvPath := filepath.Join(tmp, "argv")
+	t.Setenv("TMUX_ARGV", argvPath)
+	t.Setenv("PATH", tmp+string(os.PathListSeparator)+os.Getenv("PATH"))
+	var logs bytes.Buffer
+	logger := slog.New(slog.NewTextHandler(&logs, &slog.HandlerOptions{Level: slog.LevelDebug}))
+	model, err := DiscoverWithDirs(context.Background(), logger, []string{dir})
 	if err != nil {
 		t.Fatalf("DiscoverWithDirs with a dead socket: %v", err)
+	}
+	argv, err := os.ReadFile(argvPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if bytes.Contains(argv, []byte("-S "+stale+" ")) || !bytes.Contains(argv, []byte("-S "+live+" list-panes")) {
+		t.Fatalf("tmux commands = %s; want live query only", argv)
+	}
+	for sock, class := range map[string]string{stale: "user_socket", live: "default_socket"} {
+		if !strings.Contains(logs.String(), "path="+sock+" classification="+class+" action=allow") {
+			t.Fatalf("missing allow for %s: %s", sock, logs.String())
+		}
+	}
+	if !strings.Contains(logs.String(), `msg="discovery: skipping unreachable socket" socket=`+stale+" ") {
+		t.Fatalf("missing stale preflight: %s", logs.String())
 	}
 	if len(model.Workspaces) != 1 || model.Workspaces[0].CWD != cwdWant || model.Workspaces[0].Count() != 1 {
 		t.Fatalf("dead socket affected the result: %+v", model.Workspaces)
