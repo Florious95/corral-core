@@ -29,18 +29,6 @@ const (
 	defaultLevel2Heartbeat = 8 * time.Second
 )
 
-// level2Entry is one row the server pushes to a level-2 subscriber.
-type level2Entry struct {
-	ref      string
-	name     string
-	cwd      string
-	title    string
-	status   string
-	provider string
-	rows     uint16
-	cols     uint16
-}
-
 func (s *Server) unmarkLevel2() {
 	if s.level2Subscribers.Add(-1) <= 0 {
 		s.level2Subscribers.Store(0)
