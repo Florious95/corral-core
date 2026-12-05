@@ -71,8 +71,7 @@ func (p *Pane) InjectRaw(ctx context.Context, raw []byte) error {
 			}
 			continue
 		}
-		if _, err := runTmux(ctx, p.socket, p.timeout,
-			"send-keys", "-t", p.target, "-l", "--", string(run)); err != nil {
+		if err := p.sendLiteral(ctx, string(run)); err != nil {
 			return err
 		}
 	}

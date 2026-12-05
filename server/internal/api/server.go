@@ -458,6 +458,9 @@ func (s *Server) handleWS(w http.ResponseWriter, r *http.Request) {
 		s.log.Warn("ws: accept failed", "err", err)
 		return
 	}
+	// JSON can expand each text byte to six bytes (e.g. \u003c); base64
+	// grows less. Bound the wire envelope without rejecting legal input.
+	conn.SetReadLimit(6*int64(s.maxInput) + (64 << 10))
 	s.serveConn(conn)
 }
 

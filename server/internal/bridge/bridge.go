@@ -17,6 +17,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 )
 
 // Pane bridges a single tmux pane. The pane is addressed by its bare pane id
@@ -384,11 +385,34 @@ func (p *Pane) TypeKeys(ctx context.Context, keys ...string) error {
 		return err
 	}
 	for _, k := range keys {
-		if _, err := runTmux(ctx, p.socket, p.timeout, "send-keys", "-t", p.target, "-l", "--", k); err != nil {
+		if err := p.sendLiteral(ctx, k); err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+// Leave command-header headroom below tmux's 16 KiB IPC message budget.
+const literalChunkBytes = 15 << 10
+
+// sendLiteral bounds argv without introducing paste mode or splitting UTF-8.
+// Existence is checked by the public caller, not once per literal chunk.
+func (p *Pane) sendLiteral(ctx context.Context, text string) error {
+	for len(text) > literalChunkBytes {
+		end := literalChunkBytes
+		for end > 0 && !utf8.RuneStart(text[end]) {
+			end--
+		}
+		if end == 0 { // InjectRaw can also contain non-UTF-8 bytes.
+			end = literalChunkBytes
+		}
+		if _, err := runTmux(ctx, p.socket, p.timeout, "send-keys", "-t", p.target, "-l", "--", text[:end]); err != nil {
+			return err
+		}
+		text = text[end:]
+	}
+	_, err := runTmux(ctx, p.socket, p.timeout, "send-keys", "-t", p.target, "-l", "--", text)
+	return err
 }
 
 // pasteViaBuffer injects text via a named tmux buffer: it is pasted verbatim
