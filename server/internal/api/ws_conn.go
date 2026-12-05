@@ -1164,7 +1164,11 @@ func (c *wsConn) sendCatalog(frame protocol.Typed, epoch uint64, waiter *catalog
 	body, err := protocol.MarshalFrame(frame)
 	if err != nil {
 		c.s.log.Error("catalog: marshal failed", "conn", c.id, "err", err)
-		c.abortCatalog("catalog_backpressure")
+		// Invalid metadata is not transport backpressure. Retire only this
+		// admission so its deadline cannot later kill the terminal stream.
+		if waiter != nil {
+			c.s.scans.discard(waiter)
+		}
 		return
 	}
 	c.sendMu.RLock()

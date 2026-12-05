@@ -105,8 +105,14 @@ func (c *sessionCatalog) rebuild(model *discovery.Model, observations map[string
 	next := make(map[string]*sessionEntry)
 	for i := range model.Workspaces {
 		ws := &model.Workspaces[i]
+		if ws.CWD == "" {
+			continue
+		}
 		for j := range ws.Panes {
 			p := ws.Panes[j]
+			if p.CWD == "" {
+				continue
+			}
 			ref := sessionRef(p)
 			observation, ok := observations[ref]
 			if !ok {

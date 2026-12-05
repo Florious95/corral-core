@@ -25,7 +25,9 @@ import (
 // window name (display label task fix-session-alias: tmux window names carry
 // the meaningful per-window labels — e.g. "wiki-r5-acceptance-tester" — where
 // the session name is a whole-team name like "team-refactor-maintainability").
-const paneFormat = "#{session_name}\x1f#{window_index}\x1f#{pane_id}\x1f#{pane_current_path}\x1f#{pane_current_command}\x1f#{pane_pid}\x1f#{pane_title}\x1f#{pane_width}x#{pane_height}\x1f#{window_name}"
+// A managed worker can briefly lose its process cwd during replacement.
+// Preserve its real workspace through the saved cwd before filtering unknowns.
+const paneFormat = "#{session_name}\x1f#{window_index}\x1f#{pane_id}\x1f#{?pane_current_path,#{pane_current_path},#{@corral_cwd}}\x1f#{pane_current_command}\x1f#{pane_pid}\x1f#{pane_title}\x1f#{pane_width}x#{pane_height}\x1f#{window_name}"
 
 // socketTimeout bounds a single tmux query against a single socket so a hung
 // server cannot stall the whole scan. A server that does not answer within
@@ -277,6 +279,11 @@ func scanServer(ctx context.Context, socketPath string, logger *slog.Logger) ([]
 		p, ok := parsePaneLine(line)
 		if !ok {
 			logger.Debug("discovery: skipping unparsable pane line", "socket", socketPath, "line", line)
+			continue
+		}
+		if p.CWD == "" {
+			// Dead keepalive panes may have neither a process cwd nor a saved
+			// workspace. Keep replacement panes with a valid @corral_cwd.
 			continue
 		}
 		// The pane must know which server it lives on so a later consumer can

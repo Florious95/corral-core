@@ -614,6 +614,19 @@ func (q *scanCoordinator) writeDeadline(w *catalogWaiter) (time.Time, bool) {
 	return w.deadline, q.outstanding[w.id] == w
 }
 
+// discard retires an unencodable catalog response without claiming a network
+// write or aborting unrelated admissions on the same terminal connection.
+func (q *scanCoordinator) discard(w *catalogWaiter) {
+	q.mu.Lock()
+	if q.outstanding[w.id] == w {
+		delete(q.outstanding, w.id)
+		q.waiting--
+		q.clients[w.c].waiting--
+	}
+	q.mu.Unlock()
+	q.wake()
+}
+
 // written is called only after the real network Write succeeds. Queue admission
 // is not completion, and reusable wire req_id is never the accounting key.
 func (q *scanCoordinator) written(w *catalogWaiter, finished time.Time) {

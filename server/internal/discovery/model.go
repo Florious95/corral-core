@@ -105,6 +105,9 @@ func (m *Model) Workspace(cwd string) *Workspace {
 func buildModel(panes []Pane) *Model {
 	byCWD := make(map[string][]Pane)
 	for _, p := range panes {
+		if p.CWD == "" {
+			continue // Unknown cwd cannot identify a workspace.
+		}
 		byCWD[p.CWD] = append(byCWD[p.CWD], p)
 	}
 
