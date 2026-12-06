@@ -373,7 +373,7 @@ func (q *workspaceCoordinator) scan(job *workspaceJob) (result workspaceResult) 
 	if q.s.filterAgents {
 		scoped = filterModelToIdentifiedAgents(scoped, observations)
 	}
-	titles := q.s.nativeTitles(scoped, observations)
+	observations, titles := q.s.nativeObservations(job.ctx, scoped, observations)
 	result.catalog = newSessionCatalog()
 	result.catalog.rebuild(scoped, observations, titles)
 	for _, ws := range scoped.Workspaces {

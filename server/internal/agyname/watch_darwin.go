@@ -75,7 +75,7 @@ func newNativeWatcher(log *slog.Logger, onChange func(), source procSource) (*Se
 		unix.Close(kq)
 		return nil, nil, err
 	}
-	s := &Service{requests: make(chan reconcileRequest, 16), done: make(chan struct{})}
+	s := &Service{requests: make(chan reconcileRequest, 16), done: make(chan struct{}), activity: activityCache{read: readActivity}}
 	s.view.Store(&projection{refs: make(map[string]refBinding), titles: make(map[string]string)})
 	w := &nativeWatcher{s: s, b: newBinder(source), log: log, onChange: onChange, kq: kq,
 		watches: make(map[string]*registration), events: make(map[watchKey]*registration), pending: make(map[procKey]pendingWork)}
@@ -376,14 +376,7 @@ func (w *nativeWatcher) requests() {
 			}
 			w.syncWatches()
 			w.publish(false)
-			out := make(map[string]string)
-			view := w.s.view.Load()
-			for _, p := range request.panes {
-				if title := view.titles[paneRef(p)]; title != "" {
-					out[paneRef(p)] = title
-				}
-			}
-			request.done <- out
+			request.done <- w.s.view.Load()
 		default:
 			return
 		}

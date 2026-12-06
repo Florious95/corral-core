@@ -10,6 +10,7 @@ package api
 import (
 	"context"
 	"log/slog"
+	"maps"
 	"net"
 	"net/http"
 	"os"
@@ -478,14 +479,25 @@ func (s *Server) handleUpload(w http.ResponseWriter, r *http.Request) {
 	s.serveUpload(w, r)
 }
 
-// nativeTitles binds only the panes in this scan; scoped scans do not evict
-// other workspaces. The returned values join this scan's immutable catalog.
-func (s *Server) nativeTitles(model *discovery.Model, observations map[string]nodeprobe.Observation) map[string]string {
+// nativeObservations overlays the whitelisted agy axes before catalog, counts,
+// and L2 are built. Never write native activity back into cached observations.
+func (s *Server) nativeObservations(ctx context.Context, model *discovery.Model, observations map[string]nodeprobe.Observation) (map[string]nodeprobe.Observation, map[string]string) {
 	var panes []discovery.Pane
 	for _, ws := range model.Workspaces {
 		panes = append(panes, ws.Panes...)
 	}
-	return s.agyNames.Reconcile(panes, observations)
+	titles, activity := s.agyNames.Project(ctx, panes, observations)
+	if len(activity) != 0 {
+		observations = maps.Clone(observations)
+		for ref, state := range activity {
+			obs := observations[ref]
+			if obs.Provider == "antigravity" {
+				obs.Activity = state
+				observations[ref] = obs
+			}
+		}
+	}
+	return observations, titles
 }
 
 // catalogEntry resolves fresh scoped refs before falling back to the host catalog.

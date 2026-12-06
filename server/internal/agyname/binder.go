@@ -36,15 +36,20 @@ type refBinding struct {
 	key       procKey
 	retry     bool // genuine I/O errors retry on the next existing scan, not a new timer
 }
-type binding struct{ root, uuid, log, title string }
+type binding struct {
+	root, uuid, log, title string
+	ambiguous, untrusted   bool
+}
 type projection struct {
 	refs   map[string]refBinding
 	titles map[string]string
+	bound  map[string]activityBinding
+	roots  map[string]*activityRoot
 }
 type reconcileRequest struct {
 	panes        []discovery.Pane
 	observations map[string]nodeprobe.Observation
-	done         chan map[string]string
+	done         chan *projection
 }
 
 // Service publishes immutable projections; the native actor alone owns its
@@ -56,6 +61,7 @@ type Service struct {
 	stop     atomic.Bool
 	wakeMu   sync.Mutex // protects only wake/descriptor teardown, not binding state
 	wake     func()
+	activity activityCache
 }
 
 func New(log *slog.Logger, onChange func()) *Service {
@@ -70,10 +76,27 @@ func paneSignature(p discovery.Pane, obs nodeprobe.Observation) signature {
 	return signature{p.PanePID, p.Command, obs.Provider}
 }
 
-// Reconcile is synchronous for new signatures and purely an immutable-map
-// lookup for unchanged panes, including negative bindings. Scoped scans never
-// invalidate unrelated workspaces.
+// Reconcile returns only titles. Unchanged signatures are immutable-map lookups,
+// including negative bindings. Scoped scans never invalidate unrelated workspaces.
 func (s *Service) Reconcile(panes []discovery.Pane, observations map[string]nodeprobe.Observation) map[string]string {
+	return s.reconcile(panes, observations).paneTitles(panes)
+}
+
+func (v *projection) paneTitles(panes []discovery.Pane) map[string]string {
+	if v == nil {
+		return nil
+	}
+	out := make(map[string]string)
+	for _, p := range panes {
+		ref := paneRef(p)
+		if title := v.titles[ref]; title != "" {
+			out[ref] = title
+		}
+	}
+	return out
+}
+
+func (s *Service) reconcile(panes []discovery.Pane, observations map[string]nodeprobe.Observation) *projection {
 	if s == nil || s.requests == nil || s.stop.Load() {
 		return nil
 	}
@@ -90,15 +113,9 @@ func (s *Service) Reconcile(panes []discovery.Pane, observations map[string]node
 		}
 	}
 	if !changed {
-		out := make(map[string]string)
-		for _, p := range panes {
-			if title := view.titles[paneRef(p)]; title != "" {
-				out[paneRef(p)] = title
-			}
-		}
-		return out
+		return view
 	}
-	request := reconcileRequest{panes, observations, make(chan map[string]string, 1)}
+	request := reconcileRequest{panes, observations, make(chan *projection, 1)}
 	select {
 	case s.requests <- request:
 		s.signal()
@@ -106,8 +123,8 @@ func (s *Service) Reconcile(panes []discovery.Pane, observations map[string]node
 		return nil
 	}
 	select {
-	case titles := <-request.done:
-		return titles
+	case view := <-request.done:
+		return view
 	case <-s.done:
 		return nil
 	}
@@ -131,9 +148,11 @@ func (s *Service) Close() {
 }
 
 type binder struct {
-	source procSource
-	refs   map[string]refBinding
-	procs  map[procKey]*binding
+	source         procSource
+	refs           map[string]refBinding
+	procs          map[procKey]*binding
+	activityRoots  map[string]*activityRoot
+	rootGeneration uint64
 }
 
 func newBinder(source procSource) *binder {
@@ -195,6 +214,14 @@ func ownedPath(path string, directory bool) bool {
 // disk and cli.log symlinks are never used to infer the active conversation.
 func bindingFromFiles(paths []string) binding {
 	roots, locks, logs := make(map[string]bool), make(map[string]string), make(map[string]bool)
+	var out binding
+	owned := func(path, root string, directory bool) bool {
+		if !ownedPath(path, directory) || !ownedPath(root, true) {
+			out.untrusted = true
+			return false
+		}
+		return true
+	}
 	for _, path := range paths {
 		if !filepath.IsAbs(path) || filepath.Clean(path) != path {
 			continue
@@ -202,24 +229,20 @@ func bindingFromFiles(paths []string) binding {
 		dir, base := filepath.Dir(path), filepath.Base(path)
 		root := filepath.Dir(dir)
 		switch {
-		case filepath.Base(dir) == "presence" && uuidLock.MatchString(base) && ownedPath(path, false):
-			if filepath.Base(root) == "antigravity-cli" && ownedPath(root, true) {
-				roots[root] = true
-				locks[path] = strings.TrimSuffix(base, ".lock")
-			}
-		case filepath.Base(dir) == "log" && ownLog.MatchString(base) && ownedPath(path, false):
-			if filepath.Base(root) == "antigravity-cli" && ownedPath(root, true) {
-				roots[root] = true
-				logs[path] = true
-			}
-		case (base == "presence" || base == "annotations" || base == "log") && filepath.Base(dir) == "antigravity-cli" && ownedPath(path, true) && ownedPath(dir, true):
+		case filepath.Base(dir) == "presence" && uuidLock.MatchString(base) && filepath.Base(root) == "antigravity-cli" && owned(path, root, false):
+			roots[root] = true
+			locks[path] = strings.TrimSuffix(base, ".lock")
+		case filepath.Base(dir) == "log" && ownLog.MatchString(base) && filepath.Base(root) == "antigravity-cli" && owned(path, root, false):
+			roots[root] = true
+			logs[path] = true
+		case (base == "presence" || base == "annotations" || base == "log") && filepath.Base(dir) == "antigravity-cli" && owned(path, dir, true):
 			roots[dir] = true
 		}
 	}
+	out.ambiguous = len(roots) > 1 || len(locks) > 1
 	if len(roots) != 1 {
-		return binding{}
+		return out
 	}
-	var out binding
 	for root := range roots {
 		out.root = root
 	}
@@ -324,11 +347,37 @@ func (b *binder) exit(key procKey) {
 	}
 }
 func (b *binder) snapshot() *projection {
-	out := &projection{refs: maps.Clone(b.refs), titles: make(map[string]string)}
+	out := &projection{refs: maps.Clone(b.refs), titles: make(map[string]string), bound: make(map[string]activityBinding)}
+	sets := make(map[string]map[procKey]string)
 	for ref, value := range b.refs {
-		if proc := b.procs[value.key]; proc != nil && proc.title != "" {
+		proc := b.procs[value.key]
+		if proc == nil {
+			continue
+		}
+		if proc.title != "" {
 			out.titles[ref] = proc.title
 		}
+		if value.retry || proc.ambiguous || proc.untrusted {
+			continue
+		}
+		out.bound[ref] = activityBinding{value.key, proc.root, proc.uuid}
+		if proc.uuid != "" {
+			if sets[proc.root] == nil {
+				sets[proc.root] = make(map[procKey]string)
+			}
+			sets[proc.root][value.key] = proc.uuid
+		}
 	}
+	out.roots = make(map[string]*activityRoot, len(sets))
+	for root, set := range sets {
+		previous := b.activityRoots[root]
+		if previous != nil && maps.Equal(previous.bound, set) {
+			out.roots[root] = previous
+			continue
+		}
+		b.rootGeneration++
+		out.roots[root] = &activityRoot{b.rootGeneration, set}
+	}
+	b.activityRoots = out.roots
 	return out
 }

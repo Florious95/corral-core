@@ -6,6 +6,8 @@ require (
 	github.com/coder/websocket v1.8.14
 	github.com/skip2/go-qrcode v0.0.0-20200617195104-da1b6568686e
 	golang.org/x/text v0.40.0
+	modernc.org/libc v1.79.0
+	modernc.org/sqlite v1.61.0
 	tailscale.com v1.102.2
 )
 

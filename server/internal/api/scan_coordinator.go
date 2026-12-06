@@ -303,7 +303,7 @@ func (q *scanCoordinator) scan(ctx context.Context, g *catalogGeneration) catalo
 	if q.s.filterAgents {
 		model = filterModelToIdentifiedAgents(model, observations)
 	}
-	titles := q.s.nativeTitles(model, observations)
+	observations, titles := q.s.nativeObservations(ctx, model, observations)
 	result.catalog = newSessionCatalog()
 	result.catalog.rebuild(model, observations, titles)
 	result.snapshot = buildSnapshot(result.catalog)
