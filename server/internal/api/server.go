@@ -17,6 +17,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/agentmirror/agentmirror/internal/agyname"
 	"github.com/agentmirror/agentmirror/internal/bridge"
 	"github.com/agentmirror/agentmirror/internal/discovery"
 	"github.com/agentmirror/agentmirror/internal/nodeprobe"
@@ -72,8 +73,9 @@ type Server struct {
 	level2Projection map[string][]protocol.Session
 
 	// catalog and snapshot are one immutable publication under snapMu.
-	catalog *sessionCatalog
-	scans   *scanCoordinator
+	catalog  *sessionCatalog
+	scans    *scanCoordinator
+	agyNames *agyname.Service
 
 	// Scoped subscriptions have their own bounded queue. Routing overlays are
 	// guarded by snapMu and never advance the global listing sequence.
@@ -275,6 +277,12 @@ func NewServer(opts Options) *Server {
 		s.workspaceScans = newWorkspaceCoordinator(s, scoped)
 	}
 	s.scans = newScanCoordinator(s)
+	s.agyNames = agyname.New(log, func() {
+		s.scans.cadence()
+		if s.workspaceScans != nil {
+			s.workspaceScans.wakeAll()
+		}
+	})
 	return s
 }
 
@@ -291,6 +299,7 @@ func NewServer(opts Options) *Server {
 // @err none
 // @inv 幂等：重复调用安全；只终结仍等待目录结果的连接
 func (s *Server) Close() {
+	s.agyNames.Close()
 	s.scans.close()
 	if s.inventorySamples != nil {
 		s.inventorySamples.workers.Wait()
@@ -467,6 +476,16 @@ func (s *Server) handleWS(w http.ResponseWriter, r *http.Request) {
 // handleUpload serves POST /upload (docs/protocol.md §8). See upload.go.
 func (s *Server) handleUpload(w http.ResponseWriter, r *http.Request) {
 	s.serveUpload(w, r)
+}
+
+// nativeTitles binds only the panes in this scan; scoped scans do not evict
+// other workspaces. The returned values join this scan's immutable catalog.
+func (s *Server) nativeTitles(model *discovery.Model, observations map[string]nodeprobe.Observation) map[string]string {
+	var panes []discovery.Pane
+	for _, ws := range model.Workspaces {
+		panes = append(panes, ws.Panes...)
+	}
+	return s.agyNames.Reconcile(panes, observations)
 }
 
 // catalogEntry resolves fresh scoped refs before falling back to the host catalog.

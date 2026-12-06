@@ -303,8 +303,9 @@ func (q *scanCoordinator) scan(ctx context.Context, g *catalogGeneration) catalo
 	if q.s.filterAgents {
 		model = filterModelToIdentifiedAgents(model, observations)
 	}
+	titles := q.s.nativeTitles(model, observations)
 	result.catalog = newSessionCatalog()
-	result.catalog.rebuild(model, observations)
+	result.catalog.rebuild(model, observations, titles)
 	result.snapshot = buildSnapshot(result.catalog)
 	result.level2 = make(map[string][]protocol.Session)
 	for _, ws := range model.Workspaces {
@@ -313,7 +314,7 @@ func (q *scanCoordinator) scan(ctx context.Context, g *catalogGeneration) catalo
 			if !ok {
 				observation = nodeprobe.Unknown()
 			}
-			result.level2[ws.CWD] = append(result.level2[ws.CWD], sessionFromPane(pane, observation))
+			result.level2[ws.CWD] = append(result.level2[ws.CWD], sessionFromPane(pane, observation, titles[sessionRef(pane)]))
 		}
 	}
 	return result

@@ -1,12 +1,3 @@
-// Package sessionname is the single production Session.name algorithm.
-//
-// Every Agent session — Codex, Pi, Claude, Grok, Cursor, unknown, or a
-// future provider — uses the same pure function. It reads only already
-// discovered tmux fields and never Provider identity, native session_name,
-// process trees, or Provider-private indexes.
-//
-// @consumes none
-// @produces internal/sessionname
 package sessionname
 
 import (

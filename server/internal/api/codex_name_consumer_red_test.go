@@ -89,7 +89,7 @@ func TestUnifiedTitleSegmentInListingAndLevel2(t *testing.T) {
 		codexRedSocket + "\x1f%1": {Provider: "codex", Activity: "idle", Health: "normal"},
 	}
 	catalog := newSessionCatalog()
-	catalog.rebuild(&model, observations)
+	catalog.rebuild(&model, observations, nil)
 	listing := buildSnapshot(catalog).listing()
 	if len(listing) != 1 {
 		t.Fatalf("listing workspaces = %d, want 1", len(listing))

@@ -29,7 +29,7 @@ func TestUnifiedSessionNameFlowsFromTmuxFieldsToListingDeltaAndLevel2(t *testing
 	for i, name := range []string{"最初名称", "最新名称", "第三次名称"} {
 		pane.PaneTitle = name + " | project"
 		model.Workspaces[0].Panes[0] = pane
-		session := sessionFromPane(pane, observation)
+		session := sessionFromPane(pane, observation, "")
 		if session.Name != name {
 			t.Fatalf("title segment lost: got %q want %q", session.Name, name)
 		}
@@ -61,15 +61,15 @@ func TestUnifiedSessionNameFlowsFromTmuxFieldsToListingDeltaAndLevel2(t *testing
 	}
 }
 
-func TestUnifiedSessionNameNativeMetadataCannotOverride(t *testing.T) {
+func TestUnifiedSessionNameNodeprobeSessionNameCannotOverride(t *testing.T) {
 	pane := discovery.Pane{Session: "team", WindowName: "node", PaneTitle: "完整标题 | project", CWD: "/work/project", Command: "node"}
-	if got := displayName(pane); got != "完整标题" {
+	if got := displayName(pane, nodeprobe.Observation{}, ""); got != "完整标题" {
 		t.Fatalf("got %q", got)
 	}
 	piName := "Pi 会话"
-	codex := sessionFromPane(pane, nodeprobe.Observation{Provider: "codex"})
-	pi := sessionFromPane(pane, nodeprobe.Observation{Provider: "pi", SessionName: &piName})
-	grok := sessionFromPane(pane, nodeprobe.Observation{Provider: "grok"})
+	codex := sessionFromPane(pane, nodeprobe.Observation{Provider: "codex"}, "")
+	pi := sessionFromPane(pane, nodeprobe.Observation{Provider: "pi", SessionName: &piName}, "")
+	grok := sessionFromPane(pane, nodeprobe.Observation{Provider: "grok"}, "")
 	if codex.Name != "完整标题" || pi.Name != "完整标题" || grok.Name != "完整标题" {
 		t.Fatalf("provider/native override: codex=%q pi=%q grok=%q", codex.Name, pi.Name, grok.Name)
 	}

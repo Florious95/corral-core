@@ -16,7 +16,7 @@ func TestSessionCatalogSkipsUnknownWorkspaceCWD(t *testing.T) {
 	// otherwise valid workspace, bypassing discovery.buildModel.
 	model.Workspaces[0].Panes = append(model.Workspaces[0].Panes, unknown)
 	cat := newSessionCatalog()
-	cat.rebuild(model, nil)
+	cat.rebuild(model, nil, nil)
 	listing := &protocol.Listing{ReqID: 1, Seq: 1, Workspaces: buildSnapshot(cat).listing()}
 	if len(listing.Workspaces) != 1 || listing.Workspaces[0].Cwd != "/ws/a" || listing.Workspaces[0].SessionCount != 2 {
 		t.Fatalf("unknown cwd polluted listing: %+v", listing)

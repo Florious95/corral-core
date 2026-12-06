@@ -77,6 +77,7 @@ type sessionEntry struct {
 	ref         string
 	pane        discovery.Pane
 	observation nodeprobe.Observation
+	native      string // immutable, bound native title from this scan
 	bridge      *bridge.Pane
 }
 
@@ -101,7 +102,7 @@ func newSessionCatalog() *sessionCatalog {
 // indexed, and existing panes keep their identity. The bridge binding is
 // (re)constructed from the pane's socket and id — never from anything a
 // client supplied.
-func (c *sessionCatalog) rebuild(model *discovery.Model, observations map[string]nodeprobe.Observation) {
+func (c *sessionCatalog) rebuild(model *discovery.Model, observations map[string]nodeprobe.Observation, titles map[string]string) {
 	next := make(map[string]*sessionEntry)
 	for i := range model.Workspaces {
 		ws := &model.Workspaces[i]
@@ -122,6 +123,7 @@ func (c *sessionCatalog) rebuild(model *discovery.Model, observations map[string
 				ref:         ref,
 				pane:        p,
 				observation: observation,
+				native:      titles[ref],
 				bridge:      bridge.NewPane(p.Socket, p.PaneID),
 			}
 			next[e.ref] = e

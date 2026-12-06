@@ -41,7 +41,7 @@ func snapshotFromPanes(panes []discovery.Pane) *modelSnapshot {
 		model.Workspaces = append(model.Workspaces, discovery.Workspace{CWD: cwd, Panes: ps})
 	}
 	c := newSessionCatalog()
-	c.rebuild(model, nil)
+	c.rebuild(model, nil, nil)
 	return buildSnapshot(c)
 }
 

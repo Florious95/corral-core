@@ -20,13 +20,13 @@ func TestFourAxesPropagateThroughListingDeltaAndLevel2Key(t *testing.T) {
 	name := "seat"
 	m := &discovery.Model{Workspaces: []discovery.Workspace{{CWD: "/w", Panes: []discovery.Pane{{Socket: "/s", Session: "alpha", WindowIndex: 0, PaneID: "%0", CWD: "/w", Width: 80, Height: 24}}}}}
 	c := newSessionCatalog()
-	c.rebuild(m, map[string]nodeprobe.Observation{"/s\x1f%0": {Provider: "pi", Activity: "working", SessionName: &name, Health: "normal"}})
+	c.rebuild(m, map[string]nodeprobe.Observation{"/s\x1f%0": {Provider: "pi", Activity: "working", SessionName: &name, Health: "normal"}}, nil)
 	first := buildSnapshot(c)
 	got := first.byRef["/s\x1f%0"]
 	if got.Provider != "pi" || got.Activity != "working" || got.Status != got.Activity || got.SessionName == nil || *got.SessionName != "seat" || got.Health != "normal" {
 		t.Fatalf("session=%+v", got)
 	}
-	c.rebuild(m, map[string]nodeprobe.Observation{"/s\x1f%0": {Provider: "pi", Activity: "idle", Health: "abnormal"}})
+	c.rebuild(m, map[string]nodeprobe.Observation{"/s\x1f%0": {Provider: "pi", Activity: "idle", Health: "abnormal"}}, nil)
 	second := buildSnapshot(c)
 	d := second.diff(first)
 	if len(d.ChangedSessions) != 1 || d.ChangedSessions[0].Activity != "idle" || d.ChangedSessions[0].SessionName != nil {

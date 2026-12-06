@@ -18,7 +18,7 @@ func TestCatalogRetainsIdentifiedProviderWithUnknownActivity(t *testing.T) {
 			observations := map[string]nodeprobe.Observation{sessionRef(pane): {Provider: tt.provider, Activity: "unknown", Health: "unknown"}}
 			filtered := filterModelToIdentifiedAgents(model, observations)
 			catalog := newSessionCatalog()
-			catalog.rebuild(filtered, observations)
+			catalog.rebuild(filtered, observations, nil)
 			snapshot := buildSnapshot(catalog)
 			if len(snapshot.byRef) != tt.want || len(filtered.Workspaces) != tt.want {
 				t.Fatalf("provider=%q catalog=%+v model=%+v", tt.provider, snapshot, filtered)

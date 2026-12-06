@@ -91,6 +91,20 @@ func (q *workspaceCoordinator) wake() {
 	}
 }
 
+// wakeAll coalesces a post-event refresh for each subscribed workspace through
+// the existing bounded queue, including when an older scan is still active.
+func (q *workspaceCoordinator) wakeAll() {
+	q.mu.Lock()
+	now := time.Now()
+	for c, target := range q.targets {
+		if !q.enqueueLocked(c, target, now, false) {
+			q.due[target.cwd] = time.Time{}
+		}
+	}
+	q.mu.Unlock()
+	q.wake()
+}
+
 func (c *wsConn) workspaceAtEpoch(epoch uint64) (string, bool) {
 	c.level2Mu.Lock()
 	defer c.level2Mu.Unlock()
@@ -359,15 +373,16 @@ func (q *workspaceCoordinator) scan(job *workspaceJob) (result workspaceResult) 
 	if q.s.filterAgents {
 		scoped = filterModelToIdentifiedAgents(scoped, observations)
 	}
+	titles := q.s.nativeTitles(scoped, observations)
 	result.catalog = newSessionCatalog()
-	result.catalog.rebuild(scoped, observations)
+	result.catalog.rebuild(scoped, observations, titles)
 	for _, ws := range scoped.Workspaces {
 		for _, pane := range ws.Panes {
 			obs, ok := observations[sessionRef(pane)]
 			if !ok {
 				obs = nodeprobe.Unknown()
 			}
-			result.rows = append(result.rows, sessionFromPane(pane, obs))
+			result.rows = append(result.rows, sessionFromPane(pane, obs, titles[sessionRef(pane)]))
 		}
 	}
 	return
