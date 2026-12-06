@@ -102,7 +102,10 @@ func (w *nativeWatcher) add(name, path, kind string, key procKey) (*registration
 		w.remove(old)
 	}
 	reg := &registration{name: name, path: path, kind: kind, key: key}
-	flags := uint32(unix.NOTE_WRITE | unix.NOTE_EXTEND | unix.NOTE_DELETE | unix.NOTE_RENAME | unix.NOTE_ATTRIB)
+	flags := uint32(unix.NOTE_WRITE | unix.NOTE_EXTEND | unix.NOTE_DELETE | unix.NOTE_RENAME)
+	if kind == "directory" {
+		flags |= unix.NOTE_ATTRIB
+	}
 	if kind == "proc" {
 		reg.event = watchKey{unix.EVFILT_PROC, uint64(key.pid)}
 		flags = unix.NOTE_EXIT
@@ -243,12 +246,12 @@ func (w *nativeWatcher) readBinding(key procKey) {
 		}
 	}
 }
-func (w *nativeWatcher) publish() {
+func (w *nativeWatcher) publish(notify bool) {
 	next := w.b.snapshot()
 	old := w.s.view.Swap(next)
 	// Only the public title projection wakes catalog consumers, never merely
 	// re-observing a lock/log or a negative cached signature.
-	if !maps.Equal(old.titles, next.titles) && w.onChange != nil {
+	if notify && !w.s.stop.Load() && !maps.Equal(old.titles, next.titles) && w.onChange != nil {
 		w.onChange()
 	}
 }
@@ -323,7 +326,7 @@ func (w *nativeWatcher) processBatch(events []unix.Kevent_t, now time.Time) {
 	}
 	if len(exits) > 0 {
 		w.syncWatches()
-		w.publish()
+		w.publish(true)
 	}
 	for key, flags := range work {
 		w.enqueue(key, flags, now)
@@ -331,26 +334,28 @@ func (w *nativeWatcher) processBatch(events []unix.Kevent_t, now time.Time) {
 }
 func (w *nativeWatcher) refreshDue(now time.Time) {
 	var ready []procKey
+	dirty := false
 	for key, p := range w.pending {
 		if now.Before(p.due) {
 			continue
 		}
 		delete(w.pending, key)
+		dirty = true
 		b := w.b.procs[key]
 		if b == nil {
 			continue
 		}
 		if p.flags&refreshFiles != 0 {
 			paths, err := w.b.source.files(key)
-			value := binding{}
-			if err == nil {
-				value = bindingFromFiles(paths)
-			}
-			*b = value
+			if err != nil {
+				w.b.retry(key)
+				continue
+			} // retain last-good authority and every listener
+			*b = bindingFromFiles(paths)
 		}
 		ready = append(ready, key)
 	}
-	if len(ready) == 0 {
+	if !dirty {
 		return
 	}
 	w.syncWatches()
@@ -358,7 +363,7 @@ func (w *nativeWatcher) refreshDue(now time.Time) {
 		w.readBinding(key)
 	}
 	w.syncWatches()
-	w.publish()
+	w.publish(true)
 }
 func (w *nativeWatcher) requests() {
 	for handled := 0; handled < cap(w.s.requests); handled++ {
@@ -370,7 +375,7 @@ func (w *nativeWatcher) requests() {
 				w.readBinding(key)
 			}
 			w.syncWatches()
-			w.publish()
+			w.publish(false)
 			out := make(map[string]string)
 			view := w.s.view.Load()
 			for _, p := range request.panes {
@@ -388,7 +393,7 @@ func (w *nativeWatcher) run() {
 	defer func() {
 		w.b.refs = make(map[string]refBinding)
 		w.b.procs = make(map[procKey]*binding)
-		w.publish()
+		w.publish(true)
 		for _, reg := range w.watches {
 			w.remove(reg)
 		}

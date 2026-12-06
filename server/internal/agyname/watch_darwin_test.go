@@ -72,7 +72,7 @@ func TestArmBeforeReadSurvivesAtomicReplaceInEveryGap(t *testing.T) {
 			for _, key := range fresh {
 				w.readBinding(key)
 			}
-			w.publish()
+			w.publish(false)
 			path := filepath.Join(root, "annotations", testUUID+".pbtxt")
 			current, err := os.Lstat(path)
 			if err != nil {
@@ -114,7 +114,7 @@ func TestRegisterRaceKeepsSurvivingFileWatchedWithoutAnotherDirectoryWrite(t *te
 			for _, key := range fresh {
 				w.readBinding(key)
 			}
-			w.publish()
+			w.publish(false)
 			go w.run()
 			t.Cleanup(s.Close)
 			awaitTitle(t, s, paneRef(pane), "survivor")
@@ -141,9 +141,9 @@ func TestNoFeedbackAndExitThenSameSignatureRebind(t *testing.T) {
 	for _, key := range fresh {
 		w.readBinding(key)
 	}
-	w.publish()
-	if changes.Load() != 1 {
-		t.Fatal("initial binding not published once")
+	w.publish(false)
+	if changes.Load() != 0 {
+		t.Fatal("request-origin initial binding notified")
 	}
 	walks, reads := source.counts()
 	for range 10 {
@@ -151,12 +151,12 @@ func TestNoFeedbackAndExitThenSameSignatureRebind(t *testing.T) {
 			t.Fatal(got)
 		}
 	}
-	if a, b := source.counts(); a != walks || b != reads || changes.Load() != 1 {
+	if a, b := source.counts(); a != walks || b != reads || changes.Load() != 0 {
 		t.Fatal("unchanged Reconcile performed IO/callback")
 	}
 	reg := w.watches[procWatchName(key)]
 	w.processBatch([]unix.Kevent_t{{Ident: reg.event.ident, Filter: unix.EVFILT_PROC, Fflags: unix.NOTE_EXIT, Udata: (*byte)(unsafe.Pointer(reg.generation))}}, time.Now())
-	if changes.Load() != 2 || len(s.view.Load().refs) != 0 {
+	if changes.Load() != 1 || len(s.view.Load().refs) != 0 {
 		t.Fatal("exit did not evict signature and publish removal once")
 	}
 	// Reused PID/new birth, same shell/pane/command/provider; no shell scan.
@@ -170,13 +170,13 @@ func TestNoFeedbackAndExitThenSameSignatureRebind(t *testing.T) {
 	if got := s.Reconcile([]discovery.Pane{pane}, obs)[paneRef(pane)]; got != "second" {
 		t.Fatalf("rebind title=%q", got)
 	}
-	if changes.Load() != 3 {
-		t.Fatalf("exit/rebind rounds=%d want two after initial", changes.Load()-1)
+	if changes.Load() != 1 {
+		t.Fatalf("event exit callbacks=%d want 1; request rebind must not notify", changes.Load())
 	}
 	for range 10 {
 		s.Reconcile([]discovery.Pane{pane}, obs)
 	}
-	if changes.Load() != 3 {
+	if changes.Load() != 1 {
 		t.Fatal("unchanged rebind made cadence feedback")
 	}
 }

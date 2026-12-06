@@ -24,7 +24,7 @@ func TestTransientRefreshRetainsListenersAndRetriesOnExistingScan(t *testing.T) 
 	for _, key := range fresh {
 		w.readBinding(key)
 	}
-	w.publish()
+	w.publish(false)
 	before := *w.b.procs[key]
 	source.fileErrors = map[procKey]int{key: 1}
 	now := time.Now()

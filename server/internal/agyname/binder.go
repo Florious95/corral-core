@@ -34,6 +34,7 @@ type signature struct {
 type refBinding struct {
 	signature signature
 	key       procKey
+	retry     bool // genuine I/O errors retry on the next existing scan, not a new timer
 }
 type binding struct{ root, uuid, log, title string }
 type projection struct {
@@ -82,7 +83,7 @@ func (s *Service) Reconcile(panes []discovery.Pane, observations map[string]node
 		ref := paneRef(p)
 		obs := observations[ref]
 		old, exists := view.refs[ref]
-		if (obs.Provider == "antigravity" && (!exists || old.signature != paneSignature(p, obs))) ||
+		if (obs.Provider == "antigravity" && (!exists || old.retry || old.signature != paneSignature(p, obs))) ||
 			(exists && obs.Provider != "antigravity") {
 			changed = true
 			break
@@ -239,6 +240,7 @@ func bindingFromFiles(paths []string) binding {
 
 func (b *binder) reconcile(panes []discovery.Pane, observations map[string]nodeprobe.Observation) []procKey {
 	var table []process
+	var tableErr error
 	readTable := false
 	fresh := make(map[procKey]bool)
 	for _, p := range panes {
@@ -247,24 +249,41 @@ func (b *binder) reconcile(panes []discovery.Pane, observations map[string]nodep
 			delete(b.refs, ref)
 			continue
 		}
-		if old, ok := b.refs[ref]; ok && old.signature == sig {
+		old, had := b.refs[ref]
+		if had && old.signature == sig && !old.retry {
 			continue
 		}
 		if !readTable {
-			table, _ = b.source.processes()
+			table, tableErr = b.source.processes()
 			readTable = true
+		}
+		if tableErr != nil {
+			if had && b.procs[old.key] != nil {
+				old.retry = true
+				b.refs[ref] = old
+			} else {
+				delete(b.refs, ref)
+			}
+			continue
 		}
 		key, ok := foregroundAgent(table, p.PanePID)
 		b.refs[ref] = refBinding{signature: sig, key: key}
 		if !ok {
 			continue
 		}
-		if _, exists := b.procs[key]; !exists {
+		if _, exists := b.procs[key]; !exists || (old.retry && !fresh[key]) {
 			paths, err := b.source.files(key)
-			value := binding{}
-			if err == nil {
-				value = bindingFromFiles(paths)
+			if err != nil {
+				if exists {
+					value := b.refs[ref]
+					value.retry = true
+					b.refs[ref] = value
+				} else {
+					delete(b.refs, ref)
+				}
+				continue
 			}
+			value := bindingFromFiles(paths)
 			b.procs[key] = &value
 			fresh[key] = true
 		}
@@ -283,6 +302,15 @@ func (b *binder) reconcile(panes []discovery.Pane, observations map[string]nodep
 		keys = append(keys, key)
 	}
 	return keys
+}
+
+func (b *binder) retry(key procKey) {
+	for ref, value := range b.refs {
+		if value.key == key {
+			value.retry = true
+			b.refs[ref] = value
+		}
+	}
 }
 
 func (b *binder) exit(key procKey) {

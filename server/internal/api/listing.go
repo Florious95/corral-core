@@ -33,13 +33,18 @@ func displayName(p discovery.Pane, observation nodeprobe.Observation, native str
 
 // Explicit user names are verbatim: strip C0/C1/ESC only, without trimming,
 // decoration handling, delimiter splitting, noise filtering or truncation.
+// A whitespace-only result is empty by the explicit product fallback rule.
 func nativeName(name string) string {
-	return strings.Map(func(r rune) rune {
+	name = strings.Map(func(r rune) rune {
 		if r < 0x20 || (r >= 0x7f && r <= 0x9f) {
 			return -1
 		}
 		return r
 	}, name)
+	if strings.TrimSpace(name) == "" {
+		return ""
+	}
+	return name
 }
 
 // sessionFromPane is the single discovery-to-protocol projection shared by

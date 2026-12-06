@@ -20,7 +20,7 @@ Decode supported quote/backslash, newline/tab, octal, hex and Unicode escapes.
 Oversized, malformed, missing, empty or ambiguous data means no override.
 Manual names are verbatim: strip only C0/C1/ESC control characters, never trim,
 split delimiters, remove quotes/status glyphs, filter noise labels or truncate.
-A control-only name falls back. No annotation/no manual name retains Resolve:
+A control-only or Unicode-whitespace-only name falls back; surrounding whitespace on a meaningful name remains verbatim. No annotation/no manual name retains Resolve:
 for a normal agy window this is project basename, then 未命名会话. An auto-summary
 after the first model turn is not an authority here and has not been verified.
 
@@ -51,7 +51,7 @@ pane signature never visibly changed.
 Title changes wake the existing host/workspace scan coordinators. A scan
 publishes one immutable catalog/observation/native-title snapshot; a changed
 Name produces one changed_sessions item and one change-only Level2 frame.
-Unchanged projections never create a feedback/cadence storm.
+Only event-originated changes invoke onChange. Request-originated projections never wake either coordinator, even if two callers temporarily disagree on provider; they converge through their normal existing scans. Shutdown does not notify. Unchanged projections never create a feedback/cadence storm. A real process/FD I/O error is not a permanent negative cache: retain last-good bindings/listeners and flag retry on the next existing scan. A successful scan finding no lock/root remains an event-driven cached negative/pending state.
 
 The event sources are measured on Antigravity CLI 1.5.22. Every agy upgrade must
 retest private-fixture rename/new/resume (including empty conversations)/exit.
