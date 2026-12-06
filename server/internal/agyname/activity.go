@@ -138,7 +138,13 @@ func (s *Service) sampleActivity(ctx context.Context, root string, target *activ
 
 		c.mu.Lock()
 		sample.values = values
-		sample.valid = err == nil && ctx.Err() == nil && s.view.Load().roots[root] == target
+		if ctx.Err() != nil {
+			// Waiters may still have time; don't turn the producer's own
+			// deadline into a cached 500 ms fault for those workspaces.
+			delete(c.samples, root)
+		} else {
+			sample.valid = err == nil && s.view.Load().roots[root] == target
+		}
 		close(sample.done)
 		sample.done = nil
 		c.mu.Unlock()

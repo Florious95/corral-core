@@ -6,6 +6,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
@@ -53,6 +54,17 @@ func TestSummaryReadsCommittedWALAndDoesNotCreateSidecars(t *testing.T) {
 	got, err = readActivity(ctx, root, ids)
 	if err != nil || got[testUUID] != "idle" {
 		t.Fatalf("idle row = %v, %v", got, err)
+	}
+	for i := range 105 {
+		id := fmt.Sprintf("00000000-0000-4000-a000-%012d", i)
+		if _, err := db.Exec("INSERT INTO conversation_summaries VALUES (?, 'CASCADE_RUN_STATUS_RUNNING',1,0)", id); err != nil {
+			t.Fatal(err)
+		}
+		ids = append(ids, id)
+	}
+	got, err = readActivity(ctx, root, ids)
+	if err != nil || len(got) != len(ids)-1 || got[ids[len(ids)-1]] != "working" || got[testUUID] != "idle" {
+		t.Fatalf("multi-chunk WAL = %d rows, last=%q first=%q, %v", len(got), got[ids[len(ids)-1]], got[testUUID], err)
 	}
 	var busy, logPages, checkpointed int
 	if err := db.QueryRow("PRAGMA wal_checkpoint(TRUNCATE)").Scan(&busy, &logPages, &checkpointed); err != nil || busy != 0 || logPages != 0 || checkpointed != 0 {

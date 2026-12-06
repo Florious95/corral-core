@@ -56,8 +56,9 @@ Only event-originated changes invoke onChange. Request-originated projections ne
 The event sources are measured on Antigravity CLI 1.5.22. Every agy upgrade must
 retest private-fixture rename/new/resume (including empty conversations)/exit.
 Activity comes from the confirmed foreground process's current presence UUID in
-`conversation_summaries.db`. Existing L1/L2 scans make a short, read-only indexed
-batch per root and share it for up to 500 ms while the binding set is unchanged.
+`conversation_summaries.db`. Existing L1/L2 scans batch indexed reads in one
+short-lived, read-only connection per root, and share the result for up to
+500 ms while the binding set is unchanged.
 The SQLite VFS never creates or deletes WAL/SHM; last-writer cleanup may be
 skipped if its exit overlaps a reader. No screen, log body, new timer or fork.
 

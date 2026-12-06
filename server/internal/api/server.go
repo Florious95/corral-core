@@ -28,6 +28,11 @@ import (
 	"github.com/coder/websocket"
 )
 
+type nativeProjector interface {
+	Project(context.Context, []discovery.Pane, map[string]nodeprobe.Observation) (map[string]string, map[string]string)
+	Close()
+}
+
 // Server is the WS API service. It holds the shared session catalog and the
 // listing sequence; each authenticated connection gets its own subscription
 // table (never shared, so one client cannot see another's), and the discovery
@@ -76,7 +81,7 @@ type Server struct {
 	// catalog and snapshot are one immutable publication under snapMu.
 	catalog  *sessionCatalog
 	scans    *scanCoordinator
-	agyNames *agyname.Service
+	agyNames nativeProjector
 
 	// Scoped subscriptions have their own bounded queue. Routing overlays are
 	// guarded by snapMu and never advance the global listing sequence.
@@ -482,6 +487,9 @@ func (s *Server) handleUpload(w http.ResponseWriter, r *http.Request) {
 // nativeObservations overlays the whitelisted agy axes before catalog, counts,
 // and L2 are built. Never write native activity back into cached observations.
 func (s *Server) nativeObservations(ctx context.Context, model *discovery.Model, observations map[string]nodeprobe.Observation) (map[string]nodeprobe.Observation, map[string]string) {
+	if s.agyNames == nil {
+		return observations, nil
+	}
 	var panes []discovery.Pane
 	for _, ws := range model.Workspaces {
 		panes = append(panes, ws.Panes...)

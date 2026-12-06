@@ -36,6 +36,13 @@ func TestActivityBindingConflicts(t *testing.T) {
 	b := "22222222-2222-4222-8222-222222222222"
 	root := t.TempDir()
 	one, two, other := lock(root, a), lock(root, b), lock(t.TempDir(), b)
+	link := filepath.Join(filepath.Dir(one), "33333333-3333-4333-8333-333333333333.lock")
+	if err := os.Symlink(one, link); err != nil {
+		t.Fatal(err)
+	}
+	if got := bindingFromFiles([]string{link}); !got.untrusted {
+		t.Fatalf("untrusted FD path looked like a pristine binding: %+v", got)
+	}
 	for _, tc := range []struct {
 		name      string
 		files     []string
@@ -168,5 +175,37 @@ func TestActivityFencesResumeAndDistinguishesFaultFromPristine(t *testing.T) {
 	s.view.Store(view)
 	if got := s.projectActivity(ctx, view, panes, observations)[ref]; got != "unknown" || reads != 2 {
 		t.Fatalf("ambiguous pane projected %q, reads=%d", got, reads)
+	}
+	b.procs[key].ambiguous = false
+	for _, fault := range []string{"untrusted", "retry"} {
+		b.procs[key].untrusted = fault == "untrusted"
+		b.refs[ref] = refBinding{key: key, retry: fault == "retry"}
+		view := b.snapshot()
+		s.view.Store(view)
+		if got := s.projectActivity(ctx, view, panes, observations)[ref]; got != "unknown" || reads != 2 {
+			t.Errorf("%s pane projected %q, reads=%d", fault, got, reads)
+		}
+	}
+}
+
+func TestCanceledActivityProducerDoesNotPoisonNextCaller(t *testing.T) {
+	root := &activityRoot{generation: 1, bound: map[procKey]string{{pid: 1}: "uuid"}}
+	var calls int
+	first, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	s := &Service{activity: activityCache{read: func(ctx context.Context, _ string, _ []string) (map[string]string, error) {
+		calls++
+		if calls == 1 {
+			cancel()
+			return nil, ctx.Err()
+		}
+		return map[string]string{"uuid": "working"}, nil
+	}}}
+	s.view.Store(&projection{roots: map[string]*activityRoot{"root": root}})
+	if got := s.sampleActivity(first, "root", root); got == nil || got.valid {
+		t.Fatalf("canceled sample = %+v", got)
+	}
+	if got := s.sampleActivity(context.Background(), "root", root); got == nil || !got.valid || got.values["uuid"] != "working" || calls != 2 {
+		t.Fatalf("fresh caller inherited canceled sample %+v, calls=%d", got, calls)
 	}
 }

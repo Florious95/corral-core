@@ -9,6 +9,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"syscall"
 
@@ -70,12 +71,9 @@ func readActivity(ctx context.Context, root string, ids []string) (map[string]st
 }
 
 func queryActivity(ctx context.Context, path string, ids []string) (values map[string]string, err error) {
-	if len(ids) == 0 || len(ids) > 100 {
-		return nil, errors.New("Antigravity summary batch outside supported size")
-	}
 	options := url.Values{
 		"vfs": {activityVFS}, "mode": {"ro"}, "readonly_shm": {"1"},
-		"_pragma": {"query_only(ON)", "busy_timeout(0)", "cache_size(-128)", "trusted_schema(OFF)"},
+		"_pragma": {"query_only(ON)", "busy_timeout(0)", "cache_size(-128)", "temp_store(MEMORY)", "trusted_schema(OFF)"},
 	}
 	dsn := url.URL{Scheme: "file", Path: path, RawQuery: options.Encode()}
 	db, err := sql.Open("sqlite", dsn.String())
@@ -85,31 +83,45 @@ func queryActivity(ctx context.Context, path string, ids []string) (values map[s
 	defer func() { err = errors.Join(err, db.Close()) }()
 	db.SetMaxOpenConns(1)
 	db.SetMaxIdleConns(0)
+	conn, err := db.Conn(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { err = errors.Join(err, conn.Close()) }()
+
+	// Close each statement before stepping the next batch. They share only
+	// this call's connection and deadline; no WAL snapshot spans statements.
+	values = make(map[string]string, len(ids))
+	for batch := range slices.Chunk(ids, 100) {
+		if err := readActivityRows(ctx, conn, batch, values); err != nil {
+			return nil, err
+		}
+	}
+	return values, ctx.Err()
+}
+
+func readActivityRows(ctx context.Context, conn *sql.Conn, ids []string, values map[string]string) (err error) {
 	args := make([]any, len(ids))
 	for i, id := range ids {
 		args[i] = id
 	}
-	rows, err := db.QueryContext(ctx, `SELECT conversation_id,status,not_fully_idle,killed FROM conversation_summaries WHERE conversation_id IN (`+strings.Repeat("?,", len(ids)-1)+"?)", args...)
+	rows, err := conn.QueryContext(ctx, `SELECT conversation_id,status,not_fully_idle,killed FROM conversation_summaries WHERE conversation_id IN (`+strings.Repeat("?,", len(ids)-1)+"?)", args...)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	defer func() { err = errors.Join(err, rows.Close()) }()
-	values = make(map[string]string, len(ids))
 	for rows.Next() {
 		var id string
 		var status, nonIdle, killed any
 		if err := rows.Scan(&id, &status, &nonIdle, &killed); err != nil {
-			return nil, err
+			return err
 		}
-		if _, duplicate := values[id]; duplicate || len(values) == len(ids) {
-			return nil, errors.New("ambiguous Antigravity summary rows")
+		if _, duplicate := values[id]; duplicate || !slices.Contains(ids, id) {
+			return errors.New("ambiguous Antigravity summary rows")
 		}
 		values[id] = decodeActivity(status, nonIdle, killed)
 	}
-	if err := errors.Join(rows.Err(), rows.Close(), ctx.Err()); err != nil {
-		return nil, err
-	}
-	return values, nil
+	return errors.Join(rows.Err(), ctx.Err())
 }
 
 func decodeActivity(status, nonIdle, killed any) string {
