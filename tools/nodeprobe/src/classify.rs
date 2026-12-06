@@ -54,6 +54,7 @@ pub const PROVIDER_CODEX: &str = "codex";
 pub const PROVIDER_COPILOT: &str = "copilot";
 pub const PROVIDER_CURSOR: &str = "cursor";
 pub const PROVIDER_PI: &str = "pi";
+pub const PROVIDER_ANTIGRAVITY: &str = "antigravity";
 
 const GROK_THINK: &str = " - Thinking - ";
 const GROK_WAIT: &str = " - Waiting for response";
@@ -172,12 +173,12 @@ pub fn classify_unidentified(title: &str) -> Class {
 /// 刚起的会话标题是光秃秃的产品名，本家检测器不认领，于是每个新会话都先判「未知」。
 /// 正确语义：无前导符号（字母/数字/空）⇒ 空闲；unknown 只由**认不出的前导符号**产生。
 pub fn classify_for(provider: &str, title: &str) -> Class {
-    // Pi currently keeps a static `π` identity title across idle and active
-    // turns.  Title-only observation therefore has no honest state signal.
-    if provider == PROVIDER_PI {
+    // Pi's static identity title and Antigravity's default hostname title
+    // carry no verified activity signal. Never infer idle/working from them.
+    if matches!(provider, PROVIDER_PI | PROVIDER_ANTIGRAVITY) {
         return Class {
             state: STATE_UNKNOWN,
-            provider: PROVIDER_PI,
+            provider: intern_expect(provider),
             first: first_non_space(title),
             known: false,
         };
@@ -383,6 +384,7 @@ fn intern_expect(s: &str) -> &'static str {
         "copilot" => PROVIDER_COPILOT,
         "cursor" => PROVIDER_CURSOR,
         "pi" => PROVIDER_PI,
+        "antigravity" => PROVIDER_ANTIGRAVITY,
         _ => STATE_UNKNOWN,
     }
 }
@@ -483,6 +485,25 @@ mod tests {
         assert_eq!(got.provider, PROVIDER_PI);
         assert_eq!(got.first, Some('※'));
         assert!(!got.known);
+    }
+
+    #[test]
+    fn antigravity_titles_never_claim_activity() {
+        for title in [
+            "",
+            "MacBook-Pro.local",
+            "Antigravity",
+            "⠋ task",
+            "✳ task",
+            "π - task - repo",
+        ] {
+            let got = classify_for("antigravity", title);
+            assert_eq!(got.provider, "antigravity", "title={title:?}");
+            assert_eq!(got.state, STATE_UNKNOWN, "title={title:?}");
+            assert_eq!(got.first, first_non_space(title));
+            assert!(!got.known, "title={title:?}");
+        }
+        assert_eq!(intern_expect("antigravity"), "antigravity");
     }
 
     #[test]

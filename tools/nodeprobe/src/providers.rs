@@ -154,17 +154,51 @@ mod tests {
     }
 
     #[test]
-    fn six_rows_and_basename() {
+    fn provider_rows_and_basename() {
         let t = load();
-        assert_eq!(t.len(), 6);
+        assert_eq!(t.len(), 8);
         assert_eq!(lookup("codex").map(|e| e.id.as_str()), Some("codex"));
+        assert_eq!(lookup("agent").map(|e| e.id.as_str()), Some("cursor"));
+        assert_eq!(
+            lookup("/Users/alauda/.local/bin/agent").map(|e| e.id.as_str()),
+            Some("cursor")
+        );
         let full = "/opt/homebrew/bin/codex";
         assert_ne!(full, "codex");
         assert_eq!(lookup(full).map(|e| e.id.as_str()), Some("codex"));
         assert!(lookup("bash").is_none());
+        // Native installer execs ~/.local/share/claude/versions/<ver>; its comm
+        // basename is the version, so only the versions directory identifies it.
+        assert_eq!(
+            lookup("/Users/alauda/.local/share/claude/versions/2.1.282").map(|e| e.id.as_str()),
+            Some("claude_code")
+        );
+        assert!(lookup("2.1.282").is_none());
+        assert!(lookup("/Users/alauda/code/claude/target/release/server").is_none());
     }
 
-    /// Same comm→id table as server/internal/provider/table_test.go, same TSV.
+    #[test]
+    fn antigravity_identity_is_exact_basename_only() {
+        for comm in [
+            "antigravity",
+            "/opt/homebrew/Caskroom/antigravity-cli/1.5.22,5241614164164608/antigravity",
+        ] {
+            let entry = lookup(comm).expect("Antigravity executable identity");
+            assert_eq!(entry.id, "antigravity", "comm={comm}");
+            assert_eq!(entry.display, "Antigravity");
+            assert!(!entry.path_segment);
+        }
+        for comm in [
+            "agy",
+            "Antigravity",
+            "antigravity-cli",
+            "/x/antigravity-cli/node",
+        ] {
+            assert!(lookup(comm).is_none(), "must not identify {comm}");
+        }
+    }
+
+    /// Same comm→id table as the server consumer, using the shared TSV.
     #[test]
     fn malformed_provider_rows_fail_closed() {
         assert!(parse_tsv("codex\tcodex\tCodex\textra").is_err());
@@ -179,8 +213,9 @@ mod tests {
             ("codex", "codex"),
             ("copilot", "copilot"),
             ("grok", "grok"),
-            ("cursor-agent", "cursor"),
+            ("agent", "cursor"),
             ("pi", "pi"),
+            ("antigravity", "antigravity"),
         ];
         for (comm, id) in want {
             let e = lookup(comm).unwrap_or_else(|| panic!("comm {comm} missing"));
@@ -193,17 +228,22 @@ mod tests {
             "tsv must store basename, not full path"
         );
         assert_eq!(lookup(full).map(|e| e.id.as_str()), Some("codex"));
-        for noise in ["bash", "sleep", "vim", "make", "sshd", "node", ""] {
+        for noise in [
+            "bash",
+            "sleep",
+            "vim",
+            "make",
+            "sshd",
+            "node",
+            "cursor-agent",
+            "",
+        ] {
             assert!(lookup(noise).is_none(), "noise {noise} must not be a node");
         }
         assert!(
             load().iter().all(|e| e.comm != "node"),
             "TSV must not whitelist basename node"
         );
-        let cursor_node =
-            "/Users/alauda/.local/share/cursor-agent/versions/2026.08.11-e8db854/node";
-        assert_eq!(basename(cursor_node), "node");
-        assert_eq!(lookup(cursor_node).map(|e| e.id.as_str()), Some("cursor"));
         assert!(lookup("/Users/alauda/.nvm/versions/node/v20.0.0/bin/node").is_none());
     }
 }
