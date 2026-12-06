@@ -3,7 +3,7 @@
 //! contract:
 //!   provides:
 //!     - name: observe
-//!       what: 按 pane 进程树里的 claude PID 读登记；busy=working，idle/waiting/shell=idle，
+//!       what: 按 pane 进程树里的 claude PID 读登记；busy/shell/waiting=working，idle=idle，
 //!             登记在但读不懂 ⇒ unknown；没有可采信的登记 ⇒ Err(理由)，调用方退回标题
 //!   depends:
 //!     - $NODEPROBE_CLAUDE_SESSIONS_DIR，缺省 $HOME/.claude/sessions（Claude Code 2.1.x 自写）
@@ -53,8 +53,8 @@ fn tmux_pane(tmux: &str) -> Option<&str> {
 
 fn activity_for(status: &str) -> &'static str {
     match status {
-        "busy" => STATE_WORKING,
-        "idle" | "waiting" | "shell" => STATE_IDLE,
+        "busy" | "shell" | "waiting" => STATE_WORKING,
+        "idle" => STATE_IDLE,
         _ => STATE_UNKNOWN,
     }
 }
@@ -135,8 +135,8 @@ mod tests {
         for (status, want) in [
             ("busy", STATE_WORKING),
             ("idle", STATE_IDLE),
-            ("waiting", STATE_IDLE),
-            ("shell", STATE_IDLE),
+            ("waiting", STATE_WORKING),
+            ("shell", STATE_WORKING),
             ("dreaming", STATE_UNKNOWN),
         ] {
             write(
