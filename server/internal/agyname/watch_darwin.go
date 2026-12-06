@@ -91,7 +91,13 @@ func logWatchName(key procKey) string  { return "log:" + strconv.Itoa(key.pid) }
 func (w *nativeWatcher) add(name, path, kind string, key procKey) (*registration, error) {
 	if old := w.watches[name]; old != nil {
 		if old.path == path && old.key == key {
-			return old, nil
+			if kind == "proc" {
+				return old, nil
+			}
+			current, err := os.Lstat(path)
+			if err == nil && os.SameFile(old.info, current) {
+				return old, nil
+			}
 		}
 		w.remove(old)
 	}
