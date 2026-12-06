@@ -10,6 +10,7 @@
 package sessionname
 
 import (
+	"os"
 	"strings"
 	"unicode"
 
@@ -41,6 +42,12 @@ var noiseKeys = func() map[string]struct{} {
 	labels := []string{
 		"tmux", "node", "nodejs", "sh", "bash", "zsh", "fish", "dash", "ksh", "csh", "tcsh",
 		"ssh", "sshd", "login", "env", "sudo", "π", "claude_code",
+	}
+	if hostname, err := os.Hostname(); err == nil && hostname != "" {
+		// tmux's default title may use the macOS .local spelling even when
+		// Hostname returns the short name. Keep both exact, case-folded keys.
+		hostname = strings.TrimSuffix(key(hostname), ".local")
+		labels = append(labels, hostname, hostname+".local")
 	}
 	out := make(map[string]struct{}, len(labels))
 	for _, label := range labels {
