@@ -1,7 +1,7 @@
 {
   "binary": {
     "path": "/Users/alauda/.local/bin/nodeprobe",
-    "sha256": "b22e7a3503fb3147790f177ed396fbbe1a32f99aa1915e9f7a0d30fb88eb9895",
+    "sha256": "c04c727c6e2afd0b47e5e288dc89915b1e1a1bde3a8ad5ccf6e0b7d0a2e6568f",
     "size": 881008
   },
   "corpora": [
@@ -22,8 +22,8 @@
     "size": 6844
   },
   "platform": "darwin/arm64",
-  "source_commit": "cbbb24a968a431f76bc419aebb5120ac4d788c82",
-  "source_tree": "c6df0d838a6b2ab5a6fb3146fe95418e602b6152",
+  "source_commit": "2f38ecf6eae6779fb0f132e96dc9ee2b4e332415",
+  "source_tree": "2ff04eb1cc5b4418d494f94a9bf4b6302a266ca9",
   "sources": {
     "Cargo.toml": "7fef1cb5ac3173215d94b3c450fde0a928cd5af2ac304b4cc7111f5beb9bc08f",
     "Cargo.lock": "297185c9c0683bdaeadaf4d57a0688c6b91bcfe43a2495a86a9181a479749696",
@@ -31,7 +31,7 @@
     "docs/api-architecture.md": "a4a01c9bb18e00926305f50c635973b401bd9e1b6f8d76e11adf691f4528af07",
     "docs/consumer-migration-map.md": "40fc2cbfa14fee2af6f7044af33a95643e0015f4cd88d4e32f2cce2f3d849849",
     "pi/nodeprobe-pi-activity.js": "51ffcad3f68ac22330d98ba0240b81f41b210939709a91637c917e1555494c27",
-    "src/claude_activity.rs": "08e9fd4598b9339a2c129431202202176ee8bee671e259a9be40664a21472e4f",
+    "src/claude_activity.rs": "4cc40a34614d4219b39fc14c9c076130f7d9abc97705c76bcce17a0556a32320",
     "src/classify.rs": "7a06cc45944488054e2664f3107e766b5836c7a1a0d1200d7ca7965457ad6894",
     "src/lib.rs": "0c6b9afc2a431d01d61bbcc29b0c6d53dac58f5c3f6e074d408382b11c643b24",
     "src/main.rs": "767698d753987ecc06858f178819f377f0fecf17487de1fcc4ae89805bd953a9",
@@ -39,7 +39,7 @@
     "src/proctree.rs": "1cf4ef7701d5bd5576f19c4f34e31011e9417fa41aebbe2d0d8bf3ba6bdf5a78",
     "src/providers.rs": "f2c1fc3524882da6078aaca347b56b0c08e6f621b433a49a7651e9e84e8a300c",
     "src/web.rs": "27a518f9a9e9ab2c1714f1ad5811f96499b2fea34302fcade22926faec98b192",
-    "tests/claude_registry.rs": "5bf604cc6438cd10b8f326284896d13e573f87b1da1aedb10fa2a465534faf9f",
+    "tests/claude_registry.rs": "5be67faf9520fe4d20b81c07122f829b004cd5fb6a80f06e8c64ff898572a3f0",
     "tests/fake_tmux.rs": "1eae42b61a8b890c070c7ff0658b0fed95c53a0a7a4ae501b0ac25ed97de6550",
     "tests/pi-deterministic.js": "cab70f837f19b6fc6a5791f8a8993aa234a8a3d0812111a0e2a1772a797965b1",
     "tests/pi_extension.mjs": "2ca01c45862458477c691d100cbdd20b3938f37ea9f98a9bf0af71e0107e0ed9"
