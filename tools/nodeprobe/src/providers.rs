@@ -156,7 +156,7 @@ mod tests {
     #[test]
     fn provider_rows_and_basename() {
         let t = load();
-        assert_eq!(t.len(), 7);
+        assert_eq!(t.len(), 8);
         assert_eq!(lookup("codex").map(|e| e.id.as_str()), Some("codex"));
         assert_eq!(lookup("agent").map(|e| e.id.as_str()), Some("cursor"));
         assert_eq!(
@@ -177,6 +177,27 @@ mod tests {
         assert!(lookup("/Users/alauda/code/claude/target/release/server").is_none());
     }
 
+    #[test]
+    fn antigravity_identity_is_exact_basename_only() {
+        for comm in [
+            "antigravity",
+            "/opt/homebrew/Caskroom/antigravity-cli/1.5.22,5241614164164608/antigravity",
+        ] {
+            let entry = lookup(comm).expect("Antigravity executable identity");
+            assert_eq!(entry.id, "antigravity", "comm={comm}");
+            assert_eq!(entry.display, "Antigravity");
+            assert!(!entry.path_segment);
+        }
+        for comm in [
+            "agy",
+            "Antigravity",
+            "antigravity-cli",
+            "/x/antigravity-cli/node",
+        ] {
+            assert!(lookup(comm).is_none(), "must not identify {comm}");
+        }
+    }
+
     /// Same comm→id table as the server consumer, using the shared TSV.
     #[test]
     fn malformed_provider_rows_fail_closed() {
@@ -194,6 +215,7 @@ mod tests {
             ("grok", "grok"),
             ("agent", "cursor"),
             ("pi", "pi"),
+            ("antigravity", "antigravity"),
         ];
         for (comm, id) in want {
             let e = lookup(comm).unwrap_or_else(|| panic!("comm {comm} missing"));
