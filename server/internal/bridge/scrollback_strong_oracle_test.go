@@ -28,7 +28,7 @@ func strongBridgePane(t *testing.T) (*testTMUX, *Pane) {
 	t.Setenv("PERF14_BRIDGE_READY", ready)
 	t.Setenv("PERF14_BRIDGE_STOP", stop)
 	tm := newTestTMUX(t)
-	p := tm.newPane(t, "exec "+shellQuote(source))
+	p := tm.newPane(t, "exec /bin/sh "+shellQuote(source))
 	strongBridgeRunTMUX(t, tm, "resize-window", "-t", p.target, "-x", "40", "-y", "10")
 	// Owner signal starts emission only after the real 40x10 geometry is set.
 	if err := os.WriteFile(ready, []byte("go\n"), 0o600); err != nil {

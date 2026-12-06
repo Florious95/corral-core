@@ -18,12 +18,12 @@ import (
 )
 
 type perf14MutationCommand struct {
-	Op    string `json:"op"`
+	Op    string   `json:"op"`
 	Args  []string `json:"args"`
-	Bytes int    `json:"bytes"`
-	Start int    `json:"start"`
-	End   int    `json:"end"`
-	Error string `json:"error"`
+	Bytes int      `json:"bytes"`
+	Start int      `json:"start"`
+	End   int      `json:"end"`
+	Error string   `json:"error"`
 }
 
 const perf14MutationTmuxPython = `import json, os, sys

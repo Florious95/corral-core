@@ -424,14 +424,21 @@ func (u UploadResp) Validate() error {
 	return nil
 }
 
-// Validate reports whether the scroll_wheel frame is well-formed: a non-empty
-// ref and a non-zero delta (zero delta has no direction and is a caller error).
+// MaxScrollWheelDelta bounds the number of detents in one scroll_wheel frame.
+const MaxScrollWheelDelta = 256
+
+var errScrollWheelDeltaRange = fmt.Errorf("%w: scroll_wheel delta outside ±%d", ErrInvalidField, MaxScrollWheelDelta)
+
+// Validate requires a non-empty ref and a bounded, non-zero delta.
 func (s ScrollWheel) Validate() error {
 	if s.Ref == "" {
 		return fmt.Errorf("%w: scroll_wheel ref must be non-empty", ErrInvalidField)
 	}
 	if s.Delta == 0 {
 		return fmt.Errorf("%w: scroll_wheel delta must be non-zero", ErrInvalidField)
+	}
+	if s.Delta < -MaxScrollWheelDelta || s.Delta > MaxScrollWheelDelta {
+		return errScrollWheelDeltaRange
 	}
 	return nil
 }

@@ -17,31 +17,16 @@ import (
 	"strings"
 
 	"github.com/agentmirror/agentmirror/internal/notify"
+	"github.com/agentmirror/agentmirror/internal/notifyipc"
 	"github.com/agentmirror/agentmirror/internal/protocol"
 	"github.com/agentmirror/agentmirror/internal/sessionname"
 )
 
 // NotificationIPCRequest is the private HTTP-over-UDS request used by
 // corral-notify. It deliberately contains no daemon or websocket fields.
-type NotificationIPCRequest struct {
-	RequestID  string `json:"request_id,omitempty"`
-	Title      string `json:"title,omitempty"`
-	Body       string `json:"body"`
-	SessionRef string `json:"session_ref,omitempty"`
-	Level      string `json:"level,omitempty"`
-}
+type NotificationIPCRequest = notifyipc.Request
 
-type NotificationIPCResponse struct {
-	Accepted     bool   `json:"accepted"`
-	ID           string `json:"id,omitempty"`
-	HostID       string `json:"host_id,omitempty"`
-	StreamID     string `json:"stream_id,omitempty"`
-	Seq          string `json:"seq,omitempty"`
-	RequestID    string `json:"request_id,omitempty"`
-	Deduplicated bool   `json:"deduplicated,omitempty"`
-	Warning      string `json:"warning,omitempty"`
-	Error        string `json:"error,omitempty"`
-}
+type NotificationIPCResponse = notifyipc.Response
 
 // PublishNotification validates, durably commits, and then best-effort
 // broadcasts one notification. Persistence is deliberately before broadcast.
@@ -127,14 +112,7 @@ func (s *Server) NotificationStore() *notify.Store { return s.notifications }
 // ListenNotificationSocket creates the private daemon IPC endpoint. The
 // caller owns the listener and must close it during daemon shutdown.
 func NotificationSocketPath(stateDir string) string {
-	path := filepath.Join(stateDir, "notify.sock")
-	// AF_UNIX paths are typically limited to 104-108 bytes on macOS/Linux;
-	// test sandboxes often have much longer temp roots.
-	if len(path) < 100 {
-		return path
-	}
-	sum := sha256.Sum256([]byte(stateDir))
-	return filepath.Join(os.TempDir(), "corral-notify-"+hex.EncodeToString(sum[:8])+".sock")
+	return notifyipc.SocketPath(stateDir)
 }
 
 func ListenNotificationSocket(path string) (net.Listener, error) {

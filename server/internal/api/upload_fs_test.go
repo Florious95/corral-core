@@ -130,6 +130,18 @@ func TestUploadUnwritableDirIsNotInternal500(t *testing.T) {
 	assertDiagnosableStorageFailure(t, resp, body, dir, "upload_write_failed")
 }
 
+func assertLongUploadStem(t *testing.T, stored, char string) {
+	t.Helper()
+	cut := strings.LastIndexByte(stored, '-')
+	if !strings.HasPrefix(stored, "upload-") || cut <= len("upload-") {
+		t.Fatalf("stored filename lost its uniqueness prefix: %q", stored)
+	}
+	stem := strings.TrimSuffix(stored[cut+1:], ".jpg")
+	if stem == "" || strings.Trim(stem, char) != "" {
+		t.Fatalf("stored stem = %q, want only %q", stem, char)
+	}
+}
+
 func TestUploadLongFileNameIsNotInternal500(t *testing.T) {
 	dir := t.TempDir()
 	content := []byte("long-name-payload")
@@ -157,6 +169,7 @@ func TestUploadLongFileNameIsNotInternal500(t *testing.T) {
 	if !strings.HasSuffix(stored, ".jpg") {
 		t.Fatalf("stored name %q lost .jpg suffix", stored)
 	}
+	assertLongUploadStem(t, stored, "n")
 	assertSafeStoredName(t, stored)
 }
 
@@ -244,25 +257,17 @@ func TestClipUploadLongASCIIKeepsJpg(t *testing.T) {
 }
 
 func TestClipUploadLongUTF8KeepsJpgOnRuneBoundary(t *testing.T) {
-	prefix := "upload-20260101T000000-"
-	name := clipUploadFileName(prefix, strings.Repeat("测", 200)+".jpg")
-	if len(name) > maxUploadFileNameBytes {
-		t.Fatalf("clipped UTF-8 jpg len = %d", len(name))
+	for _, prefix := range []string{"upload-20260101T000000-", "upload-20260101T000000-1", "upload-20260101T000000-12"} {
+		name := clipUploadFileName(prefix, strings.Repeat("测", 200)+".jpg")
+		if len(name) > 255 || !utf8.ValidString(name) || !strings.HasPrefix(name, prefix) || !strings.HasSuffix(name, ".jpg") {
+			t.Fatalf("prefix %q: invalid clipped filename %q (%d bytes)", prefix, name, len(name))
+		}
+		stem := strings.TrimSuffix(strings.TrimPrefix(name, prefix), ".jpg")
+		if stem == "" || strings.Trim(stem, "测") != "" {
+			t.Fatalf("prefix %q: clipped stem contains a partial or substituted rune: %q", prefix, stem)
+		}
+		assertSafeStoredName(t, name)
 	}
-	if !utf8.ValidString(name) {
-		t.Fatalf("clipped UTF-8 jpg is not valid UTF-8: %q", name)
-	}
-	if !strings.HasSuffix(name, ".jpg") {
-		t.Fatalf("clipped UTF-8 jpg lost suffix: %q", name)
-	}
-	stem := strings.TrimSuffix(strings.TrimPrefix(name, prefix), ".jpg")
-	if stem == "" {
-		t.Fatal("clipped UTF-8 jpg stem is empty")
-	}
-	if !utf8.ValidString(stem) {
-		t.Fatalf("clipped stem split a rune: %q", stem)
-	}
-	assertSafeStoredName(t, name)
 }
 
 func TestClipUploadRetryPrefixStillKeepsJpg(t *testing.T) {
@@ -276,7 +281,7 @@ func TestClipUploadRetryPrefixStillKeepsJpg(t *testing.T) {
 func TestUploadLongUTF8FileNameKeepsJpg(t *testing.T) {
 	dir := t.TempDir()
 	content := []byte("utf8-long-name-payload")
-	longName := strings.Repeat("测", 200) + ".jpg"
+	longName := strings.Repeat("测", 320) + ".jpg"
 	resp, body := uploadToDir(t, dir, longName, content)
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
@@ -293,6 +298,7 @@ func TestUploadLongUTF8FileNameKeepsJpg(t *testing.T) {
 	if !strings.HasSuffix(stored, ".jpg") {
 		t.Fatalf("stored UTF-8 name %q lost .jpg suffix", stored)
 	}
+	assertLongUploadStem(t, stored, "_")
 	got, err := os.ReadFile(ur.Path)
 	if err != nil {
 		t.Fatalf("uploaded file unreadable: %v", err)

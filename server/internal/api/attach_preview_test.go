@@ -17,8 +17,6 @@ package api
 import (
 	"testing"
 	"time"
-
-	"github.com/agentmirror/agentmirror/internal/bridge"
 )
 
 func newTestServerForPreview() *Server {
@@ -89,10 +87,10 @@ func TestRemainingSettleDelay(t *testing.T) {
 		elapsed time.Duration
 		want    time.Duration
 	}{
-		{"zero elapsed needs full delay", 0, bridge.PasteSettleDelay},
-		{"half elapsed needs half remaining", bridge.PasteSettleDelay / 2, bridge.PasteSettleDelay / 2},
-		{"elapsed exactly covers delay", bridge.PasteSettleDelay, 0},
-		{"elapsed exceeds delay", bridge.PasteSettleDelay + 5*time.Second, 0},
+		{"zero elapsed needs full delay", 0, 2 * time.Second},
+		{"half elapsed needs half remaining", time.Second, time.Second},
+		{"elapsed exactly covers delay", 2 * time.Second, 0},
+		{"elapsed exceeds delay", 7 * time.Second, 0},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

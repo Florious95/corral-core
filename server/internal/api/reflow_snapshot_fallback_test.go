@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/agentmirror/agentmirror/internal/bridge"
@@ -21,7 +22,7 @@ func TestReflowContentionReturnsToDeltaAfterStableFallback(t *testing.T) {
 	attempts := 0
 	c.snapshotFn = func(context.Context, *bridge.Pane) ([]byte, error) {
 		attempts++
-		if attempts <= reflowMaxCaptures {
+		if attempts <= 3 {
 			gate.route([]byte("busy redraw"), func(uint64) { t.Fatal("redraw escaped") }, func() {})
 		}
 		return []byte(fmt.Sprintf("screen-%d", attempts)), nil
@@ -32,8 +33,8 @@ func TestReflowContentionReturnsToDeltaAfterStableFallback(t *testing.T) {
 	if err != nil {
 		t.Fatalf("busy reflow must degrade to snapshot mode: %v", err)
 	}
-	if attempts != reflowMaxCaptures+1 {
-		t.Fatalf("capture attempts = %d, want %d (three contested captures plus fallback)", attempts, reflowMaxCaptures+1)
+	if attempts != 4 {
+		t.Fatalf("capture attempts = %d, want 4 (three contested captures plus fallback)", attempts)
 	}
 	if gate.usesSnapshots() || gate.isActive() {
 		t.Fatalf("stable fallback must return to delta mode: snapshot_mode=%v active=%v", gate.usesSnapshots(), gate.isActive())
@@ -65,14 +66,18 @@ func TestReflowContentionRecoveryCutsBackToDelta(t *testing.T) {
 	c.snapshotFn = func(context.Context, *bridge.Pane) ([]byte, error) {
 		attempts++
 		// Keep the fourth (fallback) capture contended so recovery mode is entered.
-		if attempts <= reflowMaxCaptures+1 {
+		if attempts <= 4 {
 			gate.route([]byte(fmt.Sprintf("busy-%d", attempts)), func(uint64) { t.Fatal("redraw escaped") }, func() {})
 		}
 		return []byte(fmt.Sprintf("screen-%d", attempts)), nil
 	}
 
-	if err := c.publishReflowSnapshot(context.Background(), nil, gate,
-		protocol.Resize{Ref: "cursor", Cols: 46, Rows: 44}, epoch, false); err != nil {
+	err := c.publishReflowSnapshot(context.Background(), nil, gate,
+		protocol.Resize{Ref: "cursor", Cols: 46, Rows: 44}, epoch, false)
+	if attempts != 4 {
+		t.Fatalf("capture attempts before recovery = %d, want 4", attempts)
+	}
+	if err != nil {
 		t.Fatalf("publish busy fallback: %v", err)
 	}
 	if !gate.usesSnapshots() || gate.isActive() {
@@ -147,21 +152,21 @@ func TestReflowSnapshotRecoveryDeduplicatesAndRateLimits(t *testing.T) {
 	// A changed unstable frame inside the one-second budget is retained as dirty,
 	// not sent immediately. The next wake may still retry it.
 	gate.route([]byte("new output"), func(uint64) { t.Fatal("raw delta escaped") }, func() { discarded++ })
-	if err := gate.refreshSnapshot(context.Background(), captureBusy("progress"), publish); err != nil {
-		t.Fatalf("rate-limited recovery refresh: %v", err)
-	}
-	if len(published) != 0 {
-		t.Fatalf("rate-limited frame published too early: %v", published)
-	}
-
-	// Once the budget expires, the changed progress frame is admitted.
-	gate.mu.Lock()
-	gate.lastSnapshotAt = time.Now().Add(-reflowSnapshotInterval)
-	gate.mu.Unlock()
-	gate.route([]byte("new output"), func(uint64) { t.Fatal("raw delta escaped") }, func() { discarded++ })
-	if err := gate.refreshSnapshot(context.Background(), captureBusy("progress"), publish); err != nil {
-		t.Fatalf("expired recovery refresh: %v", err)
-	}
+	synctest.Test(t, func(t *testing.T) {
+		gate.lastSnapshotAt = time.Now()
+		time.Sleep(time.Second - time.Nanosecond)
+		if err := gate.refreshSnapshot(context.Background(), captureBusy("progress"), publish); err != nil {
+			t.Fatalf("rate-limited recovery refresh: %v", err)
+		}
+		if len(published) != 0 {
+			t.Fatalf("published before one second: %v", published)
+		}
+		time.Sleep(time.Nanosecond)
+		gate.route([]byte("new output"), func(uint64) { t.Fatal("raw delta escaped") }, func() { discarded++ })
+		if err := gate.refreshSnapshot(context.Background(), captureBusy("progress"), publish); err != nil {
+			t.Fatalf("expired recovery refresh: %v", err)
+		}
+	})
 	if want := []string{"progress"}; fmt.Sprint(published) != fmt.Sprint(want) {
 		t.Fatalf("published progress = %v, want %v", published, want)
 	}

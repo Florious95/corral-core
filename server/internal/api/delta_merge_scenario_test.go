@@ -20,10 +20,12 @@
 //	cd server && env -u TEAM_AGENT_* go test -tags c1_backpressure_merge ./internal/api/ -run TestDeltaMerge -v
 //
 // 预期结果（当前 HEAD，无 C1 实现，2026-08-14 实跑）：**三条红、一条绿**——
+//
 //	红 TestDeltaMergeClientBytesEquivalent：1577472B 应逐字节等价，实收 1051648B（丢帧）
 //	红 TestDeltaMergeWireCap1MiB：3016748B 应完整到达，实收 1050368B（丢帧）
 //	红 TestDeltaMergeRefIsolationOnWire：双 ref 各自流应零丢失，实收 1050368B（beta 流丢）
 //	绿 TestDeltaMergeIdlePathUnchanged：队列不满零回归，帧数==生产数（合并不触发）
+//
 // C1 实现后全部转绿。详见 docs/c1-delta-backpressure-merge-impl.md §八。
 package api
 

@@ -43,11 +43,11 @@ type Tmux struct {
 	log  *slog.Logger
 	dirs []string
 
-	mu      sync.Mutex
-	cmd     *exec.Cmd
-	ptmx    *os.File
-	sock    string
-	client  string
+	mu       sync.Mutex
+	cmd      *exec.Cmd
+	ptmx     *os.File
+	sock     string
+	client   string
 	started  bool
 	spin     int
 	wantCols uint16

@@ -22,27 +22,31 @@ func strongStaticPane(t *testing.T) *tmuxEnv {
 	t.Helper()
 	dir := t.TempDir()
 	source := filepath.Join(dir, "emit.sh")
-	ready := filepath.Join(dir, "ready")
-	stop := filepath.Join(dir, "stop")
-	body := "#!/bin/sh\n"
-	body += "while [ ! -e \"$PERF14_STRONG_READY\" ]; do sleep 0.01; done\n"
-	body += "i=1\n"
-	body += "while [ $i -le 60 ]; do printf 'A%03d....................................\\n' $i; i=$((i+1)); done\n"
-	body += "while [ ! -e \"$PERF14_STRONG_STOP\" ]; do sleep 0.05; done\n"
+	body := `#!/bin/sh
+cd "$(dirname "$0")" || exit 1
+: > armed
+while [ ! -e ready ]; do sleep 0.01; done
+i=1
+while [ $i -le 60 ]; do printf 'A%03d....................................\n' $i; i=$((i+1)); done
+: > done
+while [ ! -e stop ]; do sleep 0.05; done
+`
 	if err := os.WriteFile(source, []byte(body), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("PERF14_STRONG_READY", ready)
-	t.Setenv("PERF14_STRONG_STOP", stop)
 	quote := func(s string) string { return "'" + strings.ReplaceAll(s, "'", "'\\''") + "'" }
-	te := startTmuxEnv(t, "exec "+quote(source))
+	te := startTmuxEnv(t, "exec /bin/sh "+quote(source))
+	waitStrongPane(t, te, dir, false)
 	te.wsEnv.sendFrame(&protocol.Subscribe{Ref: te.ref(), Rows: 10, Cols: 40})
-	_ = te.readBinaryFrame()
+	if snap := te.readBinaryFrame(); snap.Kind != protocol.KindSnapshot || snap.Ref != te.ref() {
+		t.Fatalf("initial snapshot: kind=%v ref=%q", snap.Kind, snap.Ref)
+	}
 	// Owner signal starts emission only after the subscribed 40x10 geometry is set.
-	if err := os.WriteFile(ready, []byte("go\n"), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "ready"), []byte("go\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { _ = os.WriteFile(stop, []byte("stop\n"), 0o600) })
+	t.Cleanup(func() { _ = os.WriteFile(filepath.Join(dir, "stop"), []byte("stop\n"), 0o600) })
+	waitStrongPane(t, te, dir, true)
 	return te
 }
 
@@ -59,19 +63,22 @@ func strongRunTmux(t *testing.T, te *tmuxEnv, args ...string) string {
 	return strings.TrimSpace(string(out))
 }
 
-func strongMetadata(t *testing.T, te *tmuxEnv) (history, height int) {
+func waitStrongPane(t *testing.T, te *tmuxEnv, dir string, emitted bool) {
 	t.Helper()
 	deadline := time.Now().Add(3 * time.Second)
-	var got string
+	var metadata string
+	var armed, done bool
 	for time.Now().Before(deadline) {
-		got = strongRunTmux(t, te, "display-message", "-p", "-t", te.paneID, "#{history_size} #{pane_height}")
-		if _, err := fmt.Sscanf(got, "%d %d", &history, &height); err == nil && history == 51 && height == 10 {
-			return history, height
+		metadata = strongRunTmux(t, te, "display-message", "-p", "-t", te.paneID, "#{history_size} #{pane_height}")
+		_, armErr := os.Stat(filepath.Join(dir, "armed"))
+		_, doneErr := os.Stat(filepath.Join(dir, "done"))
+		armed, done = armErr == nil, doneErr == nil
+		if armed && (!emitted || done && metadata == "51 10") {
+			return
 		}
 		time.Sleep(20 * time.Millisecond)
 	}
-	t.Fatalf("static fixture metadata=%q, want history=51 height=10", got)
-	return 0, 0
+	t.Fatalf("static fixture: emitted=%t metadata=%q armed=%t done=%t", emitted, metadata, armed, done)
 }
 
 func strongRows(prefix string, first, last int) []string {
@@ -100,7 +107,7 @@ func strongReadScrollback(t *testing.T, te *tmuxEnv, reqID uint32, from int32, c
 		if err != nil {
 			t.Fatalf("decode req=%d: %v", reqID, err)
 		}
-		if payload.Kind == protocol.KindScrollback && payload.Ref == te.ref() && payload.ReqID == reqID {
+		if payload.Kind == protocol.KindScrollback {
 			return payload, data
 		}
 	}
@@ -110,10 +117,6 @@ func strongReadScrollback(t *testing.T, te *tmuxEnv, reqID uint32, from int32, c
 
 func testScrollbackConvergedRangeStrong(t *testing.T) {
 	te := strongStaticPane(t)
-	history, height := strongMetadata(t, te)
-	if history != 51 || height != 10 {
-		t.Fatalf("fixture geometry history=%d height=%d, want 51/10", history, height)
-	}
 	payload, _ := strongReadScrollback(t, te, 0x0e140001, -500, 100)
 	if payload.Ref != te.ref() || payload.ReqID != 0x0e140001 {
 		t.Fatalf("reply identity ref=%q req=%x, want ref=%q req=%x", payload.Ref, payload.ReqID, te.ref(), 0x0e140001)
@@ -129,10 +132,6 @@ func testScrollbackConvergedRangeStrong(t *testing.T) {
 
 func testScrollbackExactHeaderBytesStrong(t *testing.T) {
 	te := strongStaticPane(t)
-	history, height := strongMetadata(t, te)
-	if history != 51 || height != 10 {
-		t.Fatalf("fixture geometry history=%d height=%d, want 51/10", history, height)
-	}
 	reqID := uint32(0x0e140002)
 	payload, frame := strongReadScrollback(t, te, reqID, -5, 3)
 	if payload.Ref != te.ref() || payload.ReqID != reqID {

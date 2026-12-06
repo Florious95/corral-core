@@ -137,6 +137,10 @@ func (m *modelSnapshot) diff(prev *modelSnapshot) *protocol.ListDelta {
 		if !ok {
 			continue
 		}
+		// Compare equal optional names by value in these snapshot copies.
+		if old.SessionName != nil && cur.SessionName != nil && *old.SessionName == *cur.SessionName {
+			old.SessionName = cur.SessionName
+		}
 		if old != cur {
 			d.ChangedSessions = append(d.ChangedSessions, cur)
 		}

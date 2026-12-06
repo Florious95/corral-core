@@ -16,6 +16,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/agentmirror/agentmirror/internal/protocol"
 )
 
 // Pane bridges a single tmux pane. The pane is addressed by its bare pane id
@@ -60,29 +62,6 @@ func (p *Pane) WithTimeout(d time.Duration) *Pane {
 // @inv none — 只读操作
 func (p *Pane) Snapshot(ctx context.Context) ([]byte, error) {
 	return runTmux(ctx, p.socket, p.timeout, "capture-pane", "-e", "-p", "-t", p.target)
-}
-
-// CursorPos reads the pane's current cursor position (0-based column x,
-// row y) from the server. capture-pane output carries no cursor state, so a
-// snapshot consumer that replays it must re-anchor the client cursor
-// separately — otherwise the next output without absolute addressing (e.g. a
-// shell's SIGWINCH prompt redraw, plain "\r ESC[K …") lands wherever the
-// replay left the cursor instead of where the real cursor is
-// (fix-term-residuals: phantom bottom-row prompt on device).
-// @contract
-// @pre none — pane 存在性由 tmux 在调用时惰性判定
-// @post 返回 0-based 列 x 与行 y
-// @err tmux 失败→ErrPaneNotFound/ErrServerUnreachable/ErrTmuxTimeout；cursor 输出解析失败→fmt.Errorf
-// @inv none — 只读操作
-func (p *Pane) CursorPos(ctx context.Context) (x, y int, err error) {
-	out, err := runTmux(ctx, p.socket, p.timeout, "display-message", "-p", "-t", p.target, "#{cursor_x},#{cursor_y}")
-	if err != nil {
-		return 0, 0, err
-	}
-	if _, err := fmt.Sscanf(strings.TrimSpace(string(out)), "%d,%d", &x, &y); err != nil {
-		return 0, 0, fmt.Errorf("tmux: parse cursor pos %q: %w", strings.TrimSpace(string(out)), err)
-	}
-	return x, y, nil
 }
 
 // MouseMode is the tmux mouse protocol state observed for a pane. tmux exposes
@@ -172,9 +151,12 @@ func (p *Pane) ScrollbackMetadata(ctx context.Context) (ScrollbackMetadata, erro
 // @err tmux 失败→ErrPaneNotFound/ErrServerUnreachable/ErrTmuxTimeout
 // @inv none — 只读操作
 func (p *Pane) Scrollback(ctx context.Context, start, end int) ([]byte, error) {
-	return runTmux(ctx, p.socket, p.timeout,
-		"capture-pane", "-e", "-p", "-t", p.target,
-		"-S", strconv.Itoa(start), "-E", strconv.Itoa(end))
+	return runTmux(ctx, p.socket, p.timeout, p.scrollbackArgs(start, end)...)
+}
+
+func (p *Pane) scrollbackArgs(start, end int) []string {
+	return []string{"capture-pane", "-e", "-p", "-t", p.target,
+		"-S", strconv.Itoa(start), "-E", strconv.Itoa(end)}
 }
 
 // Inject sends the whole message in one shot and presses Enter, then returns
@@ -492,6 +474,9 @@ func (p *Pane) Size(ctx context.Context) (int, int, error) {
 // @err pane 不存在→ErrPaneNotFound；server 不可达/超时→ErrServerUnreachable/ErrTmuxTimeout
 // @inv 不改变 tmux 模式或视口，不追加 Enter
 func (p *Pane) InjectScroll(ctx context.Context, delta int32) error {
+	if delta < -protocol.MaxScrollWheelDelta || delta > protocol.MaxScrollWheelDelta {
+		return protocol.ErrInvalidField
+	}
 	if err := p.requirePane(ctx); err != nil {
 		return err
 	}

@@ -8,6 +8,7 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -66,7 +67,7 @@ func TestPidfileWritesOwnPid(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read pidfile: %v", err)
 	}
-	if got := strings.TrimSpace(string(b)); got == "" {
-		t.Fatal("pidfile must contain the daemon pid")
+	if got, want := strings.TrimSpace(string(b)), strconv.Itoa(os.Getpid()); got != want {
+		t.Fatalf("pidfile contains %q, want daemon pid %s", got, want)
 	}
 }

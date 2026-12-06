@@ -12,7 +12,6 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
-	"os"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -176,23 +175,7 @@ func (unknownNodeprobe) Sample(_ context.Context, socket string) (nodeprobe.Repo
 // @err none — 构造不返回 error；无效配置在运行时暴露
 // @inv 生命周期由 Close 终结；loop 在零连接时挂起（idle-gate）
 func NewServer(opts Options) *Server {
-	log := opts.Log
-	if log == nil {
-		log = slog.New(slog.DiscardHandler)
-	}
-
-	filterAgents := opts.Nodeprobe != nil
-	port := opts.ListenPort
-	if port <= 0 {
-		port = 9900
-	}
-	hostName := opts.HostName
-	if hostName == "" {
-		hostName, _ = os.Hostname()
-	}
-	if hostName == "" {
-		hostName = "agentmirror"
-	}
+	log, filterAgents, port, hostName := serverDefaults(opts)
 	s := &Server{
 		log:             log,
 		hostID:          opts.HostID,

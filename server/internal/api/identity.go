@@ -57,8 +57,9 @@ type identityError struct {
 }
 
 type identityRateLimiter struct {
-	mu   sync.Mutex
-	seen map[string][]time.Time
+	mu        sync.Mutex
+	seen      map[string][]time.Time
+	nextSweep time.Time
 }
 
 func newIdentityRateLimiter() *identityRateLimiter {
@@ -81,11 +82,16 @@ func (l *identityRateLimiter) allow(key string, now time.Time) bool {
 		return false
 	}
 	l.seen[key] = append(keep, now)
-	if len(l.seen) > identityMaxKeys {
+	if len(l.seen) > identityMaxKeys && !now.Before(l.nextSweep) {
+		l.nextSweep = now.Add(identityWindow)
+	buckets:
 		for k, times := range l.seen {
-			if len(times) == 0 {
-				delete(l.seen, k)
+			for _, at := range times {
+				if at.After(cut) {
+					continue buckets
+				}
 			}
+			delete(l.seen, k)
 		}
 	}
 	return true
@@ -150,7 +156,7 @@ func (s *Server) serveIdentify(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	dest = dest.To4()
-	boundIP, boundPort, ok := s.boundAddress(r, dest)
+	boundIP, boundPort, ok := s.boundAddress(r, dest, req.DestIP)
 	if !ok {
 		writeIdentityError(w, http.StatusBadRequest, "bad_dest")
 		return
@@ -195,7 +201,7 @@ func remoteIP(r *http.Request) string {
 // malformed/loopback local address may use the explicit address provider,
 // which is the userspace-tsnet fallback; listener.Addr is intentionally never
 // consulted.
-func (s *Server) boundAddress(r *http.Request, dest net.IP) (net.IP, int, bool) {
+func (s *Server) boundAddress(r *http.Request, dest net.IP, rawDest string) (net.IP, int, bool) {
 	if local, ok := r.Context().Value(http.LocalAddrContextKey).(net.Addr); ok && local != nil {
 		if ip, port, parsed := localIPv4(local); parsed {
 			if !ip.IsLoopback() && !ip.IsUnspecified() {
@@ -203,6 +209,11 @@ func (s *Server) boundAddress(r *http.Request, dest net.IP) (net.IP, int, bool) 
 					return nil, 0, false
 				}
 				return ip, port, true
+			}
+			// Android emulator NAT reaches the host loopback via this literal alias.
+			if rawDest == "10.0.2.2" && ip.Equal(net.IPv4(127, 0, 0, 1)) && port <= 65535 &&
+				r.Host == net.JoinHostPort(rawDest, strconv.Itoa(port)) {
+				return dest, port, true
 			}
 			// A wildcard listener accepts connections addressed through a NAT
 			// alias that is not one of the host's enumerated interfaces (for

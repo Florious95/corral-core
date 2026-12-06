@@ -168,14 +168,15 @@ func (s *Store) Accept(req Request) (protocol.NotificationRecord, bool, error) {
 			return s.byRequest[req.RequestID], true, nil
 		}
 	}
-	if s.nextSeq == 0 {
-		s.nextSeq = 1
+	seq := s.nextSeq
+	if seq == 0 {
+		seq = 1
 	}
 	id, err := newUUIDv4()
 	if err != nil {
 		return protocol.NotificationRecord{}, false, err
 	}
-	record := protocol.NotificationRecord{ID: id, HostID: s.hostID, StreamID: s.streamID, Seq: strconv.FormatUint(s.nextSeq, 10), Timestamp: time.Now().UTC().Format("2006-01-02T15:04:05.000Z"), Title: title, Body: req.Body, Level: level}
+	record := protocol.NotificationRecord{ID: id, HostID: s.hostID, StreamID: s.streamID, Seq: strconv.FormatUint(seq, 10), Timestamp: time.Now().UTC().Format("2006-01-02T15:04:05.000Z"), Title: title, Body: req.Body, Level: level}
 	if req.SessionRef != "" {
 		record.SessionRef = stringPtr(req.SessionRef)
 		if req.SessionInstance != "" {
@@ -189,6 +190,17 @@ func (s *Store) Accept(req Request) (protocol.NotificationRecord, bool, error) {
 		record.AgentName = stringPtr(req.AgentName)
 	}
 	if err := record.Validate(); err != nil {
+		return protocol.NotificationRecord{}, false, err
+	}
+	retained := s.records
+	if len(retained) >= MaxRecords {
+		retained = retained[len(retained)-MaxRecords+1:]
+	}
+	pending := diskRecord{Record: record, RequestID: req.RequestID}
+	if req.RequestID != "" {
+		pending.Fingerprint = fingerprint
+	}
+	if err := s.persistCandidateLocked(retained, seq+1, &pending); err != nil {
 		return protocol.NotificationRecord{}, false, err
 	}
 	s.records = append(s.records, record)
@@ -209,10 +221,7 @@ func (s *Store) Accept(req Request) (protocol.NotificationRecord, bool, error) {
 			}
 		}
 	}
-	s.nextSeq++
-	if err := s.persistLocked(); err != nil {
-		return protocol.NotificationRecord{}, false, err
-	}
+	s.nextSeq = seq + 1
 	return record, false, nil
 }
 
@@ -287,11 +296,15 @@ func (v *View) Page(pageSize int) Page {
 }
 
 func (s *Store) persistLocked() error {
+	return s.persistCandidateLocked(s.records, s.nextSeq, nil)
+}
+
+func (s *Store) persistCandidateLocked(retained []protocol.NotificationRecord, nextSeq uint64, pending *diskRecord) error {
 	if s.dir == "" {
 		return nil
 	}
-	d := diskState{HostID: s.hostID, StreamID: s.streamID, NextSeq: s.nextSeq}
-	for _, record := range s.records {
+	d := diskState{HostID: s.hostID, StreamID: s.streamID, NextSeq: nextSeq}
+	for _, record := range retained {
 		item := diskRecord{Record: record}
 		for requestID, saved := range s.byRequest {
 			if saved.ID == record.ID {
@@ -301,6 +314,9 @@ func (s *Store) persistLocked() error {
 			}
 		}
 		d.Records = append(d.Records, item)
+	}
+	if pending != nil {
+		d.Records = append(d.Records, *pending)
 	}
 	data, err := json.MarshalIndent(d, "", "  ")
 	if err != nil {

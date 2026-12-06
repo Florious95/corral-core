@@ -381,10 +381,6 @@ func TestLevel2IdentityStructural(t *testing.T) {
 	}
 }
 
-func TestLevel2StopsWhenNoSubscriber(t *testing.T) {
-	TestL2NoPollWithoutSubscriber(t)
-}
-
 func TestLevel2NoTmuxAttach(t *testing.T) {
 	root := repoRoot(t)
 	for _, dir := range []string{"internal/discovery", "internal/api"} {
