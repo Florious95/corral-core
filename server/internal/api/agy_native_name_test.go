@@ -43,7 +43,7 @@ func TestAntigravityNativeNameVerbatimCharacterTable(t *testing.T) {
 	if got := displayName(pane, obs, "\x00\x1b[31m名\x7f\u0085称\x1b[0m\t\n"); got != "[31m名称[0m" {
 		t.Fatalf("control removal=%q", got)
 	}
-	for _, empty := range []string{"", "\x00\x1b\x7f\u009f"} {
+	for _, empty := range []string{"", "\x00\x1b\x7f\u009f", "   ", "\t\n \r", "\u3000\u00a0"} {
 		if got := displayName(pane, obs, empty); got != "project" {
 			t.Fatalf("empty override fallback=%q", got)
 		}

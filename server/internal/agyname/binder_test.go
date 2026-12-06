@@ -21,18 +21,28 @@ type fakeProcSource struct {
 	table        []process
 	paths        map[procKey][]string
 	walks, reads int
+	walkErrors   int
+	fileErrors   map[procKey]int
 }
 
 func (f *fakeProcSource) processes() ([]process, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.walks++
+	if f.walkErrors > 0 {
+		f.walkErrors--
+		return nil, errors.New("transient process read")
+	}
 	return append([]process(nil), f.table...), nil
 }
 func (f *fakeProcSource) files(key procKey) ([]string, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.reads++
+	if f.fileErrors[key] > 0 {
+		f.fileErrors[key]--
+		return nil, errors.New("transient FD read")
+	}
 	paths, ok := f.paths[key]
 	if !ok {
 		return nil, errors.New("missing process")
