@@ -59,8 +59,19 @@ fn claude_activity_follows_session_registry_not_static_title() {
         node.evidence.detail
     );
 
-    record("waiting", "%102");
-    assert_eq!(sample().activity, "idle");
+    // The foreground prompt can coexist with background Bash/Monitor tasks,
+    // or a permission request. The registry is authoritative in both cases.
+    for status in ["shell", "waiting"] {
+        record(status, "%102");
+        let node = sample();
+        assert_eq!(node.provider, "claude_code");
+        assert_eq!(
+            (node.activity.as_str(), node.state.as_str()),
+            ("working", "working"),
+            "{status}"
+        );
+        assert_eq!(node.evidence.method, "claude_session_registry");
+    }
     record("idle", "%102");
     assert_eq!(sample().activity, "idle");
 
