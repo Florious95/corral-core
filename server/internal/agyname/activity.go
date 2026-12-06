@@ -61,28 +61,31 @@ func (s *Service) projectActivity(ctx context.Context, view *projection, panes [
 			continue
 		}
 		activity[ref] = "unknown"
-		b, ok := view.bound[ref]
-		if !ok {
+		if b := view.bound[ref]; b.uuid != "" {
+			if _, sampled := roots[b.root]; !sampled {
+				roots[b.root] = s.sampleActivity(ctx, b.root, view.roots[b.root])
+			}
+		}
+	}
+	// One fence for all rows: a concurrent generation change cannot leave
+	// half of the same root's rows using the old sample in this publication.
+	current := s.view.Load()
+	for ref := range activity {
+		b, found := view.bound[ref]
+		if !found || current.bound[ref] != b {
 			continue
 		}
 		value := "idle"
 		if b.uuid != "" {
-			target := view.roots[b.root]
-			sample, cached := roots[b.root]
-			if !cached {
-				sample = s.sampleActivity(ctx, b.root, target)
-				roots[b.root] = sample
-			}
-			if sample == nil || !sample.valid || s.view.Load().roots[b.root] != target {
+			sample := roots[b.root]
+			if sample == nil || !sample.valid || current.roots[b.root] != sample.root {
 				continue
 			}
 			if observed := sample.values[b.uuid]; observed != "" {
 				value = observed
 			}
 		}
-		if current := s.view.Load(); current.bound[ref] == b {
-			activity[ref] = value
-		}
+		activity[ref] = value
 	}
 	return activity
 }
