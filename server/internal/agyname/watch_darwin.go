@@ -38,17 +38,18 @@ type registration struct {
 	generation       *uint64
 }
 type nativeWatcher struct {
-	s          *Service
-	b          *binder
-	log        *slog.Logger
-	onChange   func()
-	kq         int
-	generation uint64
-	watches    map[string]*registration
-	events     map[watchKey]*registration
-	retired    []*uint64 // keep replaced tokens alive through the next delivered batch
-	pending    map[procKey]pendingWork
-	hook       func(stage, path string) // deterministic arm/read race seam; nil in production
+	s                 *Service
+	b                 *binder
+	log               *slog.Logger
+	onChange          func()
+	kq                int
+	generation        uint64
+	watches           map[string]*registration
+	events            map[watchKey]*registration
+	retired           []*uint64 // keep replaced tokens alive through the next delivered batch
+	pending           map[procKey]pendingWork
+	hook              func(stage, path string) // deterministic arm/read race seam; nil in production
+	registrationFault func(path string) error  // per-file register-race seam; nil in production
 }
 
 func newPlatformService(log *slog.Logger, onChange func()) *Service {
@@ -111,6 +112,12 @@ func (w *nativeWatcher) add(name, path, kind string, key procKey) (*registration
 			return nil, err
 		}
 		reg.event = watchKey{unix.EVFILT_VNODE, uint64(file.Fd())}
+	}
+	if reg.file != nil && w.registrationFault != nil {
+		if err := w.registrationFault(path); err != nil {
+			reg.file.Close()
+			return nil, err
+		}
 	}
 	w.generation++
 	reg.generation = new(uint64)
