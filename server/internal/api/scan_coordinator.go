@@ -289,10 +289,11 @@ func (q *scanCoordinator) scan(ctx context.Context, g *catalogGeneration) catalo
 	}
 	var observations map[string]nodeprobe.Observation
 	sampleStarted := time.Now()
+	// A new structure requires a report no older than this scan's cutoff.
 	if q.s.inventorySamples != nil {
-		observations, err = q.s.inventorySamples.sample(ctx, model)
+		observations, err = q.s.inventorySamples.sample(ctx, model, result.started)
 	} else {
-		observations, err = nodeprobe.SampleModel(ctx, model, q.s.nodeprobe)
+		observations, _, err = q.s.reports.sampleModel(ctx, model, result.started)
 	}
 	sampleTime = time.Since(sampleStarted)
 	if err != nil {
@@ -302,8 +303,9 @@ func (q *scanCoordinator) scan(ctx context.Context, g *catalogGeneration) catalo
 	if q.s.filterAgents {
 		model = filterModelToIdentifiedAgents(model, observations)
 	}
+	observations, titles := q.s.nativeObservations(ctx, model, observations)
 	result.catalog = newSessionCatalog()
-	result.catalog.rebuild(model, observations)
+	result.catalog.rebuild(model, observations, titles)
 	result.snapshot = buildSnapshot(result.catalog)
 	result.level2 = make(map[string][]protocol.Session)
 	for _, ws := range model.Workspaces {
@@ -312,7 +314,7 @@ func (q *scanCoordinator) scan(ctx context.Context, g *catalogGeneration) catalo
 			if !ok {
 				observation = nodeprobe.Unknown()
 			}
-			result.level2[ws.CWD] = append(result.level2[ws.CWD], sessionFromPane(pane, observation))
+			result.level2[ws.CWD] = append(result.level2[ws.CWD], sessionFromPane(pane, observation, titles[sessionRef(pane)]))
 		}
 	}
 	return result
@@ -611,6 +613,19 @@ func (q *scanCoordinator) writeDeadline(w *catalogWaiter) (time.Time, bool) {
 	q.mu.Lock()
 	defer q.mu.Unlock()
 	return w.deadline, q.outstanding[w.id] == w
+}
+
+// discard retires an unencodable catalog response without claiming a network
+// write or aborting unrelated admissions on the same terminal connection.
+func (q *scanCoordinator) discard(w *catalogWaiter) {
+	q.mu.Lock()
+	if q.outstanding[w.id] == w {
+		delete(q.outstanding, w.id)
+		q.waiting--
+		q.clients[w.c].waiting--
+	}
+	q.mu.Unlock()
+	q.wake()
 }
 
 // written is called only after the real network Write succeeds. Queue admission

@@ -354,12 +354,10 @@ func (s *sharedPipe) fanout(reader *os.File, done chan struct{}, gen uint64) {
 			fifo, live := s.fifo, !s.dead
 			s.mu.Unlock()
 			if last {
-				// fanout owns the active reader and cannot synchronously wait
-				// for its own done signal. Return after scheduling the normal
-				// owner-checked teardown; a concurrent new subscriber may
-				// safely keep this generation alive.
+				// Only owner-checked teardown may stop this reader: a first
+				// or replacement subscriber can still join before it runs.
+				// Keep draining if that subscriber retains this generation.
 				go s.teardownIfOwner(fifo, gen, live)
-				return
 			}
 		}
 		if err != nil {

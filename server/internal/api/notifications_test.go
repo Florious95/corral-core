@@ -65,7 +65,7 @@ func TestNotificationAgentNameIsDerivedAndPersisted(t *testing.T) {
 			}
 			pane := discovery.Pane{Socket: "/tmp/sender-test.sock", PaneID: "%7", PanePID: 123, WindowName: tc.window, PaneTitle: tc.title, Session: tc.session, CWD: "/work/project", Command: "node"}
 			catalog := newSessionCatalog()
-			catalog.rebuild(&discovery.Model{Workspaces: []discovery.Workspace{{CWD: pane.CWD, Panes: []discovery.Pane{pane}}}}, nil)
+			catalog.rebuild(&discovery.Model{Workspaces: []discovery.Workspace{{CWD: pane.CWD, Panes: []discovery.Pane{pane}}}}, nil, nil)
 			s := &Server{catalog: catalog, notifications: store}
 			record, _, err := s.PublishNotification(context.Background(), notify.Request{Body: "test", SessionRef: sessionRef(pane), AgentName: "caller-spoof"})
 			if err != nil {
@@ -95,7 +95,7 @@ func TestNotificationTMUXAliasesResolveToCatalogIdentity(t *testing.T) {
 		t.Run(socket, func(t *testing.T) {
 			pane := discovery.Pane{Socket: socket, PaneID: "%7", WindowName: "developer", CWD: "/work/project"}
 			catalog := newSessionCatalog()
-			catalog.rebuild(&discovery.Model{Workspaces: []discovery.Workspace{{CWD: pane.CWD, Panes: []discovery.Pane{pane}}}}, nil)
+			catalog.rebuild(&discovery.Model{Workspaces: []discovery.Workspace{{CWD: pane.CWD, Panes: []discovery.Pane{pane}}}}, nil, nil)
 			store, err := notify.New("")
 			if err != nil {
 				t.Fatal(err)

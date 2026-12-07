@@ -1,6 +1,7 @@
 package sessionname
 
 import (
+	"os"
 	"strings"
 	"testing"
 	"unicode/utf8"
@@ -151,6 +152,37 @@ func TestKeyMatchesFoldedNFC(t *testing.T) {
 	}
 	if key("NODE") != key("node") {
 		t.Fatal("ascii case fold")
+	}
+}
+
+func TestResolveDefaultHostnameIsGlobalNoise(t *testing.T) {
+	host, err := os.Hostname()
+	if err != nil || host == "" {
+		t.Fatalf("hostname unavailable: %q %v", host, err)
+	}
+	base := strings.TrimSuffix(key(host), ".local")
+	for _, title := range []string{host, base, base + ".local", strings.ToUpper(base + ".local")} {
+		for _, project := range []string{"alpha", "beta", "gamma", "delta"} {
+			got := Resolve("antigravity", title, "/work/"+project, "antigravity")
+			if got != (Resolved{Value: project, Source: SourceProject}) {
+				t.Errorf("title=%q project=%q got=%+v", title, project, got)
+			}
+		}
+		if got := Resolve("reviewer", title, "/work/project", "node"); got != (Resolved{Value: "reviewer", Source: SourceWindow}) {
+			t.Errorf("hostname hid meaningful window: %+v", got)
+		}
+		if got := Resolve(title, "", "/work/project", "node"); got.Source != SourceProject || got.Value != "project" {
+			t.Errorf("hostname window not filtered: %+v", got)
+		}
+	}
+	for _, title := range []string{"task | " + host, "remote-host.invalid", host + " reviewer"} {
+		want := strings.Split(title, " | ")[0]
+		if got := Resolve("node", title, "/work/project", "node"); got != (Resolved{Value: want, Source: SourceTitle}) {
+			t.Errorf("meaningful title changed: %+v want=%q", got, want)
+		}
+	}
+	if got := Resolve("node", host, "/work/"+host, "node"); got != (Resolved{Value: host, Source: SourceProject}) {
+		t.Errorf("project named hostname must survive: %+v", got)
 	}
 }
 

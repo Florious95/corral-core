@@ -109,6 +109,9 @@ func (s *Server) notificationSessionEntry(ref string) *sessionEntry {
 }
 
 func notificationAgentName(e *sessionEntry) string {
+	if e.observation.Provider == "antigravity" && nativeName(e.native) != "" {
+		return displayName(e.pane, e.observation, e.native)
+	}
 	// Reuse the pane-name projection instead of guessing from Provider or
 	// trusting callers. A tmux session name is the identity fallback when the
 	// projection could only provide a project name/placeholder.

@@ -100,7 +100,7 @@ func expectedSnapshot(t *testing.T, te *tmuxEnv, m copyWindowMeta) []byte {
 	if m.paneHeight <= 0 || m.copyCursorX < 0 || m.copyCursorY < 0 || m.copyCursorY >= m.paneHeight {
 		t.Fatalf("invalid cursor/height metadata: %+v", m)
 	}
-	args := []string{"capture-pane", "-e", "-p", "-t", te.paneID}
+	args := []string{"capture-pane", "-e", "-N", "-p", "-t", te.paneID}
 	if m.inMode && m.scrollPosition <= 0 {
 		t.Fatalf("expected positive scroll_position after scroll, got %+v", m)
 	}

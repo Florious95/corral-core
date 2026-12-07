@@ -18,8 +18,8 @@ func paneForName(provider, title, window, session string, index int) (discovery.
 }
 
 func TestUnifiedDisplayNamesIgnoreProviderAndNativeSessionName(t *testing.T) {
-	// Old 076/Codex-Pi rules → requirement 101: one algorithm, no Provider
-	// branch. Native session_name and former DisplayName metadata cannot win.
+	// Amended requirement 101: absent a bound Antigravity manual-title
+	// authority, every provider uses Resolve. nodeprobe SessionName cannot win.
 	piName := "派席-中文"
 	tests := []struct {
 		name     string
@@ -39,13 +39,14 @@ func TestUnifiedDisplayNamesIgnoreProviderAndNativeSessionName(t *testing.T) {
 		{name: "grok meaningful window still wins", provider: "grok", title: "✳ grok", window: "grok-window", session: "grok-session", command: "grok", want: "grok-window"},
 		{name: "unknown provider uses the same path", provider: "unknown", title: "审查任务 | workspace", window: "node", session: "x", command: "node", want: "审查任务"},
 		{name: "future provider uses the same path", provider: "cursor", title: "审查任务 | workspace", window: "node", session: "x", command: "node", want: "审查任务"},
+		{name: "antigravity without bound native title uses tmux", provider: "antigravity", window: "antigravity", session: "agy", command: "antigravity", want: "workspace"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			pane, observation := paneForName(tt.provider, tt.title, tt.window, tt.session, 3)
 			pane.Command = tt.command
 			observation.SessionName = tt.piName
-			got := sessionFromPane(pane, observation)
+			got := sessionFromPane(pane, observation, "")
 			if got.Name != tt.want {
 				t.Fatalf("name=%q want=%q session=%+v", got.Name, tt.want, got)
 			}
@@ -73,8 +74,8 @@ func TestSameTmuxFieldsSameNameAcrossProviders(t *testing.T) {
 	}
 	want := "多 agent leader"
 	var names []string
-	for _, provider := range []string{"codex", "pi", "claude", "grok", "cursor", "unknown", "future-cli"} {
-		got := sessionFromPane(pane, nodeprobe.Observation{Provider: provider, Activity: "idle", Health: "normal"})
+	for _, provider := range []string{"codex", "pi", "claude", "grok", "cursor", "unknown", "future-cli", "antigravity"} {
+		got := sessionFromPane(pane, nodeprobe.Observation{Provider: provider, Activity: "idle", Health: "normal"}, "")
 		names = append(names, got.Name)
 		if got.Name != want {
 			t.Fatalf("provider=%s name=%q want %q", provider, got.Name, want)
@@ -95,8 +96,8 @@ func TestLevel2NameChangeKeepsIdentityAndChangesSnapshotKey(t *testing.T) {
 	oldPane.Command = "codex"
 	newPane := oldPane
 	newPane.PaneTitle = "审查乙 | 远程Agent安卓"
-	before := sessionFromPane(oldPane, observation)
-	after := sessionFromPane(newPane, observation)
+	before := sessionFromPane(oldPane, observation, "")
+	after := sessionFromPane(newPane, observation, "")
 	if before.Ref != after.Ref {
 		t.Fatalf("name change changed ref: before=%q after=%q", before.Ref, after.Ref)
 	}
@@ -119,9 +120,9 @@ func TestNameOnlyChangeKeepsRefAndProducesDelta(t *testing.T) {
 		return &discovery.Model{Workspaces: []discovery.Workspace{{CWD: p.CWD, Panes: []discovery.Pane{p}}}}
 	}
 	catalog := newSessionCatalog()
-	catalog.rebuild(model(oldPane), map[string]nodeprobe.Observation{sessionRef(oldPane): observation})
+	catalog.rebuild(model(oldPane), map[string]nodeprobe.Observation{sessionRef(oldPane): observation}, nil)
 	before := buildSnapshot(catalog)
-	catalog.rebuild(model(newPane), map[string]nodeprobe.Observation{sessionRef(newPane): observation})
+	catalog.rebuild(model(newPane), map[string]nodeprobe.Observation{sessionRef(newPane): observation}, nil)
 	after := buildSnapshot(catalog)
 
 	delta := after.diff(before)
@@ -140,9 +141,9 @@ func TestNameOnlyChangeKeepsRefAndProducesDelta(t *testing.T) {
 	}
 }
 
-func TestDisplayNameDoesNotReadObservation(t *testing.T) {
+func TestDisplayNameWithoutNativeAuthorityUsesPureResolver(t *testing.T) {
 	pane := discovery.Pane{WindowName: "smoke-luna", PaneTitle: "workspace", CWD: "/synthetic/workspace", Command: "node"}
-	got := displayName(pane)
+	got := displayName(pane, nodeprobe.Observation{}, "")
 	if got != "smoke-luna" {
 		t.Fatalf("got %q", got)
 	}

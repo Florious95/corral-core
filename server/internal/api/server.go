@@ -10,6 +10,7 @@ package api
 import (
 	"context"
 	"log/slog"
+	"maps"
 	"net"
 	"net/http"
 	"os"
@@ -17,6 +18,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/agentmirror/agentmirror/internal/agyname"
 	"github.com/agentmirror/agentmirror/internal/bridge"
 	"github.com/agentmirror/agentmirror/internal/discovery"
 	"github.com/agentmirror/agentmirror/internal/nodeprobe"
@@ -25,6 +27,11 @@ import (
 	"github.com/agentmirror/agentmirror/internal/protocol"
 	"github.com/coder/websocket"
 )
+
+type nativeProjector interface {
+	Project(context.Context, []discovery.Pane, map[string]nodeprobe.Observation) (map[string]string, map[string]string)
+	Close()
+}
 
 // Server is the WS API service. It holds the shared session catalog and the
 // listing sequence; each authenticated connection gets its own subscription
@@ -55,6 +62,7 @@ type Server struct {
 	maxUploadDir int64
 	maxInput     int
 	uploadMu     sync.Mutex
+	fsSlots      chan struct{} // Shared eight-request bound for read-only workspace HTTP access.
 
 	// sendQueue 发送队列健康指标（D-36 失败态观测 + 常驻健康指标，见 sendq_metrics.go）。
 	sendQueue SendQueueMetrics
@@ -71,8 +79,9 @@ type Server struct {
 	level2Projection map[string][]protocol.Session
 
 	// catalog and snapshot are one immutable publication under snapMu.
-	catalog *sessionCatalog
-	scans   *scanCoordinator
+	catalog  *sessionCatalog
+	scans    *scanCoordinator
+	agyNames nativeProjector
 
 	// Scoped subscriptions have their own bounded queue. Routing overlays are
 	// guarded by snapMu and never advance the global listing sequence.
@@ -146,6 +155,7 @@ type Server struct {
 
 	nodeprobe        nodeprobe.Sampler
 	inventorySamples *inventorySampler
+	reports          *reportBroker // sole nodeprobe producer, shared by L1 and L2
 	filterAgents     bool
 
 	// agentLaunchers is the explicit provider capability set advertised in
@@ -201,6 +211,7 @@ func NewServer(opts Options) *Server {
 		discoverer:      opts.Discoverer,
 		listInterval:    opts.ListInterval,
 		uploadDir:       opts.UploadDir,
+		fsSlots:         make(chan struct{}, 8),
 		maxUpload:       opts.MaxUploadBytes,
 		maxUploadDir:    defaultMaxUploadDirBytes,
 		maxInput:        opts.MaxInputBytes,
@@ -264,13 +275,20 @@ func NewServer(opts Options) *Server {
 	// 不再启动 overlayLoop。opts.OverlayCapturer 若注入也只保留字段，不被调用。
 	s.overlay = opts.OverlayCapturer
 	s.loopCtx, s.loopStop = context.WithCancel(context.Background())
+	s.reports = newReportBroker(s.loopCtx, s.nodeprobe, s.log)
 	if _, production := s.nodeprobe.(*nodeprobe.Runner); production {
-		s.inventorySamples = newInventorySampler(s.loopCtx, s.nodeprobe)
+		s.inventorySamples = newInventorySampler(s.loopCtx, s.reports)
 	}
 	if scoped, ok := s.discoverer.(WorkspaceDiscoverer); ok {
 		s.workspaceScans = newWorkspaceCoordinator(s, scoped)
 	}
 	s.scans = newScanCoordinator(s)
+	s.agyNames = agyname.New(log, func() {
+		s.scans.cadence()
+		if s.workspaceScans != nil {
+			s.workspaceScans.wakeAll()
+		}
+	})
 	return s
 }
 
@@ -287,6 +305,7 @@ func NewServer(opts Options) *Server {
 // @err none
 // @inv 幂等：重复调用安全；只终结仍等待目录结果的连接
 func (s *Server) Close() {
+	s.agyNames.Close()
 	s.scans.close()
 	if s.inventorySamples != nil {
 		s.inventorySamples.workers.Wait()
@@ -322,6 +341,8 @@ func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/ws", s.handleWS)
 	mux.HandleFunc("/upload", s.handleUpload)
+	mux.HandleFunc("GET /api/fs/list", s.handleFsList)
+	mux.HandleFunc("GET /api/fs/file", s.handleFsFile)
 	mux.HandleFunc("/pair/whoami", s.serveWhoami)
 	mux.HandleFunc("/pair/identify", s.serveIdentify)
 	return mux
@@ -452,12 +473,39 @@ func (s *Server) handleWS(w http.ResponseWriter, r *http.Request) {
 		s.log.Warn("ws: accept failed", "err", err)
 		return
 	}
+	// JSON can expand each text byte to six bytes (e.g. \u003c); base64
+	// grows less. Bound the wire envelope without rejecting legal input.
+	conn.SetReadLimit(6*int64(s.maxInput) + (64 << 10))
 	s.serveConn(conn)
 }
 
 // handleUpload serves POST /upload (docs/protocol.md §8). See upload.go.
 func (s *Server) handleUpload(w http.ResponseWriter, r *http.Request) {
 	s.serveUpload(w, r)
+}
+
+// nativeObservations overlays the whitelisted agy axes before catalog, counts,
+// and L2 are built. Never write native activity back into cached observations.
+func (s *Server) nativeObservations(ctx context.Context, model *discovery.Model, observations map[string]nodeprobe.Observation) (map[string]nodeprobe.Observation, map[string]string) {
+	if s.agyNames == nil {
+		return observations, nil
+	}
+	var panes []discovery.Pane
+	for _, ws := range model.Workspaces {
+		panes = append(panes, ws.Panes...)
+	}
+	titles, activity := s.agyNames.Project(ctx, panes, observations)
+	if len(activity) != 0 {
+		observations = maps.Clone(observations)
+		for ref, state := range activity {
+			obs := observations[ref]
+			if obs.Provider == "antigravity" {
+				obs.Activity = state
+				observations[ref] = obs
+			}
+		}
+	}
+	return observations, titles
 }
 
 // catalogEntry resolves fresh scoped refs before falling back to the host catalog.

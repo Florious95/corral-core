@@ -1,8 +1,8 @@
 {
   "binary": {
     "path": "/Users/alauda/.local/bin/nodeprobe",
-    "sha256": "4c2cd0cd420c9e78e82980cbab5d03957d73a8e4745e596de84860d48066f934",
-    "size": 860640
+    "sha256": "c04c727c6e2afd0b47e5e288dc89915b1e1a1bde3a8ad5ccf6e0b7d0a2e6568f",
+    "size": 881008
   },
   "corpora": [
     {
@@ -11,9 +11,9 @@
       "sha256": "962b7abf5e0fe3abdc1b8673e8a4109b1ce336fded97c21b815ff7e3b8d86429"
     },
     {
-      "base_blob": "6717760ab74f8238845b1138b722ad38c56bc800",
+      "base_blob": "78105f72551fe092f695a5a5325ac56d6efdd82b",
       "path": "tools/nodeprobe/fixtures/providers.tsv",
-      "sha256": "737a527de80c9dd6a82fe7dfdcfef7f4a0efb63d1080bbec21a5e4e095e9a9d0"
+      "sha256": "63d568d25c7f330db4f8f32623a99e21aebae7b114955cbe96dad2bc89c702ad"
     }
   ],
   "pi_extension": {
@@ -22,8 +22,8 @@
     "size": 6844
   },
   "platform": "darwin/arm64",
-  "source_commit": "f9e896bf1c884a53c555b661160d4b3f1093315f",
-  "source_tree": "24c62183a29df79d90fab7a997019ddc179372b3",
+  "source_commit": "2f38ecf6eae6779fb0f132e96dc9ee2b4e332415",
+  "source_tree": "2ff04eb1cc5b4418d494f94a9bf4b6302a266ca9",
   "sources": {
     "Cargo.toml": "7fef1cb5ac3173215d94b3c450fde0a928cd5af2ac304b4cc7111f5beb9bc08f",
     "Cargo.lock": "297185c9c0683bdaeadaf4d57a0688c6b91bcfe43a2495a86a9181a479749696",
@@ -31,14 +31,16 @@
     "docs/api-architecture.md": "a4a01c9bb18e00926305f50c635973b401bd9e1b6f8d76e11adf691f4528af07",
     "docs/consumer-migration-map.md": "40fc2cbfa14fee2af6f7044af33a95643e0015f4cd88d4e32f2cce2f3d849849",
     "pi/nodeprobe-pi-activity.js": "51ffcad3f68ac22330d98ba0240b81f41b210939709a91637c917e1555494c27",
-    "src/classify.rs": "efd95cacaa9cd33ec807a4a387df02e85a0661fc1781f12123366cd3bec16070",
-    "src/lib.rs": "2c5339202bb05b0cfe1afb233b65024824fd2fab7b09aac2572188dbf99bde44",
+    "src/claude_activity.rs": "4cc40a34614d4219b39fc14c9c076130f7d9abc97705c76bcce17a0556a32320",
+    "src/classify.rs": "7a06cc45944488054e2664f3107e766b5836c7a1a0d1200d7ca7965457ad6894",
+    "src/lib.rs": "0c6b9afc2a431d01d61bbcc29b0c6d53dac58f5c3f6e074d408382b11c643b24",
     "src/main.rs": "767698d753987ecc06858f178819f377f0fecf17487de1fcc4ae89805bd953a9",
     "src/pi_activity.rs": "b61bfaa5fa6a81e0022c5fd662acf0054b75b2e97a120e11a357451ff4e735f7",
     "src/proctree.rs": "1cf4ef7701d5bd5576f19c4f34e31011e9417fa41aebbe2d0d8bf3ba6bdf5a78",
-    "src/providers.rs": "a00dc974ea95aeeb872ff67eaabf4af89799a4d5746b83e166d7b5f54b329113",
+    "src/providers.rs": "f2c1fc3524882da6078aaca347b56b0c08e6f621b433a49a7651e9e84e8a300c",
     "src/web.rs": "27a518f9a9e9ab2c1714f1ad5811f96499b2fea34302fcade22926faec98b192",
-    "tests/fake_tmux.rs": "c01c8aecd22d11418eada55f17a81bd6031ec1a24a422cf85d27e1fdfe3ac0e3",
+    "tests/claude_registry.rs": "5be67faf9520fe4d20b81c07122f829b004cd5fb6a80f06e8c64ff898572a3f0",
+    "tests/fake_tmux.rs": "1eae42b61a8b890c070c7ff0658b0fed95c53a0a7a4ae501b0ac25ed97de6550",
     "tests/pi-deterministic.js": "cab70f837f19b6fc6a5791f8a8993aa234a8a3d0812111a0e2a1772a797965b1",
     "tests/pi_extension.mjs": "2ca01c45862458477c691d100cbdd20b3938f37ea9f98a9bf0af71e0107e0ed9"
   }

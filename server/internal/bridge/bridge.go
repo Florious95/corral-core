@@ -17,6 +17,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 )
 
 // Pane bridges a single tmux pane. The pane is addressed by its bare pane id
@@ -51,7 +52,8 @@ func (p *Pane) WithTimeout(d time.Duration) *Pane {
 }
 
 // Snapshot captures the pane's visible screen as raw terminal bytes, ANSI
-// color escapes preserved (capture-pane -e). It is the first frame a
+// color escapes and styled trailing spaces preserved (capture-pane -e -N).
+// Spaces, including fully blank coloured rows, are authoritative cells. This is the first frame a
 // subscriber draws before switching to the incremental stream (requirement
 // 006's "video fast-open").
 // @contract
@@ -60,7 +62,7 @@ func (p *Pane) WithTimeout(d time.Duration) *Pane {
 // @err 目标 pane 不存在→ErrPaneNotFound；server 不可达→ErrServerUnreachable；超时→ErrTmuxTimeout
 // @inv none — 只读操作
 func (p *Pane) Snapshot(ctx context.Context) ([]byte, error) {
-	return runTmux(ctx, p.socket, p.timeout, "capture-pane", "-e", "-p", "-t", p.target)
+	return runTmux(ctx, p.socket, p.timeout, "capture-pane", "-e", "-N", "-p", "-t", p.target)
 }
 
 // CursorPos reads the pane's current cursor position (0-based column x,
@@ -169,12 +171,12 @@ func (p *Pane) ScrollbackMetadata(ctx context.Context) (ScrollbackMetadata, erro
 // corrected the old "bottom-relative" misreading). Returns raw ANSI bytes.
 // @contract
 // @pre start、end 为 tmux capture-pane 行坐标（0=屏顶，负=屏上历史）且 start < end
-// @post 返回该行区间的原始终端字节（ANSI 保留，capture-pane -S/-E）
+// @post 返回该行区间的原始终端字节（ANSI/带样式尾空格保留，capture-pane -e -N -S/-E）
 // @err tmux 失败→ErrPaneNotFound/ErrServerUnreachable/ErrTmuxTimeout
 // @inv none — 只读操作
 func (p *Pane) Scrollback(ctx context.Context, start, end int) ([]byte, error) {
 	return runTmux(ctx, p.socket, p.timeout,
-		"capture-pane", "-e", "-p", "-t", p.target,
+		"capture-pane", "-e", "-N", "-p", "-t", p.target,
 		"-S", strconv.Itoa(start), "-E", strconv.Itoa(end))
 }
 
@@ -383,11 +385,34 @@ func (p *Pane) TypeKeys(ctx context.Context, keys ...string) error {
 		return err
 	}
 	for _, k := range keys {
-		if _, err := runTmux(ctx, p.socket, p.timeout, "send-keys", "-t", p.target, "-l", "--", k); err != nil {
+		if err := p.sendLiteral(ctx, k); err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+// Leave command-header headroom below tmux's 16 KiB IPC message budget.
+const literalChunkBytes = 15 << 10
+
+// sendLiteral bounds argv without introducing paste mode or splitting UTF-8.
+// Existence is checked by the public caller, not once per literal chunk.
+func (p *Pane) sendLiteral(ctx context.Context, text string) error {
+	for len(text) > literalChunkBytes {
+		end := literalChunkBytes
+		for end > 0 && !utf8.RuneStart(text[end]) {
+			end--
+		}
+		if end == 0 { // InjectRaw can also contain non-UTF-8 bytes.
+			end = literalChunkBytes
+		}
+		if _, err := runTmux(ctx, p.socket, p.timeout, "send-keys", "-t", p.target, "-l", "--", text[:end]); err != nil {
+			return err
+		}
+		text = text[end:]
+	}
+	_, err := runTmux(ctx, p.socket, p.timeout, "send-keys", "-t", p.target, "-l", "--", text)
+	return err
 }
 
 // pasteViaBuffer injects text via a named tmux buffer: it is pasted verbatim
@@ -604,7 +629,7 @@ func (p *Pane) SnapshotAfterScroll(ctx context.Context) ([]byte, bool, error) {
 	if n, err := fmt.Sscanf(strings.TrimSpace(string(out)), "%d %d %d %d %d %d", &mouse, &mode, &offset, &height, &x, &y); err != nil || n != 6 || len(fields) != 6 || mouse != 0 || (mode != 0 && mode != 1) || offset < 0 || height < 1 || x < 0 || y < 0 || y >= height {
 		return nil, false, fmt.Errorf("tmux: invalid scroll viewport %q", strings.TrimSpace(string(out)))
 	}
-	snap, err := runTmux(ctx, p.socket, p.timeout, "capture-pane", "-e", "-p", "-t", p.target,
+	snap, err := runTmux(ctx, p.socket, p.timeout, "capture-pane", "-e", "-N", "-p", "-t", p.target,
 		"-S", strconv.Itoa(-offset), "-E", strconv.Itoa(height-1-offset))
 	if err != nil {
 		return nil, false, err

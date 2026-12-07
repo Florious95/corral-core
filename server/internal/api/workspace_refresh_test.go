@@ -257,12 +257,12 @@ func TestWorkspaceRefreshSwitchRejectsOldPageAndPreservesNullEmpty(t *testing.T)
 func TestWorkspaceRefreshCatalogProtectsNewRefsAndDeletionFromOlderGlobalScan(t *testing.T) {
 	baseModel := workspaceFixtureModel("/A", "/fixture/A", "%0")
 	base := newSessionCatalog()
-	base.rebuild(baseModel, nil)
+	base.rebuild(baseModel, nil, nil)
 	s := &Server{catalog: base, snapshot: buildSnapshot(base)}
 	t0 := time.Now().Add(-3 * time.Second)
 	s.catalogStarted = t0
 	newCatalog := newSessionCatalog()
-	newCatalog.rebuild(workspaceFixtureModel("/A", "/fixture/A", "%1"), nil)
+	newCatalog.rebuild(workspaceFixtureModel("/A", "/fixture/A", "%1"), nil, nil)
 	s.publishWorkspaceCatalog("/A", t0.Add(time.Second), newCatalog)
 	if s.catalogEntry("/fixture/A\x1f%1") == nil || s.catalogEntry("/fixture/A\x1f%0") != nil {
 		t.Fatal("new target refs cannot route independently of host publication")

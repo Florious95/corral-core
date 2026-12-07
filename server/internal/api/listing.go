@@ -11,6 +11,7 @@ package api
 import (
 	"sort"
 	"strconv"
+	"strings"
 
 	"github.com/agentmirror/agentmirror/internal/discovery"
 	"github.com/agentmirror/agentmirror/internal/nodeprobe"
@@ -18,20 +19,41 @@ import (
 	"github.com/agentmirror/agentmirror/internal/sessionname"
 )
 
-// displayName is the single Provider-agnostic path from discovered tmux
-// fields to protocol Session.name. It does not read Provider, status, or
-// native session_name; listing, list_delta, and Level2 all go through here.
-func displayName(p discovery.Pane) string {
+// displayName shares the pure tmux algorithm for every provider, with one
+// requirement-101 authority exception: a bound Antigravity manual rename.
+// nodeprobe SessionName never overrides Name; all structural fields stay intact.
+func displayName(p discovery.Pane, observation nodeprobe.Observation, native string) string {
+	if observation.Provider == "antigravity" {
+		if name := nativeName(native); name != "" {
+			return name
+		}
+	}
 	return sessionname.Resolve(p.WindowName, p.PaneTitle, p.CWD, p.Command).Value
+}
+
+// Explicit user names are verbatim: strip C0/C1/ESC only, without trimming,
+// decoration handling, delimiter splitting, noise filtering or truncation.
+// A whitespace-only result is empty by the explicit product fallback rule.
+func nativeName(name string) string {
+	name = strings.Map(func(r rune) rune {
+		if r < 0x20 || (r >= 0x7f && r <= 0x9f) {
+			return -1
+		}
+		return r
+	}, name)
+	if strings.TrimSpace(name) == "" {
+		return ""
+	}
+	return name
 }
 
 // sessionFromPane is the single discovery-to-protocol projection shared by
 // listing and Level2. Display-only Name never replaces structural WindowName
 // or WindowIndex, and Ref remains the socket/pane identity.
-func sessionFromPane(p discovery.Pane, observation nodeprobe.Observation) protocol.Session {
+func sessionFromPane(p discovery.Pane, observation nodeprobe.Observation, native string) protocol.Session {
 	return protocol.Session{
 		Ref:         sessionRef(p),
-		Name:        displayName(p),
+		Name:        displayName(p, observation, native),
 		WindowName:  p.WindowName,
 		WindowIndex: strconv.Itoa(p.WindowIndex),
 		Cwd:         p.CWD,
@@ -50,7 +72,7 @@ func sessionFromPane(p discovery.Pane, observation nodeprobe.Observation) protoc
 // renders using the same projection as Level2. Dims and structural fields
 // come from the pane as discovered.
 func toSession(e *sessionEntry) protocol.Session {
-	return sessionFromPane(e.pane, e.observation)
+	return sessionFromPane(e.pane, e.observation, e.native)
 }
 
 // modelSnapshot is one version of the two-level model the server has
