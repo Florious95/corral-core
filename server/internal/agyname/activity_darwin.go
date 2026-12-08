@@ -127,7 +127,7 @@ func readActivityRows(ctx context.Context, conn *sql.Conn, ids []string, values 
 func decodeActivity(status, nonIdle, killed any) string {
 	if killed == int64(0) {
 		switch {
-		case status == "CASCADE_RUN_STATUS_RUNNING" && nonIdle == int64(1):
+		case nonIdle == int64(1) && (status == "CASCADE_RUN_STATUS_RUNNING" || status == "CASCADE_RUN_STATUS_IDLE"):
 			return "working"
 		case status == "CASCADE_RUN_STATUS_IDLE" && nonIdle == int64(0):
 			return "idle"

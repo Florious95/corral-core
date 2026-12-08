@@ -188,6 +188,37 @@ func TestActivityFencesResumeAndDistinguishesFaultFromPristine(t *testing.T) {
 	}
 }
 
+func TestExitedAgentNeverReportsWorkingFromStaleToolWaitRow(t *testing.T) {
+	b := newBinder(nil)
+	pane, obs := fixturePane()
+	panes := []discovery.Pane{pane}
+	ref, key := paneRef(pane), procKey{11, 2, 3}
+	b.refs[ref] = refBinding{key: key}
+	b.procs[key] = &binding{root: "root", uuid: testUUID}
+	var reads int
+	s := &Service{activity: activityCache{read: func(_ context.Context, _ string, _ []string) (map[string]string, error) {
+		reads++
+		// Stub the decoded value of a stale (IDLE,1,0) row. Test
+		// eviction independently of the decoder.
+		return map[string]string{testUUID: "working"}, nil
+	}}}
+	ctx := context.Background()
+	live := b.snapshot()
+	s.view.Store(live)
+	if got := s.projectActivity(ctx, live, panes, obs)[ref]; got != "working" || reads != 1 {
+		t.Fatalf("live agent = %q after %d reads, want working after one read", got, reads)
+	}
+
+	b.exit(key)
+	exited := b.snapshot()
+	s.view.Store(exited)
+	for _, view := range []*projection{exited, live} {
+		if got := s.projectActivity(ctx, view, panes, obs)[ref]; got != "unknown" || reads != 1 {
+			t.Errorf("exited agent = %q after %d reads, want unknown without a new read", got, reads)
+		}
+	}
+}
+
 func TestCanceledActivityProducerDoesNotPoisonNextCaller(t *testing.T) {
 	root := &activityRoot{generation: 1, bound: map[procKey]string{{pid: 1}: "uuid"}}
 	var calls int
