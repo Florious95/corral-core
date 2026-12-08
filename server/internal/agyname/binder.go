@@ -76,8 +76,9 @@ func paneSignature(p discovery.Pane, obs nodeprobe.Observation) signature {
 	return signature{p.PanePID, p.Command, obs.Provider}
 }
 
-// Reconcile returns only titles. Unchanged signatures are immutable-map lookups,
-// including negative bindings. Scoped scans never invalidate unrelated workspaces.
+// Reconcile returns only titles. Unchanged resolved signatures are immutable-map
+// lookups; unresolved refs are re-checked on each existing scan. Scoped scans
+// never invalidate unrelated workspaces.
 func (s *Service) Reconcile(panes []discovery.Pane, observations map[string]nodeprobe.Observation) map[string]string {
 	return s.reconcile(panes, observations).paneTitles(panes)
 }
@@ -106,7 +107,8 @@ func (s *Service) reconcile(panes []discovery.Pane, observations map[string]node
 		ref := paneRef(p)
 		obs := observations[ref]
 		old, exists := view.refs[ref]
-		if (obs.Provider == "antigravity" && (!exists || old.retry || old.signature != paneSignature(p, obs))) ||
+		b, bound := view.bound[ref]
+		if (obs.Provider == "antigravity" && (!bound || b.root == "" || old.signature != paneSignature(p, obs))) ||
 			(exists && obs.Provider != "antigravity") {
 			changed = true
 			break
@@ -273,7 +275,8 @@ func (b *binder) reconcile(panes []discovery.Pane, observations map[string]nodep
 			continue
 		}
 		old, had := b.refs[ref]
-		if had && old.signature == sig && !old.retry {
+		settled := had && !old.retry && b.resolved(old.key)
+		if settled && old.signature == sig {
 			continue
 		}
 		if !readTable {
@@ -294,7 +297,7 @@ func (b *binder) reconcile(panes []discovery.Pane, observations map[string]nodep
 		if !ok {
 			continue
 		}
-		if _, exists := b.procs[key]; !exists || (old.retry && !fresh[key]) {
+		if _, exists := b.procs[key]; !exists || (!settled && !fresh[key]) {
 			paths, err := b.source.files(key)
 			if err != nil {
 				if exists {
@@ -325,6 +328,11 @@ func (b *binder) reconcile(panes []discovery.Pane, observations map[string]nodep
 		keys = append(keys, key)
 	}
 	return keys
+}
+
+func (b *binder) resolved(key procKey) bool {
+	p := b.procs[key]
+	return p != nil && !p.ambiguous && !p.untrusted && p.root != ""
 }
 
 func (b *binder) retry(key procKey) {

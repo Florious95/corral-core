@@ -3,6 +3,7 @@
 package agyname
 
 import (
+	"context"
 	"log/slog"
 	"os"
 	"path/filepath"
@@ -39,7 +40,7 @@ func startFixtureWatcher(t *testing.T, root string, source *fakeProcSource, chan
 func fixtureSource(t *testing.T, root, title string) (*fakeProcSource, procKey) {
 	t.Helper()
 	key := procKey{os.Getpid(), 1, 2}
-	return &fakeProcSource{table: []process{{key: procKey{10, 1, 0}, tty: 7}, {key: key, parent: 10, group: 11, foreground: 11, tty: 7, comm: "antigravity"}}, paths: map[procKey][]string{key: fixtureFiles(t, root, testUUID, title)}}, key
+	return binderFixtureSource(key, fixtureFiles(t, root, testUUID, title)), key
 }
 func awaitTitle(t *testing.T, s *Service, ref, want string) {
 	t.Helper()
@@ -274,6 +275,126 @@ func TestOwnLogRebindsResumeWhileContinuousWritesAndIgnoresTmp(t *testing.T) {
 		t.Fatalf("tmp replaced title: %q", got)
 	}
 }
+func scanFixtureWatcher(t *testing.T, root string, source *fakeProcSource) (*Service, *nativeWatcher) {
+	t.Helper()
+	s, w := startFixtureWatcher(t, root, source, new(atomic.Int64))
+	s.activity.read = func(_ context.Context, _ string, _ []string) (map[string]string, error) {
+		return map[string]string{testUUID: "working"}, nil
+	}
+	// Run the real request handler inline so the test can inspect watch
+	// registrations and deliver log events without racing the event loop.
+	wake := s.wake
+	s.wake = w.requests
+	t.Cleanup(func() {
+		s.wake = wake
+		go w.run()
+		s.Close()
+	})
+	return s, w
+}
+
+func TestNegativeForegroundRecoversOnNextScan(t *testing.T) {
+	for _, name := range []string{"duplicate-comm", "not-foreground"} {
+		t.Run(name, func(t *testing.T) {
+			root := fixtureRoot(t)
+			source, key := fixtureSource(t, root, "name")
+			clean := append([]process(nil), source.table...)
+			if name == "duplicate-comm" {
+				duplicate := source.table[1]
+				duplicate.key.pid++
+				duplicate.parent = key.pid
+				source.table = append(source.table, duplicate)
+			} else {
+				source.table[1].foreground = 10
+			}
+			s, _ := scanFixtureWatcher(t, root, source)
+			pane, obs := fixturePane()
+			ref, panes := paneRef(pane), []discovery.Pane{pane}
+			ctx := context.Background()
+			for range 2 {
+				titles, activity := s.Project(ctx, panes, obs)
+				if _, bound := s.view.Load().bound[ref]; bound || titles[ref] != "" || activity[ref] != "unknown" {
+					t.Fatalf("bad foreground: bound=%v title=%q activity=%q", bound, titles[ref], activity[ref])
+				}
+			}
+			source.table = clean
+			titles, activity := s.Project(ctx, panes, obs)
+			got, want := s.view.Load().bound[ref], activityBinding{key, root, testUUID}
+			if got != want || titles[ref] != "name" || activity[ref] != "working" {
+				t.Fatalf("first clean scan: binding=%+v want %+v, title=%q activity=%q", got, want, titles[ref], activity[ref])
+			}
+		})
+	}
+}
+
+func TestZeroRootBindingRebindsAndArmsWatches(t *testing.T) {
+	root := fixtureRoot(t)
+	source, key := fixtureSource(t, root, "name")
+	paths := source.paths[key]
+	source.paths[key] = nil
+	s, w := scanFixtureWatcher(t, root, source)
+	pane, obs := fixturePane()
+	ref, panes := paneRef(pane), []discovery.Pane{pane}
+	ctx := context.Background()
+	_, activity := s.Project(ctx, panes, obs)
+	if got := s.view.Load().bound[ref]; got != (activityBinding{proc: key}) || activity[ref] != "idle" {
+		t.Fatalf("zero-root binding = %+v, activity=%q; want bound and idle", got, activity[ref])
+	}
+	if len(w.watches) != 1 || w.watches[procWatchName(key)] == nil {
+		t.Fatalf("zero-root watches = %v, want only the proc watch", w.watches)
+	}
+
+	source.paths[key] = paths
+	titles, activity := s.Project(ctx, panes, obs)
+	got, want := s.view.Load().bound[ref], activityBinding{key, root, testUUID}
+	if got != want || titles[ref] != "name" || activity[ref] != "working" {
+		t.Fatalf("rooted scan: binding=%+v want %+v, title=%q activity=%q", got, want, titles[ref], activity[ref])
+	}
+	log, title := w.watches[logWatchName(key)], w.watches[filepath.Join(root, "annotations", testUUID+".pbtxt")]
+	if log == nil || log.path != paths[1] || title == nil || title.kind != "title" {
+		t.Fatalf("rooted scan left log/title unwatched: log=%+v title=%+v", log, title)
+	}
+}
+
+func TestRefreshToUnresolvedRechecksOnNextScan(t *testing.T) {
+	root := fixtureRoot(t)
+	source, key := fixtureSource(t, root, "name")
+	clean := source.paths[key]
+	// Make the second lock before arming watches. Only the log event below
+	// changes which files are reported as held by the process.
+	otherLock := fixtureFiles(t, root, secondUUID, "other")[0]
+	s, w := scanFixtureWatcher(t, root, source)
+	pane, obs := fixturePane()
+	ref, panes := paneRef(pane), []discovery.Pane{pane}
+	want := activityBinding{key, root, testUUID}
+	s.Reconcile(panes, obs)
+	if got := s.view.Load().bound[ref]; got != want {
+		t.Fatalf("initial binding = %+v, want %+v", got, want)
+	}
+	reg := w.watches[logWatchName(key)]
+	if reg == nil {
+		t.Fatal("missing own-log watch")
+	}
+	source.paths[key] = append(clean, otherLock)
+	now := time.Now()
+	w.processBatch([]unix.Kevent_t{{Ident: reg.event.ident, Filter: reg.event.filter, Fflags: unix.NOTE_WRITE, Udata: (*byte)(unsafe.Pointer(reg.generation))}}, now)
+	w.refreshDue(now.Add(mergeWindow))
+	if _, bound := s.view.Load().bound[ref]; bound {
+		t.Fatal("ambiguous log refresh kept the ref bound")
+	}
+	if walks, reads := source.counts(); walks != 1 || reads != 2 {
+		t.Fatalf("log refresh IO=%d/%d, want 1/2", walks, reads)
+	}
+
+	source.paths[key] = clean
+	if title := s.Reconcile(panes, obs)[ref]; title != "name" || s.view.Load().bound[ref] != want {
+		t.Fatalf("first clean scan did not rebind: title=%q bound=%+v", title, s.view.Load().bound[ref])
+	}
+	if walks, reads := source.counts(); walks != 2 || reads != 3 {
+		t.Fatalf("post-refresh rebind IO=%d/%d, want 2/3", walks, reads)
+	}
+}
+
 func TestNativeLibprocReadsOnlySelfFixturePathsAndRejectsPIDReuse(t *testing.T) {
 	root := fixtureRoot(t)
 	paths := fixtureFiles(t, root, testUUID, "name")

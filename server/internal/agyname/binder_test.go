@@ -143,31 +143,129 @@ func TestBindingUsesHeldUUIDNotPersistentFilesOrFDNumbers(t *testing.T) {
 		t.Fatal("symlink presence accepted")
 	}
 }
-func TestUnchangedAndNegativeSignaturesDoNoProcessIO(t *testing.T) {
+func binderFixtureSource(key procKey, paths []string) *fakeProcSource {
+	return &fakeProcSource{
+		table: []process{
+			{key: procKey{10, 1, 0}, tty: 7},
+			{key: key, parent: 10, group: 11, foreground: 11, tty: 7, comm: "antigravity"},
+		},
+		paths: map[procKey][]string{key: paths},
+	}
+}
+
+func TestResolvedSignaturesDoNoProcessIOAndNegativesRecheckPerScan(t *testing.T) {
 	root := fixtureRoot(t)
 	key := procKey{11, 2, 3}
-	source := &fakeProcSource{table: []process{{key: procKey{10, 1, 0}, tty: 7}, {key: key, parent: 10, group: 11, foreground: 11, tty: 7, comm: "antigravity"}}, paths: map[procKey][]string{key: fixtureFiles(t, root, testUUID, "name")}}
+	source := binderFixtureSource(key, fixtureFiles(t, root, testUUID, "name"))
 	b := newBinder(source)
 	pane, obs := fixturePane()
-	b.reconcile([]discovery.Pane{pane}, obs)
-	for range 10 {
-		b.reconcile([]discovery.Pane{pane}, obs)
+	ref, panes := paneRef(pane), []discovery.Pane{pane}
+	for range 11 {
+		b.reconcile(panes, obs)
 	}
 	if walks, reads := source.counts(); walks != 1 || reads != 1 {
-		t.Fatalf("unchanged IO=%d/%d", walks, reads)
+		t.Fatalf("resolved IO=%d/%d, want 1/1", walks, reads)
 	}
-	pane.PanePID = 999
-	b.reconcile([]discovery.Pane{pane}, obs)
+	want := activityBinding{key, root, testUUID}
+	if got := b.snapshot().bound[ref]; got != want {
+		t.Fatalf("initial binding = %+v, want %+v", got, want)
+	}
+
+	panes[0].PanePID = 999
+	for scan := 1; scan <= 11; scan++ {
+		b.reconcile(panes, obs)
+		if _, bound := b.snapshot().bound[ref]; bound {
+			t.Fatalf("negative scan %d retained native authority", scan)
+		}
+		if walks, reads := source.counts(); walks != 1+scan || reads != 1 {
+			t.Fatalf("negative scan %d IO=%d/%d, want %d/1", scan, walks, reads, 1+scan)
+		}
+	}
+
+	source.table[1].parent = panes[0].PanePID
+	source.table = append(source.table, process{key: procKey{pid: panes[0].PanePID}, tty: 7})
+	b.reconcile(panes, obs)
+	if got := b.snapshot().bound[ref]; got != want {
+		t.Fatalf("next scan did not bind: %+v, want %+v", got, want)
+	}
+	if walks, reads := source.counts(); walks != 13 || reads != 2 {
+		t.Fatalf("rebind IO=%d/%d, want 13/2", walks, reads)
+	}
 	for range 10 {
-		b.reconcile([]discovery.Pane{pane}, obs)
+		b.reconcile(panes, obs)
 	}
-	if walks, reads := source.counts(); walks != 2 || reads != 1 {
-		t.Fatalf("negative cached IO=%d/%d", walks, reads)
+	if walks, reads := source.counts(); walks != 13 || reads != 2 {
+		t.Fatalf("post-rebind IO=%d/%d, want 13/2", walks, reads)
 	}
-	obs[paneRef(pane)] = nodeprobe.Observation{Provider: "pi"}
-	b.reconcile([]discovery.Pane{pane}, obs)
+	obs[ref] = nodeprobe.Observation{Provider: "pi"}
+	b.reconcile(panes, obs)
 	if len(b.refs) != 0 || len(b.procs) != 0 {
 		t.Fatal("changed provider retained native authority")
+	}
+}
+
+func TestUnresolvedBindingResolvesOnNextScan(t *testing.T) {
+	for _, name := range []string{"ambiguous", "untrusted"} {
+		t.Run(name, func(t *testing.T) {
+			root := fixtureRoot(t)
+			clean := fixtureFiles(t, root, testUUID, "name")
+			extra := filepath.Join(root, "presence", secondUUID+".lock")
+			if name == "ambiguous" {
+				if err := os.WriteFile(extra, nil, 0600); err != nil {
+					t.Fatal(err)
+				}
+			} else if err := os.Symlink(clean[0], extra); err != nil {
+				t.Fatal(err)
+			}
+			key := procKey{11, 2, 3}
+			source := binderFixtureSource(key, append(clean, extra))
+			b := newBinder(source)
+			pane, obs := fixturePane()
+			ref, panes := paneRef(pane), []discovery.Pane{pane}
+			b.reconcile(panes, obs)
+			if _, bound := b.snapshot().bound[ref]; bound {
+				t.Fatalf("%s binding did not fail closed", name)
+			}
+			if got := b.procs[key]; got == nil || got.root != root {
+				t.Fatalf("%s fixture must retain its root, got %+v", name, got)
+			}
+
+			source.paths[key] = clean
+			b.reconcile(panes, obs)
+			if got, want := b.snapshot().bound[ref], (activityBinding{key, root, testUUID}); got != want {
+				t.Fatalf("next scan did not bind: %+v, want %+v", got, want)
+			}
+			if walks, reads := source.counts(); walks != 2 || reads != 2 {
+				t.Fatalf("rebind IO=%d/%d, want 2/2", walks, reads)
+			}
+		})
+	}
+}
+
+func TestTwoLogBindingIsResolvedAndCostsNoIO(t *testing.T) {
+	root := fixtureRoot(t)
+	paths := fixtureFiles(t, root, testUUID, "name")
+	secondLog := filepath.Join(root, "log", "cli-second.log")
+	if err := os.WriteFile(secondLog, nil, 0600); err != nil {
+		t.Fatal(err)
+	}
+	key := procKey{11, 2, 3}
+	source := binderFixtureSource(key, append(paths, secondLog))
+	b := newBinder(source)
+	pane, obs := fixturePane()
+	ref, panes := paneRef(pane), []discovery.Pane{pane}
+	b.reconcile(panes, obs)
+	if got, want := b.snapshot().bound[ref], (activityBinding{key, root, testUUID}); got != want {
+		t.Fatalf("two-log binding = %+v, want %+v", got, want)
+	}
+	if got := b.procs[key].log; got != "" {
+		t.Fatalf("two logs selected %q, want no log", got)
+	}
+	for range 10 {
+		b.reconcile(panes, obs)
+	}
+	if walks, reads := source.counts(); walks != 1 || reads != 1 {
+		t.Fatalf("two-log IO=%d/%d, want 1/1", walks, reads)
 	}
 }
 func TestExitEvictsSignatureForRestartWithinOneScanInterval(t *testing.T) {
