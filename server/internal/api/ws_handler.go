@@ -9,6 +9,7 @@ package api
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"errors"
 	"fmt"
 	"time"
@@ -86,6 +87,7 @@ func mouseModePrefix(mode bridge.MouseMode) []byte {
 // is never echoed and never logged (§9).
 func (c *wsConn) handleAuth(a protocol.Auth) bool {
 	if c.s.tokenValidator.ValidateToken(c.ctx, a.Token) {
+		c.windowPrincipal = sha256.Sum256([]byte(a.Token))
 		c.authed.Store(true)
 		// The connection is now a live client: count it so the listing loop
 		// wakes for the 0→1 transition and keeps polling (idle-gate, taskbook
@@ -93,6 +95,11 @@ func (c *wsConn) handleAuth(a protocol.Auth) bool {
 		c.s.markAuthed()
 		ack := &protocol.AuthAck{OK: true, AgentLaunchers: c.s.agentLauncherValues()}
 		if len(a.Capabilities) > 0 {
+			baseConversation, baseWindow := false, false
+			for _, capability := range a.Capabilities {
+				baseConversation = baseConversation || capability == protocol.ConversationCapability
+				baseWindow = baseWindow || capability == protocol.ConversationWindowCapability
+			}
 			seen := make(map[string]struct{}, len(a.Capabilities))
 			for _, capability := range a.Capabilities {
 				if _, duplicate := seen[capability]; duplicate {
@@ -103,13 +110,31 @@ func (c *wsConn) handleAuth(a protocol.Auth) bool {
 					ack.Capabilities = append(ack.Capabilities, capability)
 					ack.NotificationState = ptrNotificationState(c.s.notifications.State())
 				}
+				if capability == protocol.ConversationCapability && c.s.conversations != nil {
+					ack.Capabilities = append(ack.Capabilities, capability)
+				}
+				if capability == protocol.ConversationWindowCapability && baseConversation && c.s.windowedAvailable() {
+					ack.Capabilities = append(ack.Capabilities, capability)
+				}
+				if capability == protocol.ConversationLiveRangeCapability && baseConversation && baseWindow && c.s.liveRangeAvailable() {
+					ack.Capabilities = append(ack.Capabilities, capability)
+				}
 			}
 		}
 		// Queue auth_ack before exposing the capability to the broadcaster: a
 		// concurrent local publish must never overtake the handshake verdict.
 		c.send(ack)
-		if len(ack.Capabilities) > 0 {
-			c.notificationsCap.Store(true)
+		for _, capability := range ack.Capabilities {
+			switch capability {
+			case "notifications_v1":
+				c.notificationsCap.Store(true)
+			case protocol.ConversationCapability:
+				c.conversationCap.Store(true)
+			case protocol.ConversationWindowCapability:
+				c.conversationWindowCap.Store(true)
+			case protocol.ConversationLiveRangeCapability:
+				c.conversationRangeCap.Store(true)
+			}
 		}
 		return true
 	}

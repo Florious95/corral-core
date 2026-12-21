@@ -40,10 +40,11 @@ type workspaceJob struct {
 }
 
 type workspaceResult struct {
-	job     *workspaceJob
-	catalog *sessionCatalog
-	rows    []protocol.Session
-	err     error
+	finishDetection func(bool)
+	job             *workspaceJob
+	catalog         *sessionCatalog
+	rows            []protocol.Session
+	err             error
 }
 
 // workspaceCoordinator separates current-workspace work from host catalog
@@ -312,21 +313,24 @@ func (q *workspaceCoordinator) worker() {
 		case <-q.s.loopCtx.Done():
 			return
 		case job := <-q.jobs:
-			result := q.scan(job)
+			ctx, finishDetection := q.s.beginConversationDetection(job.ctx)
+			result := q.scan(ctx, job)
 			if job.ctx.Err() != nil {
 				result.err = job.ctx.Err()
 			}
+			result.finishDetection = finishDetection
 			job.cancel()
 			select {
 			case q.results <- result:
 			case <-q.s.loopCtx.Done():
+				finishDetection(false)
 				return
 			}
 		}
 	}
 }
 
-func (q *workspaceCoordinator) scan(job *workspaceJob) (result workspaceResult) {
+func (q *workspaceCoordinator) scan(ctx context.Context, job *workspaceJob) (result workspaceResult) {
 	result.job = job
 	executing := time.Now()
 	var discoverTime, sampleTime time.Duration
@@ -373,6 +377,7 @@ func (q *workspaceCoordinator) scan(job *workspaceJob) (result workspaceResult) 
 	if q.s.filterAgents {
 		scoped = filterModelToIdentifiedAgents(scoped, observations)
 	}
+	q.s.identifyConversationWorkers(ctx, scoped, observations)
 	observations, titles := q.s.nativeObservations(job.ctx, scoped, observations)
 	result.catalog = newSessionCatalog()
 	result.catalog.rebuild(scoped, observations, titles)
@@ -389,6 +394,12 @@ func (q *workspaceCoordinator) scan(job *workspaceJob) (result workspaceResult) 
 }
 
 func (q *workspaceCoordinator) finish(result workspaceResult) {
+	accepted := false
+	defer func() {
+		if result.finishDetection != nil {
+			result.finishDetection(accepted)
+		}
+	}()
 	job := result.job
 	q.mu.Lock()
 	delete(q.active, job.cwd)
@@ -403,7 +414,7 @@ func (q *workspaceCoordinator) finish(result workspaceResult) {
 	if result.err == nil && len(waiters) > 0 {
 		// Newly discovered L2 refs must be immediately attachable, even if an
 		// unrelated host scan is blocked. Empty catalogs are tombstones too.
-		q.s.publishWorkspaceCatalog(job.cwd, job.started, result.catalog)
+		accepted = q.s.publishWorkspaceCatalog(job.cwd, job.started, result.catalog)
 	}
 	projection := map[string][]protocol.Session{job.cwd: result.rows}
 	for c, waiter := range waiters {
@@ -421,6 +432,12 @@ func (q *workspaceCoordinator) loop() {
 	defer close(q.done)
 	defer func() {
 		q.workers.Wait() // shared loopCtx cancels active discovery/sampling first
+		for len(q.results) > 0 {
+			result := <-q.results
+			if result.finishDetection != nil {
+				result.finishDetection(false)
+			}
+		}
 		q.mu.Lock()
 		clear(q.targets)
 		clear(q.pending)

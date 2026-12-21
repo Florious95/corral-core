@@ -21,6 +21,7 @@ import (
 	"github.com/agentmirror/agentmirror/internal/agyname"
 	"github.com/agentmirror/agentmirror/internal/bridge"
 	"github.com/agentmirror/agentmirror/internal/discovery"
+	"github.com/agentmirror/agentmirror/internal/guirpc"
 	"github.com/agentmirror/agentmirror/internal/nodeprobe"
 	"github.com/agentmirror/agentmirror/internal/notify"
 	"github.com/agentmirror/agentmirror/internal/overlay"
@@ -156,7 +157,13 @@ type Server struct {
 	nodeprobe        nodeprobe.Sampler
 	inventorySamples *inventorySampler
 	reports          *reportBroker // sole nodeprobe producer, shared by L1 and L2
-	filterAgents     bool
+	// Native Pi conversations are daemon-local bridges, not pane-owned IPC.
+	conversations       guirpc.Transport
+	artifactSlots       chan struct{}
+	conversationViewsMu sync.Mutex
+	conversationViews   map[string]*conversationWindowLease
+	historySlots        chan struct{}
+	filterAgents        bool
 
 	// agentLaunchers is the explicit provider capability set advertised in
 	// AuthAck and used by create_agent. It is computed once so a client cannot
@@ -199,29 +206,38 @@ func NewServer(opts Options) *Server {
 		hostName = "agentmirror"
 	}
 	s := &Server{
-		log:             log,
-		hostID:          opts.HostID,
-		hostName:        hostName,
-		listenPort:      port,
-		pairingToken:    opts.Token,
-		tailnetIPs:      append([]net.IP(nil), opts.TailnetIPs...),
-		addresses:       opts.AddressProvider,
-		identityLimiter: newIdentityRateLimiter(),
-		tokenValidator:  opts.TokenValidator,
-		discoverer:      opts.Discoverer,
-		listInterval:    opts.ListInterval,
-		uploadDir:       opts.UploadDir,
-		fsSlots:         make(chan struct{}, 8),
-		maxUpload:       opts.MaxUploadBytes,
-		maxUploadDir:    defaultMaxUploadDirBytes,
-		maxInput:        opts.MaxInputBytes,
-		retainPaneSize:  opts.RetainPaneSize,
-		catalog:         newSessionCatalog(),
-		paneGeoms:       make(map[string]*paneGeometry),
-		presenceSubs:    make(map[string]map[*subscription]struct{}),
-		trackers:        make(map[*wsConn]struct{}),
-		attachPreviews:  make(map[string]attachPreviewEntry),
-		notifications:   opts.NotificationStore,
+		log:               log,
+		hostID:            opts.HostID,
+		hostName:          hostName,
+		listenPort:        port,
+		pairingToken:      opts.Token,
+		tailnetIPs:        append([]net.IP(nil), opts.TailnetIPs...),
+		addresses:         opts.AddressProvider,
+		identityLimiter:   newIdentityRateLimiter(),
+		tokenValidator:    opts.TokenValidator,
+		discoverer:        opts.Discoverer,
+		listInterval:      opts.ListInterval,
+		uploadDir:         opts.UploadDir,
+		conversations:     opts.ConversationBridge,
+		artifactSlots:     make(chan struct{}, 4),
+		conversationViews: make(map[string]*conversationWindowLease),
+		historySlots:      make(chan struct{}, 4),
+		fsSlots:           make(chan struct{}, 8),
+		maxUpload:         opts.MaxUploadBytes,
+		maxUploadDir:      defaultMaxUploadDirBytes,
+		maxInput:          opts.MaxInputBytes,
+		retainPaneSize:    opts.RetainPaneSize,
+		catalog:           newSessionCatalog(),
+		paneGeoms:         make(map[string]*paneGeometry),
+		presenceSubs:      make(map[string]map[*subscription]struct{}),
+		trackers:          make(map[*wsConn]struct{}),
+		attachPreviews:    make(map[string]attachPreviewEntry),
+		notifications:     opts.NotificationStore,
+	}
+	if opts.DisableConversations {
+		s.conversations = nil
+	} else if s.conversations == nil {
+		s.conversations = guirpc.NewManager()
 	}
 	if s.notifications == nil && !opts.DisableNotifications {
 		store, err := notify.New("")
@@ -328,6 +344,9 @@ func (s *Server) Close() {
 	for _, c := range conns {
 		c.closeSubscriptions()
 	}
+	if s.conversations != nil {
+		s.conversations.Close()
+	}
 }
 
 // Handler returns the full HTTP handler: token-free discovery/identify,
@@ -341,6 +360,8 @@ func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/ws", s.handleWS)
 	mux.HandleFunc("/upload", s.handleUpload)
+	mux.HandleFunc("/artifacts/", s.serveSessionExport)
+	mux.HandleFunc("/conversation/history", s.serveConversationHistory)
 	mux.HandleFunc("GET /api/fs/list", s.handleFsList)
 	mux.HandleFunc("GET /api/fs/file", s.handleFsFile)
 	mux.HandleFunc("/pair/whoami", s.serveWhoami)

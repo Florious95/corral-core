@@ -225,6 +225,11 @@ type Observation struct {
 	Provider, Activity string
 	SessionName        *string
 	Health             string
+	// Conversation is an API-layer annotation, never sampled by nodeprobe:
+	// the pane is a managed structured-agent worker (conversation_v1).
+	Conversation bool
+	// ConversationMode is the API-layer verified foreground mode ("rpc"/"tui").
+	ConversationMode string
 }
 
 // Unknown returns the honest four-axis result for a zero/duplicate join.

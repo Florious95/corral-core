@@ -9,11 +9,11 @@ type workspaceCatalog struct {
 
 // All fields below are protected by Server.snapMu. This is a routing overlay,
 // not a second source of L1 listing sequence numbers or cached L2 responses.
-func (s *Server) publishWorkspaceCatalog(cwd string, started time.Time, catalog *sessionCatalog) {
+func (s *Server) publishWorkspaceCatalog(cwd string, started time.Time, catalog *sessionCatalog) bool {
 	s.snapMu.Lock()
 	defer s.snapMu.Unlock()
 	if s.catalogStarted.After(started) {
-		return
+		return false
 	}
 	if len(catalog.list()) == 0 {
 		_, previous := s.workspaceCatalogs[cwd]
@@ -22,16 +22,18 @@ func (s *Server) publishWorkspaceCatalog(cwd string, started time.Time, catalog 
 			_, listed = s.snapshot.byCWD[cwd]
 		}
 		if !previous && !listed {
-			return // arbitrary unknown paths do not accumulate empty overlays
+			return false // arbitrary unknown paths do not accumulate empty overlays
 		}
 	}
 	if s.workspaceCatalogs == nil {
 		s.workspaceCatalogs = make(map[string]workspaceCatalog)
 	}
 	if previous, ok := s.workspaceCatalogs[cwd]; ok && previous.started.After(started) {
-		return
+		return false
 	}
 	s.workspaceCatalogs[cwd] = workspaceCatalog{started: started, catalog: catalog}
+	s.pruneNativeBridgesLocked(cwd, started)
+	return true
 }
 
 // A global scan that started BEFORE a scoped refresh cannot resurrect removed
@@ -44,6 +46,34 @@ func (s *Server) pruneWorkspaceCatalogsLocked(started time.Time) {
 			delete(s.workspaceCatalogs, cwd)
 		}
 	}
+	s.pruneNativeBridgesLocked("", started)
+}
+
+// Only accepted publications retire native bridges. Scoped inventories cover
+// their own cwd; global inventories honor fresher workspace overlays. Caller
+// holds snapMu so a rejected/stale generation can never cancel a live ref.
+func (s *Server) pruneNativeBridgesLocked(cwd string, started time.Time) {
+	if s.conversations == nil {
+		return
+	}
+	keep := make(map[string]struct{})
+	if cwd != "" {
+		for _, entry := range s.workspaceCatalogs[cwd].catalog.list() {
+			keep[entry.ref] = struct{}{}
+		}
+	} else {
+		for _, entry := range s.catalog.list() {
+			if _, covered := s.workspaceCatalogs[entry.pane.CWD]; !covered {
+				keep[entry.ref] = struct{}{}
+			}
+		}
+		for _, scoped := range s.workspaceCatalogs {
+			for _, entry := range scoped.catalog.list() {
+				keep[entry.ref] = struct{}{}
+			}
+		}
+	}
+	s.conversations.Prune(cwd, started, keep)
 }
 
 func (s *Server) scopedCatalogEntryLocked(ref string) (*sessionEntry, bool) {

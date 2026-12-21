@@ -44,12 +44,13 @@ type catalogGeneration struct {
 }
 
 type catalogResult struct {
-	started    time.Time
-	generation *catalogGeneration
-	catalog    *sessionCatalog
-	snapshot   *modelSnapshot
-	level2     map[string][]protocol.Session // original L2 model order, same observations
-	err        error
+	finishDetection func(bool)
+	started         time.Time
+	generation      *catalogGeneration
+	catalog         *sessionCatalog
+	snapshot        *modelSnapshot
+	level2          map[string][]protocol.Session // original L2 model order, same observations
+	err             error
 }
 
 type catalogClient struct {
@@ -260,15 +261,18 @@ func (q *scanCoordinator) worker() {
 				cancel()
 			}
 			q.mu.Unlock()
-			result := q.scan(ctx, g)
+			detectionCtx, finishDetection := q.s.beginConversationDetection(ctx)
+			result := q.scan(detectionCtx, g)
 			// A dependency returning a partial result after cancellation cannot publish.
 			if ctx.Err() != nil {
 				result.err = ctx.Err()
 			}
+			result.finishDetection = finishDetection
 			cancel()
 			select {
 			case q.results <- result:
 			case <-q.s.loopCtx.Done():
+				finishDetection(false)
 				return
 			}
 		}
@@ -303,6 +307,7 @@ func (q *scanCoordinator) scan(ctx context.Context, g *catalogGeneration) catalo
 	if q.s.filterAgents {
 		model = filterModelToIdentifiedAgents(model, observations)
 	}
+	q.s.identifyConversationWorkers(ctx, model, observations)
 	observations, titles := q.s.nativeObservations(ctx, model, observations)
 	result.catalog = newSessionCatalog()
 	result.catalog.rebuild(model, observations, titles)
@@ -323,6 +328,12 @@ func (q *scanCoordinator) scan(ctx context.Context, g *catalogGeneration) catalo
 // finish is the single publication/output sequencer. Admission may continue
 // during enqueue, but a later generation cannot overtake these outputs.
 func (q *scanCoordinator) finish(result catalogResult) {
+	accepted := false
+	defer func() {
+		if result.finishDetection != nil {
+			result.finishDetection(accepted)
+		}
+	}()
 	s := q.s
 	prev, prevSeq := s.currentSnapshot()
 	var delta *protocol.ListDelta
@@ -356,6 +367,7 @@ func (q *scanCoordinator) finish(result catalogResult) {
 		s.catalog, s.snapshot, s.scanGeneration = result.catalog, result.snapshot, g.id
 		s.level2Projection = result.level2
 		s.pruneWorkspaceCatalogsLocked(result.started)
+		accepted = true
 	} else if s.seq == 0 && len(g.lists) > 0 {
 		// Empty compatibility Listing(1) establishes a wire baseline only.
 		// A subsequent successful catalog must delta from that empty baseline.
@@ -479,6 +491,12 @@ func (q *scanCoordinator) loop() {
 	defer close(q.done)
 	defer func() {
 		<-q.workerDone
+		for len(q.results) > 0 {
+			result := <-q.results
+			if result.finishDetection != nil {
+				result.finishDetection(false)
+			}
+		}
 		q.mu.Lock()
 		for _, g := range []*catalogGeneration{q.active, q.pending} {
 			if g != nil {

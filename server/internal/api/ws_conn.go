@@ -17,6 +17,7 @@ import (
 
 	"github.com/agentmirror/agentmirror/internal/bridge"
 	"github.com/agentmirror/agentmirror/internal/discovery"
+	"github.com/agentmirror/agentmirror/internal/guitrace"
 	"github.com/agentmirror/agentmirror/internal/notify"
 	"github.com/agentmirror/agentmirror/internal/protocol"
 	"github.com/coder/websocket"
@@ -62,8 +63,23 @@ type wsConn struct {
 
 	// authed is set once the auth frame validates. Until then every frame
 	// except auth is refused with error: unauthorized.
-	authed           atomic.Bool
-	notificationsCap atomic.Bool
+	authed                atomic.Bool
+	notificationsCap      atomic.Bool
+	conversationCap       atomic.Bool
+	conversationWindowCap atomic.Bool
+	conversationRangeCap  atomic.Bool
+	windowPrincipal       [32]byte // immutable authenticated principal digest, never the pairing token
+
+	// convSubs are this connection's managed-conversation streams
+	// (conversation.go), torn down with the connection.
+	convMu              sync.Mutex
+	convSubs            map[string]*conversationSub
+	convHistoryRequests int // bounded, asynchronous disk/RPC controls
+	convCredit          conversationCredit
+	convCommands        *conversationCommandLanes // initialized under convMu, worker lifetime is this GUI plane
+	guiAborted          atomic.Bool
+	guiControlCh        chan wsMsg // nonblocking reader-side replies, shared control credit
+	guiTerminalCh       chan wsMsg // reserved finite GUI-only retirement notices
 
 	notificationViewsMu sync.Mutex
 	notificationViews   map[string]notify.View
@@ -121,6 +137,9 @@ type wsConn struct {
 	// 不是进程累计——此前进程级累计被打在 per-conn 行上误导数轮）。
 	// 进程级累计在 Server.sendQueue（字段前缀 total.*），两者分开、字段名可一眼分辨。
 	connMetrics ConnMetrics
+	// One immutable active-write observation; read-loop failures can identify Pong lock contention.
+	guiWrite        atomic.Pointer[guiWriteObservation]
+	guiPendingBytes atomic.Int64 // queued GUI frames plus blocked relay admissions; excludes active write
 }
 
 // subscription is one live mirror on this connection: the relay goroutine's
@@ -202,6 +221,9 @@ func (s *Server) serveConn(conn *websocket.Conn) {
 		staleBefore: make(map[string]uint64),
 
 		notificationViews: make(map[string]notify.View),
+		convSubs:          make(map[string]*conversationSub),
+		guiControlCh:      make(chan wsMsg, 16),
+		guiTerminalCh:     make(chan wsMsg, 16),
 	}
 	s.trackersMu.Lock()
 	init := s.connInit
@@ -222,6 +244,7 @@ func (c *wsConn) readLoop() {
 	for {
 		typ, data, err := c.conn.Read(c.ctx)
 		if err != nil {
+			c.traceReadFailure(err)
 			// 记录读侧关闭原因（客户端关 / 网络错误 / 上下文取消），teardown 日志带出。
 			c.setCloseReason("read_error: " + err.Error())
 			return
@@ -248,7 +271,14 @@ const writeTimeout = 30 * time.Second
 // cannot abort a reply that was already queued (auth rejection's auth_ack+close
 // is the canonical case), and a bounded timeout so a dead peer cannot wedge the
 // writer. It returns the underlying write error, if any.
-func (c *wsConn) writeFrame(m wsMsg) error {
+func (c *wsConn) writeFrame(m wsMsg) (err error) {
+	if m.guiCredit != nil {
+		if m.guiSub != nil && m.guiSub.ctx.Err() != nil {
+			m.guiCredit.written(true)
+			return nil
+		}
+		defer func() { m.guiCredit.written(err != nil) }()
+	}
 	// A write already begun cannot be withdrawn; queued old epochs can.
 	if m.level2Epoch != 0 && m.level2Epoch != c.currentLevel2Epoch() {
 		return nil
@@ -272,7 +302,16 @@ func (c *wsConn) writeFrame(m wsMsg) error {
 	}
 	wctx, cancel := context.WithDeadline(c.writeCtx, deadline)
 	defer cancel()
-	err := c.conn.Write(wctx, m.typ, m.data)
+	observation := &guiWriteObservation{bytes: len(m.data), typ: int(m.typ), started: time.Now()}
+	c.guiWrite.Store(observation)
+	err = c.conn.Write(wctx, m.typ, m.data)
+	c.guiWrite.CompareAndSwap(observation, nil)
+	if err != nil {
+		guitrace.Log(slog.LevelWarn, "ws_data_write_error", slog.String("layer", "ws"), slog.Uint64("connection_generation", c.id),
+			slog.Int("frame_bytes", len(m.data)), slog.Int("frame_type", int(m.typ)), slog.Int("queue_count", len(c.sendCh)),
+			slog.Int64("elapsed_ms", time.Since(observation.started).Milliseconds()), slog.Int64("deadline_ms", writeTimeout.Milliseconds()),
+			slog.Bool("deadline_exceeded", errors.Is(err, context.DeadlineExceeded)))
+	}
 	if m.catalog != nil {
 		if err == nil {
 			c.s.scans.written(m.catalog, time.Now())
@@ -333,6 +372,7 @@ func (c *wsConn) writeLoop() {
 	}()
 	defer c.writeStop()
 	write := func(m wsMsg) bool {
+		c.dequeuedGUI(m)
 		if c.staleDelta(m) {
 			return true
 		}
@@ -357,6 +397,14 @@ func (c *wsConn) writeLoop() {
 		return true
 	}
 	for {
+		select {
+		case m := <-c.guiTerminalCh:
+			if !write(m) {
+				return
+			}
+			continue
+		default:
+		}
 		// Reflow snapshots overtake stale deltas already queued in sendCh.
 		select {
 		case m := <-c.priorityCh:
@@ -367,6 +415,14 @@ func (c *wsConn) writeLoop() {
 		default:
 		}
 		select {
+		case m := <-c.guiTerminalCh:
+			if !write(m) {
+				return
+			}
+		case m := <-c.guiControlCh:
+			if !write(m) {
+				return
+			}
 		case m := <-c.priorityCh:
 			if !write(m) {
 				return
@@ -389,7 +445,20 @@ func (c *wsConn) writeLoop() {
 func (c *wsConn) flushQueued() {
 	for {
 		select {
+		case m := <-c.guiTerminalCh:
+			c.dequeuedGUI(m)
+			if err := c.writeFrame(m); err != nil {
+				_ = c.conn.CloseNow()
+				return
+			}
+		case m := <-c.guiControlCh:
+			c.dequeuedGUI(m)
+			if err := c.writeFrame(m); err != nil {
+				_ = c.conn.CloseNow()
+				return
+			}
 		case m := <-c.priorityCh:
+			c.dequeuedGUI(m)
 			if c.staleDelta(m) {
 				continue
 			}
@@ -398,6 +467,7 @@ func (c *wsConn) flushQueued() {
 				return
 			}
 		case m := <-c.sendCh:
+			c.dequeuedGUI(m)
 			if c.staleDelta(m) {
 				continue
 			}
@@ -487,6 +557,7 @@ func (c *wsConn) teardown() {
 	for _, sub := range subs {
 		teardownSubscription(sub)
 	}
+	c.closeConversations()
 	c.s.unregisterTracker(c)
 }
 
@@ -735,6 +806,28 @@ func (c *wsConn) handleFrame(data []byte, recvMS int64) bool {
 			break
 		}
 		c.handleNotificationsSync(t)
+	case protocol.ConversationApplied:
+		c.handleConversationApplied(t)
+	case protocol.ConversationCreate, protocol.ConversationSubscribe, protocol.ConversationUnsubscribe, protocol.ConversationCommand,
+		protocol.ConversationListSessions, protocol.ConversationResumeSession:
+		if !c.conversationCap.Load() {
+			c.sendError(protocol.ErrCodeUnsupportedType, "conversation capability not negotiated")
+			break
+		}
+		switch t := t.(type) {
+		case protocol.ConversationListSessions:
+			c.handleConversationListSessions(t)
+		case protocol.ConversationResumeSession:
+			c.handleConversationResumeSession(t)
+		case protocol.ConversationCreate:
+			c.handleConversationCreate(t)
+		case protocol.ConversationSubscribe:
+			c.handleConversationSubscribe(t)
+		case protocol.ConversationUnsubscribe:
+			c.handleConversationUnsubscribe(t)
+		case protocol.ConversationCommand:
+			c.handleConversationCommand(t)
+		}
 	default:
 		// auth_ack, create_agent_result, close_session_result, listing, list_delta,
 		// input_ack, error, pane_mode_changed, level2_frame, level2_heartbeat,

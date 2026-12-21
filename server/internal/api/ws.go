@@ -30,6 +30,11 @@ const (
 type wsMsg struct {
 	typ  websocket.MessageType
 	data []byte
+	// GUI-only instrumentation: includes queue admission wait, not a second payload copy.
+	guiBytes    int
+	guiQueuedAt int64
+	guiSub      *conversationSub
+	guiCredit   *conversationCreditTicket
 
 	// Internal only: zero is not L2; stale epochs are dropped before write.
 	level2Epoch uint64

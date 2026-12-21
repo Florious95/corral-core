@@ -65,6 +65,9 @@ func sessionFromPane(p discovery.Pane, observation nodeprobe.Observation, native
 		Status:      observation.Activity,
 		Rows:        uint16(p.Height),
 		Cols:        uint16(p.Width),
+
+		Conversation:     observation.Conversation,
+		ConversationMode: observation.ConversationMode,
 	}
 }
 
