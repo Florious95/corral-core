@@ -6,12 +6,13 @@ import (
 	"testing"
 	"time"
 
+	"github.com/agentmirror/agentmirror/internal/bridge"
 	"github.com/agentmirror/agentmirror/internal/discovery"
 )
 
 func retainedTUI(m *Manager, ref, cwd string, created time.Time) *session {
 	ctx, cancel := context.WithCancel(m.ctx)
-	s := &session{ctx: ctx, cancel: cancel, pane: discovery.Pane{CWD: cwd}, created: created, ready: make(chan struct{}), done: make(chan struct{}), w: newWorker(nil)}
+	s := &session{ctx: ctx, cancel: cancel, pane: discovery.Pane{CWD: cwd}, pruneAfter: created, ready: make(chan struct{}), done: make(chan struct{}), w: newWorker(nil)}
 	s.w.setMode(ModeTUI)
 	close(s.ready)
 	m.sessions[ref] = s
@@ -59,5 +60,54 @@ func TestPruneHonorsScopeLiveRefsAndInventoryCutoff(t *testing.T) {
 	}
 	if m.Available("gone") {
 		t.Fatal("prune kept missing scoped ref")
+	}
+}
+
+// Block the real SwitchConversation immediately after it publishes the switch,
+// before native I/O. Even its error path must retire the fence, but not let
+// a late inventory from the handoff window retire the bridge.
+func TestPruneDuringSwitchConversation(t *testing.T) {
+	for _, scope := range []string{"", "/one"} {
+		t.Run("scope="+scope, func(t *testing.T) {
+			m := NewManager()
+			defer m.Close()
+			p := discovery.Pane{Socket: t.TempDir() + "/absent", PaneID: "%42", CWD: "/one"}
+			ref := refOf(p)
+			s := retainedTUI(m, ref, p.CWD, time.Now())
+			s.pane = p
+			s.bridge = bridge.NewPane(p.Socket, p.PaneID)
+			s.w.inputMu.Lock()
+			switched := make(chan error, 1)
+			go func() {
+				_, err := m.SwitchConversation(context.Background(), p, ModeRPC, false)
+				switched <- err
+			}()
+			deadline := time.Now().Add(3 * time.Second)
+			for !s.isSwitching() {
+				if time.Now().After(deadline) {
+					s.w.inputMu.Unlock()
+					t.Fatal("switch never entered the handoff")
+				}
+				time.Sleep(time.Millisecond)
+			}
+			during := time.Now()
+			m.Prune(scope, during, nil)
+			live := m.Available(ref)
+			s.w.inputMu.Unlock()
+			if err := <-switched; err == nil || s.isSwitching() {
+				t.Fatalf("absent socket should fail and release the switch: %v", err)
+			}
+			if !live || s.ctx.Err() != nil {
+				t.Fatal("inventory canceled the in-flight mode switch")
+			}
+			m.Prune(scope, during, nil)
+			if !m.Available(ref) {
+				t.Fatal("a late handoff inventory canceled the bridge")
+			}
+			m.Prune(scope, time.Now(), nil)
+			if m.Available(ref) || s.ctx.Err() == nil {
+				t.Fatal("a fresh inventory did not reclaim the deleted pane")
+			}
+		})
 	}
 }

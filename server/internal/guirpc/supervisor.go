@@ -272,7 +272,7 @@ func (m *Manager) sessionForView(ctx context.Context, p discovery.Pane, windowed
 			return nil, errors.New("native bridge capacity unavailable")
 		}
 		live, cancel := context.WithCancel(m.ctx)
-		s = &session{ctx: live, cancel: cancel, pane: p, created: time.Now(), bridge: bridge.NewPane(p.Socket, p.PaneID), ready: make(chan struct{}), done: make(chan struct{}), w: newWorker(nil), windowedCold: windowed}
+		s = &session{ctx: live, cancel: cancel, pane: p, pruneAfter: time.Now(), bridge: bridge.NewPane(p.Socket, p.PaneID), ready: make(chan struct{}), done: make(chan struct{}), w: newWorker(nil), windowedCold: windowed}
 		s.w.onSwitch = s.switchTo
 		s.bridgedPi = m.bridgedPiSessions
 		m.sessions[ref] = s
@@ -335,19 +335,24 @@ func (m *Manager) Prune(cwd string, before time.Time, keep map[string]struct{}) 
 		}
 	}
 	for ref, s := range m.sessions {
-		if cwd != "" && s.pane.CWD != cwd || s.created.After(before) {
+		if cwd != "" && s.pane.CWD != cwd {
 			continue
 		}
 		if _, live := keep[ref]; live {
 			continue
 		}
-		delete(m.sessions, ref)
-		retired = append(retired, s)
+		// A retained root can disappear from discovery between stop and
+		// respawn. Only an inventory started after the handoff may evict it.
+		// Lock order: manager -> session. Signal here, wait outside both.
+		s.mu.Lock()
+		if s.switchDone == nil && !s.pruneAfter.After(before) {
+			delete(m.sessions, ref)
+			s.cancel()
+			retired = append(retired, s)
+		}
+		s.mu.Unlock()
 	}
 	m.mu.Unlock()
-	for _, s := range retired {
-		s.cancel()
-	}
 	for _, s := range retired {
 		<-s.done
 	}
@@ -401,7 +406,6 @@ type session struct {
 	ctx            context.Context
 	cancel         context.CancelFunc
 	pane           discovery.Pane
-	created        time.Time
 	bridge         *bridge.Pane
 	w              *worker
 	ready          chan struct{}
@@ -418,7 +422,8 @@ type session struct {
 	pendingBytes   int
 	pointsByToken  map[string]sessionPoint
 	bridgedPi      func() map[int]string // other live RPC Pi bridges: pid -> reported session file
-	switchDone     chan struct{}         // closed when the latest mode switch settles
+	switchDone     chan struct{}         // non-nil only during a mode switch (under mu)
+	pruneAfter     time.Time             // creation or latest mode switch completion (under mu)
 	windowedCold   bool                  // immutable startup policy: no get_messages for a first windowed attachment
 	legacyMu       sync.Mutex
 	legacyHydrated bool // legacyMu; lazy compatibility hydration after a cold windowed startup
@@ -808,7 +813,14 @@ func (s *session) switchTo(target string, force bool) (map[string]any, error) {
 	s.switchDone = done
 	process := s.process
 	s.mu.Unlock()
-	defer func() { s.mu.Lock(); s.switching = false; s.mu.Unlock(); close(done) }()
+	defer func() {
+		s.mu.Lock()
+		s.switching = false
+		s.pruneAfter = time.Now()
+		s.switchDone = nil
+		close(done)
+		s.mu.Unlock()
+	}()
 	s.w.setSwitching(true)
 	defer s.w.setSwitching(false)
 	ctx, cancel := context.WithTimeout(s.ctx, agentStartupTimeout+10*time.Second)
@@ -903,34 +915,37 @@ func (s *session) switchTo(target string, force bool) (map[string]any, error) {
 	if err != nil {
 		return nil, fmt.Errorf("Pi 启动参数无法保留，未切换：%v", err)
 	}
-	s.detachRPC()
-	if err = s.bridge.ReplaceNativeAgent(ctx, current, s.pane.CWD, args); err != nil {
+	fail := func(stage string, err error) (map[string]any, error) {
+		s.traceFailure("gui_switch_failed", slog.String("stage", stage),
+			slog.Bool("session_canceled", s.ctx.Err() != nil),
+			slog.Bool("deadline", errors.Is(ctx.Err(), context.DeadlineExceeded)),
+			slog.Bool("tmux_timeout", errors.Is(err, bridge.ErrTmuxTimeout)))
 		s.cancel()
 		return nil, err
+	}
+	s.detachRPC()
+	if err = s.bridge.ReplaceNativeAgent(ctx, current, s.pane.CWD, args); err != nil {
+		return fail("replace", err)
 	}
 	next, err := s.waitProcess(ctx, target, current.PID)
 	if err != nil {
-		s.cancel()
-		return nil, errors.New("原生 Pi 启动未确认，面板已保留")
+		return fail("wait_process", errors.New("原生 Pi 启动未确认，面板已保留"))
 	}
 	if err = s.bridge.BindNativeLaunch(ctx, next); err != nil {
-		s.cancel()
-		return nil, err
+		return fail("bind_launch", err)
 	}
 	s.mu.Lock()
 	s.process = next
 	s.mu.Unlock()
 	if target == ModeRPC {
 		if err = s.attachRPC(ctx); err != nil {
-			s.cancel()
-			return nil, err
+			return fail("attach_rpc", err)
 		}
 		s.w.mu.Lock()
 		same := terminal.fresh || s.w.sessionID == id
 		s.w.mu.Unlock()
 		if !same {
-			s.cancel()
-			return nil, errors.New("恢复后会话身份不一致")
+			return fail("session_id_mismatch", errors.New("恢复后会话身份不一致"))
 		}
 	}
 	s.w.setMode(target)

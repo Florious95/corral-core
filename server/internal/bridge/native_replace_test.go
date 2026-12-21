@@ -45,11 +45,7 @@ func TestReplaceNativeAgentRootRealTmux(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Setenv("TMUX", "")
-	for _, fail := range []bool{false, true} {
-		name := "respawn"
-		if fail {
-			name = "recover"
-		}
+	for _, name := range []string{"respawn", "recover", "timeout"} {
 		t.Run(name, func(t *testing.T) {
 			dir, err := os.MkdirTemp("", "pirt")
 			if err != nil {
@@ -79,12 +75,22 @@ func TestReplaceNativeAgentRootRealTmux(t *testing.T) {
 				t.Fatalf("not a verified root: %+v %v", proc, err)
 			}
 			args := []string{sleep, "120"}
-			if fail {
+			switch name {
+			case "timeout":
+				// Stall only the requested respawn (-c), not the recovery shell.
+				shim := "#!/bin/sh\nif [ \"$3\" = respawn-pane ] && [ \"$6\" = -c ]; then exec sleep 10; fi\nexec \"$REAL_TMUX\" \"$@\"\n"
+				if err := os.WriteFile(filepath.Join(dir, "tmux"), []byte(shim), 0700); err != nil {
+					t.Fatal(err)
+				}
+				t.Setenv("REAL_TMUX", tmux)
+				t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
+				p.timeout = time.Second
+			case "recover":
 				// exec rejects NUL before tmux can respawn, after the stop.
 				args = []string{"bad\x00command"}
 			}
 			err = p.ReplaceNativeAgent(ctx, proc, dir, args)
-			if (err != nil) != fail {
+			if (err != nil) != (name != "respawn") || name == "timeout" && err != ErrTmuxTimeout {
 				t.Fatalf("replace: %v", err)
 			}
 			state := run("display-message", "-p", "-t", id, "#{pane_id}|#{pane_pid}|#{pane_dead}|#{remain-on-exit}")
