@@ -349,16 +349,20 @@ func (p *Pane) pasteBytes(ctx context.Context, raw []byte) error {
 // Agent seat) is re-run with only the agent command changed, so the replacement
 // has the launcher's environment instead of falling into its exit epilogue; a
 // dead root is respawned in the same pane.
-func (p *Pane) ReplaceNativeAgent(ctx context.Context, expected NativeProcess, cwd string, args []string) error {
+func (p *Pane) ReplaceNativeAgent(ctx context.Context, expected NativeProcess, cwd string, args []string) (err error) {
 	current, err := p.NativeAgent(ctx)
-	if err != nil || current.PID != expected.PID || current.Started != expected.Started || current.Provider != expected.Provider {
+	if err != nil || current.PID != expected.PID || current.RootPID != expected.RootPID || current.Started != expected.Started || current.Provider != expected.Provider {
 		return errors.New("native agent identity changed before replacement")
 	}
-	out, err := runTmux(ctx, p.socket, p.timeout, "display-message", "-p", "-t", p.target, "#{remain-on-exit}|#{pane_start_command}")
+	out, err := runTmux(ctx, p.socket, p.timeout, "display-message", "-p", "-t", p.target, "#{pane_id}|#{remain-on-exit}|#{pane_start_command}")
 	if err != nil {
 		return err
 	}
-	policy, start, _ := strings.Cut(strings.TrimRight(string(out), "\n"), "|")
+	id, fields, ok := strings.Cut(strings.TrimRight(string(out), "\n"), "|")
+	policy, start, hasStart := strings.Cut(fields, "|")
+	if !ok || !hasStart || !strings.HasPrefix(id, "%") || id != p.target {
+		return errors.New("pane identity unavailable before replacement")
+	}
 	quoted := make([]string, len(args))
 	for i, arg := range args {
 		quoted[i] = shellQuote(arg)
@@ -383,23 +387,28 @@ func (p *Pane) ReplaceNativeAgent(ctx context.Context, expected NativeProcess, c
 	if err = unix.Kill(expected.PID, unix.SIGTERM); err != nil {
 		return errors.New("native agent stop failed")
 	}
+	// After SIGTERM the caller may disconnect. Keep remain-on-exit until
+	// the bounded stop finishes and the same pane has a live foreground.
+	defer func() {
+		if err != nil {
+			p.recoverStoppedPane(expected)
+		}
+	}()
 	deadline := time.NewTimer(8 * time.Second)
 	defer deadline.Stop()
 	for !errors.Is(unix.Kill(expected.PID, 0), unix.ESRCH) {
 		select {
-		case <-ctx.Done():
-			return ctx.Err()
 		case <-deadline.C:
 			return errors.New("native agent did not exit; pane preserved")
 		case <-time.After(50 * time.Millisecond):
 		}
 	}
-	out, err = runTmux(ctx, p.socket, p.timeout, "display-message", "-p", "-t", p.target, "#{pane_pid}|#{pane_dead}|#{pane_current_command}")
+	out, err = runTmux(ctx, p.socket, p.timeout, "display-message", "-p", "-t", p.target, replacementFormat)
 	if err != nil {
 		return err
 	}
-	identity := strings.Split(strings.TrimSpace(string(out)), "|")
-	if len(identity) != 3 || identity[0] != strconv.Itoa(expected.RootPID) {
+	dead, foreground, ok := p.replacementState(out, expected)
+	if !ok {
 		return errors.New("pane changed during replacement")
 	}
 	if kind == launchedScript && expected.PID != expected.RootPID {
@@ -407,12 +416,12 @@ func (p *Pane) ReplaceNativeAgent(ctx context.Context, expected NativeProcess, c
 		_, err = runTmux(ctx, p.socket, p.timeout, append([]string{"respawn-pane", "-k", "-t", p.target, "-c", cwd}, respawn...)...)
 		return err
 	}
-	if identity[1] == "1" {
+	if dead {
 		_, err = runTmux(ctx, p.socket, p.timeout, append([]string{"respawn-pane", "-t", p.target, "-c", cwd}, respawn...)...)
 		return err
 	}
 	// Never inject a command into another live application or a background job.
-	switch identity[2] {
+	switch foreground {
 	case "bash", "zsh", "sh", "fish", "dash", "ksh":
 	default:
 		return errors.New("pane foreground is not a shell after native agent exit")
@@ -422,4 +431,32 @@ func (p *Pane) ReplaceNativeAgent(ctx context.Context, expected NativeProcess, c
 		return err
 	}
 	return p.pasteBytes(ctx, []byte(command+"\n"))
+}
+
+const replacementFormat = "#{pane_id}|#{pane_pid}|#{pane_dead}|#{pane_current_command}"
+
+func (p *Pane) replacementState(out []byte, expected NativeProcess) (dead bool, foreground string, ok bool) {
+	fields := strings.SplitN(strings.TrimSpace(string(out)), "|", 4)
+	if len(fields) != 4 || fields[0] != p.target || (fields[2] != "0" && fields[2] != "1") {
+		return false, "", false
+	}
+	dead = fields[2] == "1"
+	// tmux 3.8 clears pane_pid when the root has exited. Only the
+	// verified, stopped root can justify accepting an empty PID.
+	missingRoot := dead && fields[1] == "" && expected.PID == expected.RootPID
+	return dead, fields[3], missingRoot || fields[1] == strconv.Itoa(expected.RootPID)
+}
+
+// Never kill a replacement or replay a user's command to recover a failed
+// switch. respawn-pane without -k also refuses a racing live foreground.
+func (p *Pane) recoverStoppedPane(expected NativeProcess) {
+	ctx := context.Background()
+	out, err := runTmux(ctx, p.socket, p.timeout, "display-message", "-p", "-t", p.target, replacementFormat)
+	if err != nil {
+		return
+	}
+	dead, _, ok := p.replacementState(out, expected)
+	if dead && ok {
+		_, _ = runTmux(ctx, p.socket, p.timeout, "respawn-pane", "-t", p.target, "/bin/sh")
+	}
 }
