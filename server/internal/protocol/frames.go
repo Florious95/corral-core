@@ -166,6 +166,12 @@ type Session struct {
 	Status      string  `json:"status"`
 	Rows        uint16  `json:"rows"`
 	Cols        uint16  `json:"cols"`
+	// Conversation marks a managed structured-agent pane that accepts
+	// conversation_subscribe (conversation_v1). Absent means terminal only.
+	Conversation bool `json:"conversation,omitempty"`
+	// ConversationMode is what such a pane runs: "rpc" (the structured agent) or
+	// "tui" (the agent's own terminal UI). The client opens that surface directly.
+	ConversationMode string `json:"conversation_mode,omitempty"`
 }
 
 // Closed set for Session.Status (requirement 061). Unknown glyphs stay
