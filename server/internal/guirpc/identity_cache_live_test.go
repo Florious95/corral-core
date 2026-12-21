@@ -63,6 +63,16 @@ func TestDetectionRealPiCommandBudget(t *testing.T) {
 	if err != nil {
 		t.Fatalf("owned native readiness: %v", err)
 	}
+	// NativeAgent can identify node before Pi has installed its process
+	// title. Measure the two paths against the same ready RPC process.
+	run("send-keys", "-t", pane.PaneID, "-l", `{"id":"budget-ready","type":"get_state"}`)
+	run("send-keys", "-t", pane.PaneID, "Enter")
+	for !strings.Contains(run("capture-pane", "-p", "-J", "-t", pane.PaneID), `"command":"get_state"`) {
+		if ctx.Err() != nil {
+			t.Fatal("Pi RPC did not answer the readiness request")
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
 	bin := t.TempDir()
 	counts := filepath.Join(bin, "commands")
 	for _, name := range []string{"tmux", "ps"} {
@@ -115,7 +125,8 @@ func TestDetectionRealPiCommandBudget(t *testing.T) {
 	}
 	before, after := len(strings.Fields(string(baseline))), len(strings.Fields(string(candidate)))
 	t.Logf("real 10-lookups: full_commands=%d cached_commands=%d cached_ps=%d age_ms=%d", before, after, strings.Count(string(candidate), "ps\n"), time.Since(born).Milliseconds())
-	if after > 12 || strings.Count(string(candidate), "ps\n") != 1 || after*100 > before*40 || time.Since(born) >= identityTTL {
+	// The inventory miss now uses kernel scope, not the mutation-only ps probe.
+	if after > 12 || strings.Count(string(candidate), "ps\n") != 0 || after*100 > before*40 || time.Since(born) >= identityTTL {
 		t.Fatal("real lookup command budget or 5s fixture window failed")
 	}
 	m.Close()

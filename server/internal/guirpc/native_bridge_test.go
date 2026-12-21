@@ -61,7 +61,7 @@ func TestNativeBridgeRealPiLifecycle(t *testing.T) {
 		t.Fatal(err)
 	}
 	// A direct native executable, not a private command or injected helper.
-	run("new-session", "-d", "-s", "issue56-native", "-c", root, pi, "--mode", "rpc", "--session", file, "--no-extensions", "--no-skills")
+	run("new-session", "-d", "-s", "issue56-native", "-c", root, pi, "--mode", "rpc", "--session", file, "--session-dir", root, "--no-extensions", "--no-skills")
 	t.Cleanup(func() { exec.Command("tmux", "-S", sock, "kill-server").Run() })
 	if got := run("list-sessions", "-F", "#{session_name}"); got != "issue56-native" {
 		t.Fatalf("wrong socket: %s", got)
