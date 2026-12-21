@@ -1,8 +1,8 @@
 {
   "binary": {
     "path": "/Users/alauda/.local/bin/nodeprobe",
-    "sha256": "c04c727c6e2afd0b47e5e288dc89915b1e1a1bde3a8ad5ccf6e0b7d0a2e6568f",
-    "size": 881008
+    "sha256": "247654bc3381cab2d2e8350d5918c3384f8fe6e3b30eb039980282e295851e73",
+    "size": 961128
   },
   "corpora": [
     {
@@ -22,8 +22,8 @@
     "size": 6844
   },
   "platform": "darwin/arm64",
-  "source_commit": "2f38ecf6eae6779fb0f132e96dc9ee2b4e332415",
-  "source_tree": "2ff04eb1cc5b4418d494f94a9bf4b6302a266ca9",
+  "source_commit": "1fa06f7478a4aa2caa8910e16ee548f5645317f4",
+  "source_tree": "a4d72f0950cfd079eb41dcd79c61220dc9208e32",
   "sources": {
     "Cargo.toml": "7fef1cb5ac3173215d94b3c450fde0a928cd5af2ac304b4cc7111f5beb9bc08f",
     "Cargo.lock": "297185c9c0683bdaeadaf4d57a0688c6b91bcfe43a2495a86a9181a479749696",
@@ -33,7 +33,7 @@
     "pi/nodeprobe-pi-activity.js": "51ffcad3f68ac22330d98ba0240b81f41b210939709a91637c917e1555494c27",
     "src/claude_activity.rs": "4cc40a34614d4219b39fc14c9c076130f7d9abc97705c76bcce17a0556a32320",
     "src/classify.rs": "7a06cc45944488054e2664f3107e766b5836c7a1a0d1200d7ca7965457ad6894",
-    "src/lib.rs": "0c6b9afc2a431d01d61bbcc29b0c6d53dac58f5c3f6e074d408382b11c643b24",
+    "src/lib.rs": "4c8f678dc2944016658d08c11a120b9935abcb9607881b78dd33a248f34677a3",
     "src/main.rs": "767698d753987ecc06858f178819f377f0fecf17487de1fcc4ae89805bd953a9",
     "src/pi_activity.rs": "b61bfaa5fa6a81e0022c5fd662acf0054b75b2e97a120e11a357451ff4e735f7",
     "src/proctree.rs": "1cf4ef7701d5bd5576f19c4f34e31011e9417fa41aebbe2d0d8bf3ba6bdf5a78",

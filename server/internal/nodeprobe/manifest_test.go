@@ -10,10 +10,10 @@ func TestAcceptedManifestPinsNSourceAndArtifacts(t *testing.T) {
 	if err := json.Unmarshal(manifestBytes, &m); err != nil {
 		t.Fatal(err)
 	}
-	if m.SourceCommit != "2f38ecf6eae6779fb0f132e96dc9ee2b4e332415" || m.SourceTree != "2ff04eb1cc5b4418d494f94a9bf4b6302a266ca9" {
+	if m.SourceCommit != "1fa06f7478a4aa2caa8910e16ee548f5645317f4" || m.SourceTree != "a4d72f0950cfd079eb41dcd79c61220dc9208e32" {
 		t.Fatalf("source=%s tree=%s", m.SourceCommit, m.SourceTree)
 	}
-	if m.Platform != "darwin/arm64" || m.Binary.SHA256 != "c04c727c6e2afd0b47e5e288dc89915b1e1a1bde3a8ad5ccf6e0b7d0a2e6568f" || m.Binary.Size != 881008 {
+	if m.Platform != "darwin/arm64" || m.Binary.SHA256 != "247654bc3381cab2d2e8350d5918c3384f8fe6e3b30eb039980282e295851e73" || m.Binary.Size != 961128 {
 		t.Fatalf("binary=%+v platform=%s", m.Binary, m.Platform)
 	}
 	if m.PiExtension.SHA256 != "c28855ea4ac6f411044fb9a8066c2e5c3e5580197c1ae412e88d23d07467b714" || m.PiExtension.Size != 6844 {
