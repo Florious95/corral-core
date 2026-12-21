@@ -270,7 +270,10 @@ pub fn list_panes(spec: &SocketSpec) -> Result<Vec<RawPane>, String> {
             String::from_utf8_lossy(&out.stderr).trim()
         ));
     }
-    let text = String::from_utf8_lossy(&out.stdout);
+    parse_panes(&String::from_utf8_lossy(&out.stdout))
+}
+
+fn parse_panes(text: &str) -> Result<Vec<RawPane>, String> {
     let mut panes = Vec::new();
     for line in text.lines() {
         if line.is_empty() {
@@ -288,6 +291,11 @@ pub fn list_panes(spec: &SocketSpec) -> Result<Vec<RawPane>, String> {
                 "tmux list-panes malformed row: expected 8 fields, got {}",
                 fields.len()
             ));
+        }
+        // tmux 3.8 leaves pane_pid empty while a retained dead pane awaits respawn.
+        // Do not let this transient row hide every live sibling on the socket.
+        if fields[4].is_empty() {
+            continue;
         }
         let session = fields[0].to_string();
         let window_index = fields[1]
@@ -754,6 +762,22 @@ mod tests {
                 evidence.detail
             );
         }
+    }
+
+    #[test]
+    fn dead_pane_does_not_poison_socket_inventory() {
+        let dead = r"s\0370\037pi\037%0\037\037pi\037done\037/tmp";
+        let live = r"s\0371\037sh\037%1\03742\037zsh\037shell\037/tmp";
+        for sep in ["\\037", "\u{1f}"] {
+            let rows = format!("{dead}\n{live}\n").replace("\\037", sep);
+            let panes = parse_panes(&rows).unwrap();
+            assert_eq!(panes.len(), 1);
+            assert_eq!(panes[0].pane_id, "%1");
+            assert_eq!(panes[0].pane_pid, 42);
+        }
+        assert!(parse_panes(dead).unwrap().is_empty());
+        assert!(parse_panes(&live.replace("42", "oops")).is_err());
+        assert!(parse_panes("short row").is_err());
     }
 
     #[test]
