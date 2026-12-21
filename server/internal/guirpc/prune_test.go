@@ -12,7 +12,7 @@ import (
 
 func retainedTUI(m *Manager, ref, cwd string, created time.Time) *session {
 	ctx, cancel := context.WithCancel(m.ctx)
-	s := &session{ctx: ctx, cancel: cancel, pane: discovery.Pane{CWD: cwd}, pruneAfter: created, ready: make(chan struct{}), done: make(chan struct{}), w: newWorker(nil)}
+	s := &session{ctx: ctx, cancel: cancel, pane: discovery.Pane{CWD: cwd}, created: created, ready: make(chan struct{}), done: make(chan struct{}), w: newWorker(nil)}
 	s.w.setMode(ModeTUI)
 	close(s.ready)
 	m.sessions[ref] = s
@@ -93,12 +93,18 @@ func TestPruneDuringSwitchConversation(t *testing.T) {
 			during := time.Now()
 			m.Prune(scope, during, nil)
 			live := m.Available(ref)
+			active := m.HandoffRefs(scope, during)
 			s.w.inputMu.Unlock()
 			if err := <-switched; err == nil || s.isSwitching() {
 				t.Fatalf("absent socket should fail and release the switch: %v", err)
 			}
 			if !live || s.ctx.Err() != nil {
 				t.Fatal("inventory canceled the in-flight mode switch")
+			}
+			late := m.HandoffRefs(scope, during)
+			if len(active) != 1 || active[0] != ref || len(late) != 1 || late[0] != ref ||
+				len(m.HandoffRefs("/other", during)) != 0 || len(m.HandoffRefs(scope, time.Now())) != 0 {
+				t.Fatal("handoff scope or cutoff not respected")
 			}
 			m.Prune(scope, during, nil)
 			if !m.Available(ref) {
@@ -109,5 +115,19 @@ func TestPruneDuringSwitchConversation(t *testing.T) {
 				t.Fatal("a fresh inventory did not reclaim the deleted pane")
 			}
 		})
+	}
+}
+
+func TestDetectDoesNotRetireUninitializedSession(t *testing.T) {
+	m := NewManager()
+	defer m.Close()
+	p := discovery.Pane{Socket: t.TempDir() + "/absent", PaneID: "%42", CWD: "/one"}
+	ref := refOf(p)
+	s := retainedTUI(m, ref, p.CWD, time.Now())
+	// Between publication in sessionForView and assigning the initial process.
+	s.ready = make(chan struct{})
+	m.DetectMode(context.Background(), p)
+	if !m.Available(ref) {
+		t.Fatal("inventory retired a session before its initial process was assigned")
 	}
 }

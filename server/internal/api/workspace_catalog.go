@@ -49,6 +49,39 @@ func (s *Server) pruneWorkspaceCatalogsLocked(started time.Time) {
 	s.pruneNativeBridgesLocked("", started)
 }
 
+// A switch can transiently hide the pane from tmux or its provider from
+// nodeprobe. Keep the last accepted Pi route for this generation only:
+// dropping it would reject the client's immediate window re-subscription.
+// next is private to the scan until publication.
+func (s *Server) retainHandoffs(next *sessionCatalog, cwd string, before time.Time) []*sessionEntry {
+	manager, ok := s.conversations.(interface {
+		HandoffRefs(string, time.Time) []string
+	})
+	if !ok {
+		return nil
+	}
+	var retained []*sessionEntry
+	for _, ref := range manager.HandoffRefs(cwd, before) {
+		if next.byRef[ref] != nil {
+			continue
+		}
+		entry := s.catalogEntry(ref)
+		if entry == nil || entry.observation.Provider != "pi" || (cwd != "" && entry.pane.CWD != cwd) {
+			continue
+		}
+		next.byRef[ref] = entry
+		retained = append(retained, entry)
+		// Never let a cached unknown provider from the replacement become
+		// apparent proof of deletion on the next host scan.
+		if p := s.inventorySamples; p != nil && cwd == "" {
+			p.mu.Lock()
+			delete(p.entries, entry.pane.Socket)
+			p.mu.Unlock()
+		}
+	}
+	return retained
+}
+
 // Only accepted publications retire native bridges. Scoped inventories cover
 // their own cwd; global inventories honor fresher workspace overlays. Caller
 // holds snapMu so a rejected/stale generation can never cancel a live ref.

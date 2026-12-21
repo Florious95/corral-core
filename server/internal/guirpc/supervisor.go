@@ -169,7 +169,9 @@ func (m *Manager) DetectMode(ctx context.Context, p discovery.Pane) (string, str
 			m.mu.Unlock()
 			return "", ""
 		}
-		if !same || s.ctx.Err() != nil {
+		// sessionForView registers before start has a process to compare.
+		// A concurrent scan cannot infer a replacement from that zero PID.
+		if (!same && epoch.pid != 0) || s.ctx.Err() != nil {
 			delete(m.sessions, ref)
 			delete(m.identities, ref)
 			retired, s = s, nil
@@ -272,7 +274,7 @@ func (m *Manager) sessionForView(ctx context.Context, p discovery.Pane, windowed
 			return nil, errors.New("native bridge capacity unavailable")
 		}
 		live, cancel := context.WithCancel(m.ctx)
-		s = &session{ctx: live, cancel: cancel, pane: p, pruneAfter: time.Now(), bridge: bridge.NewPane(p.Socket, p.PaneID), ready: make(chan struct{}), done: make(chan struct{}), w: newWorker(nil), windowedCold: windowed}
+		s = &session{ctx: live, cancel: cancel, pane: p, created: time.Now(), bridge: bridge.NewPane(p.Socket, p.PaneID), ready: make(chan struct{}), done: make(chan struct{}), w: newWorker(nil), windowedCold: windowed}
 		s.w.onSwitch = s.switchTo
 		s.bridgedPi = m.bridgedPiSessions
 		m.sessions[ref] = s
@@ -321,6 +323,28 @@ func (m *Manager) Open(ctx context.Context, p discovery.Pane) (net.Conn, error) 
 	return client, nil
 }
 
+// HandoffRefs identifies only the mode changes overlapped by an inventory.
+// Callers may carry forward an already accepted Pi entry for these refs.
+func (m *Manager) HandoffRefs(cwd string, before time.Time) []string {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	var refs []string
+	for ref, s := range m.sessions {
+		if (cwd == "" || s.pane.CWD == cwd) && s.ctx.Err() == nil {
+			s.mu.Lock()
+			if s.overlapsHandoffLocked(before) {
+				refs = append(refs, ref)
+			}
+			s.mu.Unlock()
+		}
+	}
+	return refs
+}
+
+func (s *session) overlapsHandoffLocked(before time.Time) bool {
+	return s.switchDone != nil || s.switched.After(before)
+}
+
 // Prune retires refs absent from an accepted inventory, not from a partial
 // scan of another workspace. A pane opened after the inventory started is
 // not evidence of deletion. Cleanup finishes before its capacity is reused.
@@ -345,7 +369,7 @@ func (m *Manager) Prune(cwd string, before time.Time, keep map[string]struct{}) 
 		// respawn. Only an inventory started after the handoff may evict it.
 		// Lock order: manager -> session. Signal here, wait outside both.
 		s.mu.Lock()
-		if s.switchDone == nil && !s.pruneAfter.After(before) {
+		if !s.created.After(before) && !s.overlapsHandoffLocked(before) {
 			delete(m.sessions, ref)
 			s.cancel()
 			retired = append(retired, s)
@@ -423,8 +447,9 @@ type session struct {
 	pointsByToken  map[string]sessionPoint
 	bridgedPi      func() map[int]string // other live RPC Pi bridges: pid -> reported session file
 	switchDone     chan struct{}         // non-nil only during a mode switch (under mu)
-	pruneAfter     time.Time             // creation or latest mode switch completion (under mu)
-	windowedCold   bool                  // immutable startup policy: no get_messages for a first windowed attachment
+	created        time.Time
+	switched       time.Time // latest mode switch completion (under mu)
+	windowedCold   bool      // immutable startup policy: no get_messages for a first windowed attachment
 	legacyMu       sync.Mutex
 	legacyHydrated bool // legacyMu; lazy compatibility hydration after a cold windowed startup
 }
@@ -816,7 +841,7 @@ func (s *session) switchTo(target string, force bool) (map[string]any, error) {
 	defer func() {
 		s.mu.Lock()
 		s.switching = false
-		s.pruneAfter = time.Now()
+		s.switched = time.Now()
 		s.switchDone = nil
 		close(done)
 		s.mu.Unlock()

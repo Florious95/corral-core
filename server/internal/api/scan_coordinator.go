@@ -311,8 +311,12 @@ func (q *scanCoordinator) scan(ctx context.Context, g *catalogGeneration) catalo
 	observations, titles := q.s.nativeObservations(ctx, model, observations)
 	result.catalog = newSessionCatalog()
 	result.catalog.rebuild(model, observations, titles)
-	result.snapshot = buildSnapshot(result.catalog)
 	result.level2 = make(map[string][]protocol.Session)
+	for _, entry := range q.s.retainHandoffs(result.catalog, "", result.started) {
+		cwd := entry.pane.CWD
+		result.level2[cwd] = append(result.level2[cwd], toSession(entry))
+	}
+	result.snapshot = buildSnapshot(result.catalog)
 	for _, ws := range model.Workspaces {
 		for _, pane := range ws.Panes {
 			observation, ok := observations[sessionRef(pane)]

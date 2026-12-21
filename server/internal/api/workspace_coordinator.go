@@ -368,7 +368,7 @@ func (q *workspaceCoordinator) scan(ctx context.Context, job *workspaceJob) (res
 	if job.periodic {
 		fence = q.s.reports.now().Add(-reportShareWindow)
 	}
-	observations, _, err := q.s.reports.sampleModel(job.ctx, scoped, fence)
+	observations, sampled, err := q.s.reports.sampleModel(job.ctx, scoped, fence)
 	sampleTime = time.Since(start)
 	if err != nil {
 		result.err = err
@@ -381,6 +381,14 @@ func (q *workspaceCoordinator) scan(ctx context.Context, job *workspaceJob) (res
 	observations, titles := q.s.nativeObservations(job.ctx, scoped, observations)
 	result.catalog = newSessionCatalog()
 	result.catalog.rebuild(scoped, observations, titles)
+	// A periodic L2 refresh may borrow a report older than this scan.
+	fence = job.started
+	if !sampled.IsZero() && sampled.Before(fence) {
+		fence = sampled
+	}
+	for _, entry := range q.s.retainHandoffs(result.catalog, job.cwd, fence) {
+		result.rows = append(result.rows, toSession(entry))
+	}
 	for _, ws := range scoped.Workspaces {
 		for _, pane := range ws.Panes {
 			obs, ok := observations[sessionRef(pane)]
