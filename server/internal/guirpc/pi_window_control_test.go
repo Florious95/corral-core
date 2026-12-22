@@ -9,6 +9,58 @@ import (
 	"time"
 )
 
+// Pi 1.10 emits nested tool events but persists only the codemode parent.
+func TestPiWindowSourceNestedTools(t *testing.T) {
+	for _, opening := range []bool{true, false} {
+		phase := "live"
+		if opening {
+			phase = "seal"
+		}
+		t.Run(phase, func(t *testing.T) {
+			call := map[string]any{"type": "message", "id": "parent", "parentId": "", "message": map[string]any{
+				"role": "assistant", "content": []any{map[string]any{"type": "toolCall", "id": "p", "name": "codemode", "arguments": map[string]any{}}},
+			}}
+			s, v, h, writes := sourceViewFixture(t, []map[string]any{call})
+			sourceCut(t, s, v, writes)
+			s.ingest([]byte(`{"type":"tool_execution_start","toolCallId":"p","toolName":"codemode"}`))
+			if !opening {
+				sourceSeal(t, v, h)
+			}
+			s.ingest([]byte(`{"type":"tool_execution_start","toolCallId":"p/1","parentToolCallId":"p","toolName":"bash"}`))
+			if opening {
+				if err := v.seal(context.Background(), h); err != nil {
+					t.Fatalf("phase=seal: %v", err)
+				}
+			}
+			s.ingest([]byte(`{"type":"tool_execution_update","toolCallId":"p/1","parentToolCallId":"p","toolName":"bash","partialResult":{"content":[{"type":"text","text":"child"}]}}`))
+			s.ingest([]byte(`{"type":"tool_execution_end","toolCallId":"p/1","parentToolCallId":"p","toolName":"bash","result":{"content":[]}}`))
+			if len(v.desired) != 1 {
+				t.Fatalf("phase=live: child demanded a separate owner, got %d cells", len(v.desired))
+			}
+			s.ingest([]byte(`{"type":"tool_execution_end","toolCallId":"p","toolName":"codemode","result":{"content":[{"type":"text","text":"parent result"}]}}`))
+			ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+			defer cancel()
+			change, err := v.Next(ctx)
+			if err != nil || change.ResyncReason != "" || change.Update == nil || len(change.Update.Upserts) != 1 {
+				t.Fatalf("phase=live: expected only the parent, got %+v, %v", change, err)
+			}
+			item := change.Update.Upserts[0]
+			if item.ID != nativeIdentity("parent\x000") || item.ToolPhase != "succeeded" || !strings.Contains(item.Summary, "parent result") {
+				t.Fatalf("parent result lost: %+v", item)
+			}
+		})
+	}
+}
+
+func TestPiWindowTopLevelUnknownToolStillRequiresProof(t *testing.T) {
+	s, v, h, writes := sourceViewFixture(t, nil)
+	sourceCut(t, s, v, writes)
+	s.ingest([]byte(`{"type":"tool_execution_start","toolCallId":"p/1","toolName":"bash"}`))
+	if err := v.seal(context.Background(), h); err != HistoryError("source_unavailable") {
+		t.Fatalf("slash alone must not bypass ownership proof: %v", err)
+	}
+}
+
 func secondSourceView(t *testing.T, first *piSourceWindow) *piSourceWindow {
 	t.Helper()
 	v, err := first.source.newView("second-ref", "second-view", first.stream, nil)

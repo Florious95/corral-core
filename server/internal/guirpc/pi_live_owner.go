@@ -354,6 +354,7 @@ func (p *piLiveOwner) assistantUpdate(ordinal uint64, raw json.RawMessage, delta
 func (p *piLiveOwner) toolEvent(ordinal uint64, eventType string, raw []byte, delta *piLiveDelta) error {
 	var event struct {
 		ID     string          `json:"toolCallId"`
+		Parent string          `json:"parentToolCallId"`
 		Name   string          `json:"toolName"`
 		Args   json.RawMessage `json:"args"`
 		Result struct {
@@ -366,6 +367,10 @@ func (p *piLiveOwner) toolEvent(ordinal uint64, eventType string, raw []byte, de
 	}
 	if json.Unmarshal(raw, &event) != nil || event.ID == "" {
 		return HistoryError("source_unavailable")
+	}
+	// Pi persists only the parent call. Nested events have no independent history owner.
+	if event.Parent != "" {
+		return nil
 	}
 	id := p.tools[event.ID]
 	cell, exists := p.cells[id]

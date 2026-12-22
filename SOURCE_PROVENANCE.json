@@ -80,9 +80,9 @@
     "server/internal/api/conversation_test.go": "fbf9f5eaef331dfb4f7e4ec2451c431df30b0f021484b9a049d9071269ab06fa",
     "server/internal/api/conversation_trace.go": "87a0c7105bbc858f3ab9bbcf84701afd8c5db481a955421ad2085311675df155",
     "server/internal/api/conversation_trace_test.go": "f61c30be8a19f1ee1b4ccd1aa15a2eff53f8ce4947050433cb9de2c715aa03bf",
-    "server/internal/api/conversation_window.go": "333a61a9d7c7d277834c19278fca3eef3bbb125fa153737b0de094091cd73c7f",
+    "server/internal/api/conversation_window.go": "09c07b20d3649cdf512f60c5f873f407c06173ef176b347a70a4b2dbbd24332f",
     "server/internal/api/conversation_window_native_test.go": "645e4a7970b8b92b8f7b8cb0f2c5c0c07e3f53ce02984032b0c138db0d9e8ca9",
-    "server/internal/api/conversation_window_test.go": "c517bd332186c9ec3287c2489e244073d03676dc95aac7730c18f1270b029790",
+    "server/internal/api/conversation_window_test.go": "f50fbb7e5ee41b9517a2089df82f1cba950b7b37f6cef0fb6768fb6f00a888d7",
     "server/internal/api/create_agent.go": "e6105d10bc8a6d00727152494f06a70280e9604b80dc0121108d02ce26f9cb05",
     "server/internal/api/create_agent_e2e_test.go": "eb6ad753e2ace811ea8982ebebbced08d76cc7d0b60f870b1446631006fb1c64",
     "server/internal/api/create_agent_red_test.go": "3e7b502c864a65ea90806784a68175b5008156d53acbda57704d7049a4ec10f5",
@@ -261,7 +261,7 @@
     "server/internal/guirpc/pi_commit.go": "4dffb7bb88ed2e6db329b9a67c52600317300362733d6acf8897d86efc7386af",
     "server/internal/guirpc/pi_history.go": "b734d6d8deff0fed1fd9f195f2a09469527c905417d16e0309c3cac222c86046",
     "server/internal/guirpc/pi_history_test.go": "94a67bcce51405f03eb6d8786dc5848ac97413b742599de898b77071a1bb6b37",
-    "server/internal/guirpc/pi_live_owner.go": "5bfe64afd55dea73e73c89408410acbb299bbfec861b7e7cb0827e94b1c3e6f3",
+    "server/internal/guirpc/pi_live_owner.go": "c59d4a0de9c100f32bb2d665970a27d356dabb60022545e4f314421aa9f663a7",
     "server/internal/guirpc/pi_live_owner_cold_result_test.go": "e4d65b98f6b55a74ac2242a7d0f1e679c682378362e178bd6fe7cdd16dd76330",
     "server/internal/guirpc/pi_live_owner_state_test.go": "64c7caf50efb1bf291a677eef2cf0bd310593113716d4fb35c108081a0a34b11",
     "server/internal/guirpc/pi_live_owner_test.go": "4807543e898f061115922f6771eac908b0f574ffbc7b98b23f65c25e6b5c21d1",
@@ -280,7 +280,7 @@
     "server/internal/guirpc/pi_tool_bindings.go": "75e1933f1a09cde560980a7fc7beddf7868b7f1bc5cf484579a87a6dc03fa142",
     "server/internal/guirpc/pi_tool_bindings_test.go": "8da2b1ed2cc74a705a0f81fd8c443a519772d14495cf14b28a859c0be487892a",
     "server/internal/guirpc/pi_window.go": "e23613f94f8a16c990e71b8352849a4dbdfe9da5d3101c8102ce36b4f9213d2d",
-    "server/internal/guirpc/pi_window_control_test.go": "48385238242dab57802b30efc2272bdef63a092e09c1137597c394740aaf92e8",
+    "server/internal/guirpc/pi_window_control_test.go": "1b520b725e9d959ed907676d0eae45fc36637e57390099095ddf85260d801b42",
     "server/internal/guirpc/pi_window_history.go": "8f413a09d1b9ad12c8deb16e26240aeeecf048d436081b2397a4aaed4eb786f5",
     "server/internal/guirpc/pi_window_history_test.go": "5cadbcf42ca493065781adbb38c14198a7f88290f89b72a0ea2a49d0be428ced",
     "server/internal/guirpc/pi_window_memory_test.go": "568525570d532ae9fd164967f7cf27c77e24458de4168e8d661ed6971b2418af",
@@ -398,5 +398,5 @@
   "piInputCommit": "13b549e790ed160e980c953bda69f9e5f1e58829",
   "piInputTree": "ce8e16274498887350c903deeeb46bb4a934414c",
   "nodeprobeSourceCommit": "1fa06f7478a4aa2caa8910e16ee548f5645317f4",
-  "derivation": "The original extraction and mobile PTY backport above are historical. Based on corral-core bc3aebfc, ported only the Pi conversation stack from the monorepo server/internal at piInputCommit (guirpc, native bridge, protocol, API, guitrace and spawnmeter), adapting it to the core catalog and retaining the existing PTY, cursor, input and activity fixes. No Grok or Cursor adapter. Fixed verified dead-root replacement and recovery in bridge. Fence native mode handoffs and retain accepted Pi routes across overlapping host/workspace inventories. Restore the active alternate screen before painting captured cells on subscribe and recovery. The nodeprobe pin in server/internal/nodeprobe/accepted-source.json adds empty pane PID handling on top of 2f38ecf6. fileSHA256 covers all tracked files except this provenance file; it is not a runtime artifact manifest."
+  "derivation": "The original extraction and mobile PTY backport above are historical. Based on corral-core bc3aebfc, ported only the Pi conversation stack from the monorepo server/internal at piInputCommit (guirpc, native bridge, protocol, API, guitrace and spawnmeter), adapting it to the core catalog and retaining the existing PTY, cursor, input and activity fixes. No Grok or Cursor adapter. Fixed verified dead-root replacement and recovery in bridge. Fence native mode handoffs and retain accepted Pi routes across overlapping host/workspace inventories. Restore the active alternate screen before painting captured cells on subscribe and recovery. Exclude nested Pi tool events from independent history ownership and distinguish a lost view from agent exit. The nodeprobe pin in server/internal/nodeprobe/accepted-source.json adds empty pane PID handling on top of 2f38ecf6. fileSHA256 covers all tracked files except this provenance file; it is not a runtime artifact manifest."
 }

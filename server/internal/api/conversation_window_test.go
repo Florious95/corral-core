@@ -21,11 +21,24 @@ import (
 // This is explicitly a routing/credit fixture, not proof of real Pi's capture fence.
 type fakeWindowConversations struct {
 	*fakeConversations
-	opened chan *fakeConversationWindow
+	opened      chan *fakeConversationWindow
+	openFailure string
 }
 
 func (f *fakeWindowConversations) OpenWindow(_ context.Context, _ discovery.Pane, view string) (guirpc.ConversationWindow, error) {
+	f.mu.Lock()
+	fail := f.openFailure
+	f.mu.Unlock()
+	if fail != "" && fail != "invalid" {
+		if fail == protocol.ConversationExited {
+			f.Close()
+		}
+		return nil, guirpc.HistoryError("source_unavailable")
+	}
 	w := &fakeConversationWindow{view: view, changes: make(chan guirpc.WindowChange, 16), closed: make(chan struct{})}
+	if fail == "invalid" {
+		w.Close()
+	}
 	f.opened <- w
 	return w, nil
 }
@@ -111,6 +124,25 @@ func windowHistoryRequest(t *testing.T, e *wsEnv, ready protocol.ConversationRea
 	}
 	return response, raw
 }
+func TestWindowOpenFailureDistinguishesLiveBridgeFromExit(t *testing.T) {
+	for _, fail := range []string{protocol.ConversationLost, protocol.ConversationExited, "invalid"} {
+		t.Run(fail, func(t *testing.T) {
+			want := protocol.ConversationLost
+			if fail == protocol.ConversationExited {
+				want = protocol.ConversationExited
+			}
+			e, f, ref := windowEnv(t)
+			f.mu.Lock()
+			f.openFailure = fail
+			f.mu.Unlock()
+			e.sendFrame(&protocol.ConversationSubscribe{Ref: ref, HistoryMode: "windowed"})
+			if got := readUntil[protocol.ConversationClosed](t, e).Reason; got != want {
+				t.Fatalf("reason = %q, want %q", got, want)
+			}
+		})
+	}
+}
+
 func TestConversationWindowReadyHTTPAndLiveOnly(t *testing.T) {
 	e, f, ref := windowEnv(t)
 	e.sendFrame(&protocol.ConversationSubscribe{Ref: ref, HistoryMode: "windowed"})

@@ -45,7 +45,7 @@ func (c *wsConn) relayConversationWindow(sub *conversationSub, pane discovery.Pa
 		return
 	}
 	if err != nil {
-		c.endConversation(sub, false)
+		c.endConversation(sub, true)
 		return
 	}
 	meta := window.Ready()
@@ -58,7 +58,7 @@ func (c *wsConn) relayConversationWindow(sub *conversationSub, pane discovery.Pa
 	ready.LiveRange = c.conversationRangeCap.Load() && meta.LiveRange && rangeImplemented
 	if ready.Validate() != nil || !window.Valid() {
 		window.Close()
-		c.endConversation(sub, false)
+		c.endConversation(sub, true)
 		return
 	}
 	lease := &conversationWindowLease{owner: c, sub: sub, window: window, meta: meta, principal: c.windowPrincipal}
