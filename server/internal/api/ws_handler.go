@@ -49,7 +49,12 @@ func snapshotWithCursor(ctx context.Context, br *bridge.Pane) ([]byte, error) {
 func snapshotFromCapture(frame bridge.CapturedPane) []byte {
 	snap := bytes.TrimRight(frame.Data, "\n")
 	prefix := mouseModePrefix(frame.Mouse)
-	out := make([]byte, 0, len(prefix)+len(snap)+24)
+	out := make([]byte, 0, len(prefix)+len(snap)+32)
+	// capture-pane omits the active buffer. Enter it before painting: DECSET
+	// 1049 after the cells would clear the snapshot on a cold subscription.
+	if frame.Alternate {
+		out = append(out, "\x1b[?1049h"...)
+	}
 	out = append(out, prefix...)
 	cursorMode := 'h'
 	if frame.CursorHidden {

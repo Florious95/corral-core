@@ -49,11 +49,11 @@ func TestCaptureStateNativeWrapAndPendingRightMargin(t *testing.T) {
 func TestCapturedPaneKeepsStyledBlankRowsAndTrailingSpaces(t *testing.T) {
 	physical := "\x1b[48;5;254mA   \n    \nB   \n"
 	// The plain -J part only supplies wrap counts; it cannot trim the ANSI part.
-	frame, err := parseCapturedPane([]byte("4|3|1|2|1|0|1|0|1|1\n" + physical + "A\n\nB\n"))
+	frame, err := parseCapturedPane([]byte("4|3|1|2|1|0|1|0|1|1|1\n" + physical + "A\n\nB\n"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if string(frame.Data) != physical || frame.WrappedRows || frame.CursorX != 1 || frame.CursorY != 2 {
+	if !frame.Alternate || string(frame.Data) != physical || frame.WrappedRows || frame.CursorX != 1 || frame.CursorY != 2 {
 		t.Fatalf("styled cells/cursor/wrap lost: %+v", frame)
 	}
 }
@@ -62,12 +62,13 @@ func TestCaptureStateRejectsMalformedReply(t *testing.T) {
 	for _, reply := range []string{
 		"missing newline",
 		"4|2|0\na\nb\na\nb\n",
-		"0|2|0|0|0|0|0|0|0\na\nb\na\nb\n",
-		"4|2|5|0|0|0|0|0|0\na\nb\na\nb\n",
-		"4|2|0|0|2|0|0|0|0\na\nb\na\nb\n",
-		"4|2|0|0|0|0|0|0|0\na\n",
-		"4|2|0|0|0|0|0|0|0\na\nb\n",
-		"4|2|0|0|0|0|0|0|0\na\nb\na\nb\nc\n",
+		"0|2|0|0|0|0|0|0|0|1|0\na\nb\na\nb\n",
+		"4|2|5|0|0|0|0|0|0|1|0\na\nb\na\nb\n",
+		"4|2|0|0|2|0|0|0|0|1|0\na\nb\na\nb\n",
+		"4|2|0|0|0|0|0|0|0|1|0\na\n",
+		"4|2|0|0|0|0|0|0|0|1|0\na\nb\n",
+		"4|2|0|0|0|0|0|0|0|1|0\na\nb\na\nb\nc\n",
+		"4|2|0|0|0|0|0|0|0|1|2\na\nb\na\nb\n",
 	} {
 		if _, err := parseCapturedPane([]byte(reply)); err == nil {
 			t.Fatalf("accepted malformed capture %q", reply)

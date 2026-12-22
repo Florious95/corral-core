@@ -37,8 +37,33 @@ func TestSubscribeSnapshotRestoresVisibleHardwareCursor(t *testing.T) {
 	if snapshot.Kind != protocol.KindSnapshot {
 		t.Fatalf("first frame kind = %d, want snapshot", snapshot.Kind)
 	}
+	if bytes.Contains(snapshot.Data, []byte("\x1b[?1049h")) {
+		t.Fatal("main screen was incorrectly switched to alternate")
+	}
 	if !bytes.Contains(snapshot.Data, []byte("\x1b[?25h")) {
 		t.Fatalf("visible cursor state was dropped from the snapshot ANSI: %q", snapshot.Data)
+	}
+}
+
+func TestSubscribeSnapshotRestoresAlternateScreenBeforeContents(t *testing.T) {
+	te := startTmuxEnv(t, `sh -c "printf '\\033[?1049h\\033[?1002h\\033[?1006h\\033[?25lALT\\033[3;6H'; sleep 300"`)
+	for deadline := time.Now().Add(3 * time.Second); ; {
+		flags, err := runTmuxCmd(te.env, te.sock, "display-message", "-p", "-t", te.paneID,
+			"#{alternate_on}|#{mouse_button_flag}|#{mouse_sgr_flag}|#{cursor_flag}|#{cursor_x}|#{cursor_y}")
+		if err == nil && strings.TrimSpace(flags) == "1|1|1|0|5|2" {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("alternate fixture not ready: %q %v", flags, err)
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	te.wsEnv.sendFrame(&protocol.Subscribe{Ref: te.ref(), Rows: 24, Cols: 80})
+	frame := te.readBinaryFrame()
+	want := "\x1b[?1049h\x1b[?1000h\x1b[?1002h\x1b[?1006h\x1b[?25lALT"
+	if frame.Kind != protocol.KindSnapshot || !bytes.HasPrefix(frame.Data, []byte(want)) ||
+		!bytes.HasSuffix(frame.Data, []byte("\x1b[3;6H")) {
+		t.Fatalf("expected alternate, mouse, cursor visibility, content then CUP; got %.90q", frame.Data)
 	}
 }
 
