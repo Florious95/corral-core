@@ -53,7 +53,7 @@ func TestCapturedPaneKeepsStyledBlankRowsAndTrailingSpaces(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !frame.Alternate || string(frame.Data) != physical || frame.WrappedRows || frame.CursorX != 1 || frame.CursorY != 2 {
+	if !frame.AltScreen || string(frame.Data) != physical || frame.WrappedRows || frame.CursorX != 1 || frame.CursorY != 2 {
 		t.Fatalf("styled cells/cursor/wrap lost: %+v", frame)
 	}
 }

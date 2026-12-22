@@ -52,7 +52,7 @@ func snapshotFromCapture(frame bridge.CapturedPane) []byte {
 	out := make([]byte, 0, len(prefix)+len(snap)+32)
 	// capture-pane omits the active buffer. Enter it before painting: DECSET
 	// 1049 after the cells would clear the snapshot on a cold subscription.
-	if frame.Alternate {
+	if frame.AltScreen {
 		out = append(out, "\x1b[?1049h"...)
 	}
 	out = append(out, prefix...)

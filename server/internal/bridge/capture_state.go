@@ -18,7 +18,7 @@ type CapturedPane struct {
 	CursorX      int
 	CursorY      int
 	CursorHidden bool
-	Alternate    bool
+	AltScreen    bool
 	Mouse        MouseMode
 	WrappedRows  bool
 }
@@ -75,7 +75,7 @@ func parseCapturedPane(out []byte) (CapturedPane, error) {
 		Data: rest[:end], Cols: values[0], Rows: values[1],
 		CursorX: values[2], CursorY: values[3],
 		CursorHidden: values[9] == 0,
-		Alternate:    values[10] == 1,
+		AltScreen:    values[10] == 1,
 		Mouse: MouseMode{
 			Any: values[4] == 1, Standard: values[5] == 1,
 			Button: values[6] == 1, All: values[7] == 1, SGR: values[8] == 1,

@@ -25,3 +25,19 @@ func TestMouseModePrefixUsesActiveTrackingAndSGR(t *testing.T) {
 		})
 	}
 }
+
+func TestSnapshotBufferPrefixPreservesCellsAndCursor(t *testing.T) {
+	frame := bridge.CapturedPane{
+		Data: []byte("A  \nB\n"), CursorHidden: true, CursorX: 4, CursorY: 2,
+		Mouse: bridge.MouseMode{Any: true, Button: true, SGR: true},
+	}
+	want := "\x1b[?1000h\x1b[?1002h\x1b[?1006h\x1b[?25lA  \nB\x1b[3;5H"
+	if got := string(snapshotFromCapture(frame)); got != want {
+		t.Fatalf("main snapshot = %q, want %q", got, want)
+	}
+	frame.AltScreen = true
+	want = "\x1b[?1049h" + want
+	if got := string(snapshotFromCapture(frame)); got != want {
+		t.Fatalf("alternate snapshot = %q, want %q", got, want)
+	}
+}
